@@ -36,7 +36,7 @@ namespace Solverde.Rules
 
     public static class CombatRules
     {
-        public const float CriticalPower = 1.5f, Spread = 0.15f, CalmSeconds = 4f;
+        public const float CriticalPower = 1.5f, Spread = 0.15f, CalmSeconds = 4f, PotionSeconds = 1f;
 
         public static float HitChance(Stats attacker, Stats target) => Math.Max(0.1f, Math.Min(0.98f, 0.85f + (attacker.accuracy - target.evasion) * 0.01f));
 
@@ -51,18 +51,19 @@ namespace Solverde.Rules
     /// <summary>Vida, ritmo de ataque e recuperacao de um combatente.</summary>
     public class Fighter
     {
-        public Stats Stats { get; }
+        public Stats Stats { get; private set; }
         public int Hp { get; private set; }
         public bool Dead => Hp <= 0;
         public bool Ready => !Dead && cooldown <= 0f;
-        private float cooldown, calm = CombatRules.CalmSeconds, healing;
+        private float cooldown, calm = CombatRules.CalmSeconds, healing, potion;
 
-        public Fighter(Stats stats, int hp = -1) { Stats = stats; Hp = hp < 0 ? stats.maxHp : Math.Min(hp, stats.maxHp); }
+        public Fighter(Stats stats, int hp = -1) { Stats = stats; Hp = hp <= 0 ? stats.maxHp : Math.Min(hp, stats.maxHp); }
 
         public void Tick(float seconds)
         {
             if (Dead) return;
             cooldown = Math.Max(0f, cooldown - seconds);
+            potion = Math.Max(0f, potion - seconds);
             calm += seconds;
             if (calm < CombatRules.CalmSeconds || Hp >= Stats.maxHp || Stats.regen <= 0f) { healing = 0f; return; }
             healing += Stats.maxHp * Stats.regen * seconds;
@@ -89,6 +90,21 @@ namespace Solverde.Rules
             int damage = CombatRules.Damage(Stats, target.Stats, critical, dice.Roll());
             target.Hp = Math.Max(0, target.Hp - damage);
             return new HitResult(true, critical, damage, target.Dead);
+        }
+
+        /// <summary>Novos atributos (nivel ou equipamento) sem mudar a vida atual, salvo se passar do maximo.</summary>
+        public void Retune(Stats stats) { Stats = stats; Hp = Math.Min(Hp, stats.maxHp); }
+
+        public bool CanHeal => !Dead && potion <= 0f && Hp < Stats.maxHp;
+
+        /// <summary>Pocao ou comida. Devolve quanto curou; 0 = nao usou.</summary>
+        public int Heal(int amount)
+        {
+            if (!CanHeal || amount <= 0) return 0;
+            int healed = Math.Min(amount, Stats.maxHp - Hp);
+            Hp += healed;
+            potion = CombatRules.PotionSeconds;
+            return healed;
         }
 
         public void Restore() { if (!Dead) Hp = Stats.maxHp; }

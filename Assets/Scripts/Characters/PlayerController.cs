@@ -30,12 +30,13 @@ namespace Solverde
             mover = GetComponent<PathMover>();
             Current = transform;
             Body = GetComponent<Combatant>();
-            Body.Setup("Aventureiro", 1.6f, new Fighter(CombatData.Load().hero, SceneTravel.Hp));
+            Body.Setup("Aventureiro", 1.6f, new Fighter(Progress.Hero.Stats, Progress.Hp));
             SceneTravel.Arrive(transform, GetComponent<CharacterAnimator>());
         }
 
         private void Update()
         {
+            Progress.Tick(Time.deltaTime);
             Vector2 pointer = WorldView.Current.ScreenToWorld(GameInput.Pointer);
             hud.Hovered = NpcController.At(pointer);
             hud.HoveredMonster = hud.Hovered == null ? MonsterController.At(pointer) : null;

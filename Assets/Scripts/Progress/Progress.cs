@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using Solverde.Rules;
+using UnityEngine;
+
+namespace Solverde
+{
+    /// <summary>
+    /// Sessao do jogador: liga a cena a autoridade do progresso e cuida da gravacao.
+    /// Toda mudanca passa por um pedido a <see cref="Authority"/>.
+    /// </summary>
+    public static class Progress
+    {
+        private const float SaveInterval = 2f, HealthInterval = 30f;
+
+        private static GameData data;
+        private static LocalAuthority local;
+        private static SaveFile file;
+        private static float sinceSave;
+        private static bool dirty;
+
+        public static event Action LeveledUp;
+        /// <summary>Avisos para o jogador, lidos pela interface.</summary>
+        public static Queue<string> Notices { get; } = new Queue<string>();
+
+        public static GameData Data => data ??= GameData.Load();
+        public static IProgressAuthority Authority { get { if (local == null) Load(); return local; } }
+        public static ICharacterView Hero => Authority.State;
+        /// <summary>Vida levada entre mapas e sessoes; -1 = cheia.</summary>
+        public static int Hp { get; private set; } = -1;
+        public static string DefaultPath => Path.Combine(Application.persistentDataPath, Application.isEditor ? "progresso_editor.sav" : "progresso.sav");
+
+        // o projeto entra em Play sem recarregar o dominio: os estaticos precisam ser zerados aqui
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void Restart()
+        {
+            data = null;
+            UseFile(DefaultPath);
+            Application.quitting -= Save;
+            Application.quitting += Save;
+        }
+
+        /// <summary>Troca o arquivo e esquece o que estava na memoria. Testes usam uma pasta temporaria.</summary>
+        public static void UseFile(string path) { file = new SaveFile(path); local = null; Hp = -1; dirty = false; sinceSave = 0f; Notices.Clear(); }
+
+        private static void Load()
+        {
+            LoadOutcome outcome = file.Read(GameData.ParseSave, out CharacterSave save);
+            if (outcome == LoadOutcome.FromBackup) Notices.Enqueue("O progresso foi recuperado da cópia anterior.");
+            if (outcome == LoadOutcome.Unreadable) Notices.Enqueue("O progresso gravado não pôde ser lido. O arquivo foi guardado.");
+            save ??= Data.NewCharacter();
+            Hp = save.hp;
+            local = new LocalAuthority(Data.Tables, save, () => Combatant.Dice);
+        }
+
+        /// <summary>Chamado a cada quadro pelo jogador: grava logo depois de mudancas e de tempos em tempos.</summary>
+        public static void Tick(float seconds)
+        {
+            sinceSave += seconds;
+            if (dirty && sinceSave >= SaveInterval || sinceSave >= HealthInterval) Save();
+        }
+
+        public static void Save()
+        {
+            if (local == null) return;
+            Combatant body = PlayerController.Body;
+            if (body != null) Hp = body.Dead ? -1 : body.Fighter.Hp;
+            Write();
+        }
+
+        /// <summary>Grava ao trocar de mapa, com a vida que vai chegar do outro lado.</summary>
+        public static void SaveForTravel(int hp) { Hp = hp; Write(); }
+
+        private static void Write()
+        {
+            dirty = false;
+            sinceSave = 0f;
+            try { file.Write(JsonUtility.ToJson(local.Snapshot(Hp))); }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                dirty = true;
+                Debug.LogWarning("Progresso nao gravado: " + e.Message);
+                Notices.Enqueue("Não foi possível gravar o progresso. Nova tentativa em instantes.");
+            }
+        }
+
+        /// <summary>Vitoria sobre um monstro. Devolve o que caiu no chao.</summary>
+        public static Reward Defeat(string monsterId)
+        {
+            Reward reward = Authority.Defeat(monsterId);
+            dirty = true;
+            if (reward.levels > 0)
+            {
+                Retune();
+                PlayerController.Body.Fighter.Restore();
+                Notices.Enqueue($"Você chegou ao nível {Hero.Level}!");
+                LeveledUp?.Invoke();
+            }
+            return reward;
+        }
+
+        private static void Retune() => PlayerController.Body.Fighter.Retune(Hero.Stats);
+    }
+}

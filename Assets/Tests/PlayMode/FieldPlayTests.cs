@@ -22,7 +22,7 @@ public class FieldPlayTests
     [UnitySetUp]
     public IEnumerator Load()
     {
-        SceneTravel.Reset();
+        TestSession.Begin();
         input = new FakeInput();
         GameInput.Use(input);
         Combatant.Dice = new Steady();
@@ -32,7 +32,7 @@ public class FieldPlayTests
     }
 
     [TearDown]
-    public void Restore() { GameInput.Use(null); Combatant.Dice = new Dice(1); SceneTravel.Reset(); }
+    public void Restore() { GameInput.Use(null); Combatant.Dice = new Dice(1); TestSession.End(); }
 
     private IEnumerator Click(Vector2 world)
     {
@@ -216,6 +216,9 @@ public class FieldPlayTests
 
 internal static class CombatTestExtensions
 {
+    /// <summary>Derrota o monstro com golpes do jogador, pelo mesmo caminho do jogo.</summary>
+    public static void DefeatedByHero(this MonsterController m) { while (!m.Body.Dead) m.Body.Receive(PlayerController.Body, new Fighter(Hammer).Strike(m.Body.Fighter, new Sure())); }
+
     private static readonly Stats Hammer = new Stats { maxHp = 1, attack = 30, accuracy = 100, interval = 1f, range = 99f };
     private class Sure : IDice { public float Roll() => 0.5f; }
 

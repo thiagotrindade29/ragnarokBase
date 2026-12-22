@@ -20,6 +20,7 @@ namespace Solverde
 
         public string DisplayName { get; private set; }
         public float Height { get; private set; }
+        public Combatant LastAttacker { get; private set; }
         public Fighter Fighter { get; private set; }
         public PathMover Mover { get; private set; }
         public Vector2 Position => transform.position;
@@ -56,6 +57,7 @@ namespace Solverde
 
         public void Receive(Combatant attacker, HitResult hit)
         {
+            LastAttacker = attacker;
             AnyStruck?.Invoke(this, hit);
             Attacked?.Invoke(attacker);
             if (hit.Killed)

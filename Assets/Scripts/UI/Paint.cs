@@ -1,0 +1,60 @@
+using UnityEngine;
+
+namespace Solverde
+{
+    /// <summary>Desenho da interface no estilo do jogo (pergaminho creme, borda vinho). So vale dentro de OnGUI, no evento Repaint.</summary>
+    public static class Paint
+    {
+        public static readonly Color Paper = new Color32(251, 243, 223, 255), Border = new Color32(91, 58, 63, 255), Ink = new Color32(59, 42, 63, 255), Accent = new Color32(160, 58, 63, 255);
+        public static readonly Color Muted = new Color32(128, 103, 124, 255), Gold = new Color32(255, 227, 154, 255);
+
+        /// <summary>Tamanho de uma unidade da interface: 1 em 720 linhas.</summary>
+        public static float K { get; private set; }
+        private static GUIStyle label;
+
+        public static void Begin()
+        {
+            if (label == null) label = new GUIStyle(GUI.skin.label) { wordWrap = false, clipping = TextClipping.Overflow, padding = new RectOffset() };
+            K = Screen.height / 720f;
+        }
+
+       public static void Bar(Rect r, float part, Color fill)
+        {
+            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color32(36, 26, 51, 255), 0f, 2f * K);
+            float b = Mathf.Max(1f, 1.2f * K);
+            GUI.DrawTexture(new Rect(r.x + b, r.y + b, (r.width - 2f * b) * Mathf.Clamp01(part), r.height - 2f * b), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, fill, 0f, 0f);
+        }
+
+        public static Vector2 ToGui(Vector3 world) { Vector2 p = WorldView.Current.WorldToScreen(world); return new Vector2(p.x, Screen.height - p.y); }
+
+        /// <summary>Texto com contorno escuro, centralizado sob um ponto do mundo.</summary>
+        public static void Outlined(Vector3 world, float drop, string text, float size, Color color) { Vector2 p = ToGui(world); Outlined(new Vector2(p.x, p.y + drop), text, size, color, TextAnchor.UpperCenter); }
+
+        public static void Outlined(Vector2 p, string text, float size, Color color, TextAnchor anchor)
+        {
+            var r = new Rect(anchor == TextAnchor.UpperLeft ? p.x : p.x - 200f * K, p.y, 400f * K, (size + 6f) * K);
+            for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4f; Text(new Rect(r.x + Mathf.Cos(a) * 1.3f * K, r.y + Mathf.Sin(a) * 1.3f * K, r.width, r.height), text, size, FontStyle.Bold, new Color(0.14f, 0.1f, 0.2f, color.a), anchor); }
+            Text(r, text, size, FontStyle.Bold, color, anchor);
+        }
+
+        public static void Sign(string text, Vector3 world)
+        {
+            Vector2 p = ToGui(world);
+            float w = Measure(text, 10f, FontStyle.Bold).x + 14f * K;
+            var r = new Rect(p.x - w / 2f, p.y - 16f * K, w, 16f * K);
+            Panel(r);
+            Text(r, text, 10f, FontStyle.Bold, Border, TextAnchor.MiddleCenter);
+        }
+
+        public static void Panel(Rect r)
+        {
+            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Border, 0f, 5f * K);
+            float b = 1.5f * K;
+            GUI.DrawTexture(new Rect(r.x + b, r.y + b, r.width - 2f * b, r.height - 2f * b), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Paper, 0f, 4f * K);
+        }
+
+        private static void Prepare(float size, FontStyle style) { label.fontSize = Mathf.Max(8, Mathf.RoundToInt(size * K)); label.fontStyle = style; }
+        public static Vector2 Measure(string text, float size, FontStyle style) { Prepare(size, style); return label.CalcSize(new GUIContent(text)); }
+        public static void Text(Rect r, string text, float size, FontStyle style, Color color, TextAnchor anchor) { Prepare(size, style); label.alignment = anchor; label.normal.textColor = color; GUI.Label(r, text, label); }
+    }
+}

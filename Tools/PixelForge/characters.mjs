@@ -91,7 +91,7 @@ function model(c, p) { // devolve primitivas [f, material, grupo]
 
 const EYE = { hero: P.teal };
 export function frame(c, anim, i, dir, fw, fh, ax, ay) {
-  const mob = !!c.monster, p = mob ? mobPose(anim, i) : pose(anim, i), M = mob ? mobModel(c, p) : model(c, p), { parts, H } = M, k = M.k || c.size || 1, th = dir * PI / 4, C = cos(th), S = sin(th), cp = cos(p.pitch), sp = sin(p.pitch), im = new Img(fw, fh);
+  const mob = !!(c.monster || c.parts), p = mob ? mobPose(anim, i) : pose(anim, i), M = c.parts ? { parts: c.parts, eyes: [] } : mob ? mobModel(c, p) : model(c, p), { parts, H } = M, k = M.k || c.size || 1, th = dir * PI / 4, C = cos(th), S = sin(th), cp = cos(p.pitch), sp = sin(p.pitch), im = new Img(fw, fh);
   const N = parts.length, F = parts.map(q => q.f), BB = new Float64Array(N * 4); F.forEach((f, n) => BB.set(f.b || [0, 0, 0, 1e6], n * 4)); const dl = hypot(KZ, KY), D = [0, -KZ / dl, -KY / dl];
   const cr = cos(p.roll || 0), sr = sin(p.roll || 0), zc = M.zc || 0, zd = zc + ((M.rad || 0) - zc) * (p.drop || 0);
   let hit = 0;

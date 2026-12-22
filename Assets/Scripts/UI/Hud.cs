@@ -2,26 +2,28 @@ using System;
 using System.Collections.Generic;
 using Solverde.Rules;
 using UnityEngine;
+using static Solverde.Paint;
 
 namespace Solverde
 {
     /// <summary>Interface: nomes, placas, dialogo, vida, numeros de dano e troca de mapa (pergaminho creme, borda vinho).</summary>
     public class Hud : MonoBehaviour
     {
-        private static readonly Color Paper = new Color32(251, 243, 223, 255), Border = new Color32(91, 58, 63, 255), Ink = new Color32(59, 42, 63, 255), Accent = new Color32(160, 58, 63, 255);
+
 
         [SerializeField] private Transform player;
         [SerializeField] private string playerName = "Aventureiro";
-        private const float FadeSeconds = 0.3f, FloatSeconds = 0.9f;
+        private const float FadeSeconds = 0.3f, FloatSeconds = 0.9f, NoticeSeconds = 5f;
         private class Number { public Vector3 at; public string text; public Color color; public float size, age; }
 
+        private class Notice { public string text; public float age; }
+
+        private readonly List<Notice> notices = new List<Notice>();
         private readonly List<Number> numbers = new List<Number>();
         private Action afterFade;
         private float veil;
         private NpcController speaker;
         private int line;
-        private float k;
-        private GUIStyle label;
 
         public static Hud Current { get; private set; }
         public NpcController Hovered { get; set; }
@@ -46,6 +48,8 @@ namespace Solverde
         {
             veil = Mathf.MoveTowards(veil, afterFade != null ? 1f : 0f, Time.deltaTime / FadeSeconds);
             if (afterFade != null && veil >= 1f) { Action action = afterFade; afterFade = null; action(); }
+            while (Progress.Notices.Count > 0) { notices.Add(new Notice { text = Progress.Notices.Dequeue() }); if (notices.Count > 5) notices.RemoveAt(0); }
+            for (int i = notices.Count - 1; i >= 0; i--) if ((notices[i].age += Time.deltaTime) > NoticeSeconds) notices.RemoveAt(i);
             for (int i = numbers.Count - 1; i >= 0; i--) if ((numbers[i].age += Time.deltaTime) > FloatSeconds) numbers.RemoveAt(i);
         }
 
@@ -53,17 +57,20 @@ namespace Solverde
         {
             bool hero = victim == PlayerController.Body;
             Color color = !hit.Landed ? new Color32(205, 214, 226, 255) : hero ? new Color32(255, 112, 96, 255) : hit.Critical ? new Color32(255, 214, 84, 255) : Color.white;
-            numbers.Add(new Number { at = victim.Position + Vector2.up * victim.Height, text = hit.Landed ? hit.Damage.ToString() : "Errou", color = color, size = hit.Critical ? 21f : hit.Landed ? 16f : 12f });
+            Float(victim.Position + Vector2.up * victim.Height, hit.Landed ? hit.Damage.ToString() : "Errou", color, hit.Critical ? 21f : hit.Landed ? 16f : 12f);
         }
+
+        /// <summary>Texto que sobe e some sobre um ponto do mundo.</summary>
+        public void Float(Vector2 at, string text, Color color, float size) => numbers.Add(new Number { at = at, text = text, color = color, size = size });
 
         private void OnGUI()
         {
             if (Event.current.type != EventType.Repaint || WorldView.Current == null) return;
-            if (label == null) label = new GUIStyle(GUI.skin.label) { wordWrap = false, clipping = TextClipping.Overflow, padding = new RectOffset() };
-            k = Screen.height / 720f;
+            Begin();
+            float k = K;
 
             foreach (NpcController npc in NpcController.All)
-                if (!string.IsNullOrEmpty(npc.sign) && npc != speaker) Sign(npc);
+                if (!string.IsNullOrEmpty(npc.sign) && npc != speaker) NpcSign(npc);
             foreach (MapExit exit in MapExit.All) Sign(exit.label, exit.transform.position + Vector3.up * 1.1f);
             foreach (MonsterController m in MonsterController.All) Monster(m);
             if (player != null) Name(player.position, playerName, Color.white);
@@ -83,7 +90,8 @@ namespace Solverde
             Text(new Rect(22f * k, 14f * k, w, 20f * k), WorldMap.Current.Data.name, 15f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
             Text(new Rect(22f * k, 33f * k, w, 16f * k), help, 10.5f, FontStyle.Normal, Ink, TextAnchor.MiddleLeft);
 
-            Health();
+            Status();
+            for (int i = 0; i < notices.Count; i++) Outlined(new Vector2(22f * k, Screen.height - (30f + 17f * (notices.Count - 1 - i)) * k), notices[i].text, 11.5f, new Color(1f, 0.93f, 0.72f, Mathf.Clamp01(NoticeSeconds - notices[i].age)), TextAnchor.UpperLeft);
 
             if (speaker != null) Dialogue();
             if (ShowDefeat) Defeat();
@@ -92,6 +100,7 @@ namespace Solverde
 
         private void Monster(MonsterController m)
         {
+            float k = K;
             Fighter f = m.Body.Fighter;
             bool hovered = m == HoveredMonster;
             if (m.Body.Dead || !hovered && f.Hp >= f.Stats.maxHp) return;
@@ -100,26 +109,30 @@ namespace Solverde
             if (hovered) Outlined(m.transform.position, 12f * k, m.Body.DisplayName, 10f, m.Data.aggressive ? new Color32(255, 160, 130, 255) : new Color32(255, 227, 154, 255));
         }
 
-        private void Health()
+        private void Status()
         {
+            float k = K;
             Fighter f = PlayerController.Body.Fighter;
+            ICharacterView hero = Progress.Hero;
             float part = (float)f.Hp / f.Stats.maxHp;
-            var r = new Rect(10f * k, 59f * k, 190f * k, 28f * k);
+            var r = new Rect(10f * k, 59f * k, 214f * k, 64f * k);
             Panel(r);
-            Text(new Rect(r.x + 10f * k, r.y, 30f * k, r.height), "Vida", 10.5f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
-            Bar(new Rect(r.x + 40f * k, r.y + 10f * k, 86f * k, 8f * k), part, part > 0.3f ? new Color32(98, 171, 77, 255) : new Color32(207, 74, 66, 255));
-            Text(new Rect(r.x, r.y, r.width - 9f * k, r.height), f.Hp + " / " + f.Stats.maxHp, 10.5f, FontStyle.Bold, Ink, TextAnchor.MiddleRight);
+            Text(new Rect(r.x + 12f * k, r.y + 5f * k, 120f * k, 16f * k), "Nível " + hero.Level, 11.5f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
+            Meter(r, 24f, "Vida", part, part > 0.3f ? new Color32(98, 171, 77, 255) : new Color32(207, 74, 66, 255), f.Hp + " / " + f.Stats.maxHp);
+            Meter(r, 42f, "Exp", hero.AtMaxLevel ? 1f : (float)hero.Exp / hero.ExpToNext, new Color32(226, 170, 62, 255), hero.AtMaxLevel ? "Máximo" : hero.Exp + " / " + hero.ExpToNext);
         }
 
-        private void Bar(Rect r, float part, Color fill)
+        private static void Meter(Rect r, float y, string name, float part, Color fill, string value)
         {
-            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color32(36, 26, 51, 255), 0f, 2f * k);
-            float b = Mathf.Max(1f, 1.2f * k);
-            GUI.DrawTexture(new Rect(r.x + b, r.y + b, (r.width - 2f * b) * Mathf.Clamp01(part), r.height - 2f * b), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, fill, 0f, 0f);
+            float k = K;
+            Text(new Rect(r.x + 12f * k, r.y + y * k, 30f * k, 16f * k), name, 10.5f, FontStyle.Bold, Ink, TextAnchor.MiddleLeft);
+            Bar(new Rect(r.x + 42f * k, r.y + (y + 4f) * k, 96f * k, 8f * k), part, fill);
+            Text(new Rect(r.x, r.y + y * k, r.width - 10f * k, 16f * k), value, 10.5f, FontStyle.Bold, Ink, TextAnchor.MiddleRight);
         }
 
         private void Defeat()
         {
+            float k = K;
             float w = 330f * k, h = 78f * k, x = (Screen.width - w) / 2f, y = Screen.height * 0.3f;
             Panel(new Rect(x, y, w, h));
             Text(new Rect(x, y + 14f * k, w, 22f * k), "Você caiu em combate", 16f, FontStyle.Bold, Accent, TextAnchor.MiddleCenter);
@@ -128,45 +141,17 @@ namespace Solverde
 
         private void Dialogue()
         {
+            float k = K;
             float w = Mathf.Min(520f * k, Screen.width - 40f * k), h = 92f * k, x = (Screen.width - w) / 2f, y = Screen.height - h - 22f * k;
             Panel(new Rect(x, y, w, h));
             Text(new Rect(x + 18f * k, y + 12f * k, w, 20f * k), speaker.displayName, 14f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
             Text(new Rect(x + 18f * k, y + 38f * k, w, 20f * k), speaker.lines[line], 14f, FontStyle.Normal, Ink, TextAnchor.MiddleLeft);
-            Text(new Rect(x + 18f * k, y + 64f * k, w, 18f * k), line < speaker.lines.Length - 1 ? "Clique para continuar" : "Clique para fechar", 10.5f, FontStyle.Normal, new Color32(128, 103, 124, 255), TextAnchor.MiddleLeft);
+            Text(new Rect(x + 18f * k, y + 64f * k, w, 18f * k), line < speaker.lines.Length - 1 ? "Clique para continuar" : "Clique para fechar", 10.5f, FontStyle.Normal, Muted, TextAnchor.MiddleLeft);
         }
 
-        private Vector2 ToGui(Vector3 world) { Vector2 p = WorldView.Current.WorldToScreen(world); return new Vector2(p.x, Screen.height - p.y); }
+        private static void Name(Vector3 world, string text, Color color) => Outlined(world, 3f * K, text, 10f, color);
 
-        private void Name(Vector3 world, string text, Color color) => Outlined(world, 3f * k, text, 10f, color);
+        private static void NpcSign(NpcController npc) => Paint.Sign(npc.sign, npc.transform.position + Vector3.up * 1.95f);
 
-        private void Outlined(Vector3 world, float drop, string text, float size, Color color)
-        {
-            Vector2 p = ToGui(world);
-            var r = new Rect(p.x - 100f * k, p.y + drop, 200f * k, (size + 6f) * k);
-            for (int i = 0; i < 8; i++) { float a = i * Mathf.PI / 4f; Text(new Rect(r.x + Mathf.Cos(a) * 1.3f * k, r.y + Mathf.Sin(a) * 1.3f * k, r.width, r.height), text, size, FontStyle.Bold, new Color(0.14f, 0.1f, 0.2f, color.a), TextAnchor.MiddleCenter); }
-            Text(r, text, size, FontStyle.Bold, color, TextAnchor.MiddleCenter);
-        }
-
-        private void Sign(NpcController npc) => Sign(npc.sign, npc.transform.position + Vector3.up * 1.95f);
-
-        private void Sign(string text, Vector3 world)
-        {
-            Vector2 p = ToGui(world);
-            float w = Measure(text, 10f, FontStyle.Bold).x + 14f * k;
-            var r = new Rect(p.x - w / 2f, p.y - 16f * k, w, 16f * k);
-            Panel(r);
-            Text(r, text, 10f, FontStyle.Bold, Border, TextAnchor.MiddleCenter);
-        }
-
-        private void Panel(Rect r)
-        {
-            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Border, 0f, 5f * k);
-            float b = 1.5f * k;
-            GUI.DrawTexture(new Rect(r.x + b, r.y + b, r.width - 2f * b, r.height - 2f * b), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Paper, 0f, 4f * k);
-        }
-
-        private void Prepare(float size, FontStyle style) { label.fontSize = Mathf.Max(8, Mathf.RoundToInt(size * k)); label.fontStyle = style; }
-        private Vector2 Measure(string text, float size, FontStyle style) { Prepare(size, style); return label.CalcSize(new GUIContent(text)); }
-        private void Text(Rect r, string text, float size, FontStyle style, Color color, TextAnchor anchor) { Prepare(size, style); label.alignment = anchor; label.normal.textColor = color; GUI.Label(r, text, label); }
     }
 }

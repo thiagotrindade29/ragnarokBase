@@ -12,6 +12,8 @@ namespace Solverde
         public bool aggressive;
         public float sight, leash, speed, height, respawn;
         public Stats stats;
+        public int exp;
+        public Loot[] loot;
     }
 
     /// <summary>Atributos do heroi e dos monstros, editaveis em Resources/Data/combat.json.</summary>
@@ -19,6 +21,7 @@ namespace Solverde
     public class CombatData
     {
         public Stats hero;
+        public Growth growth;
         public MonsterData[] monsters;
 
         public static CombatData Load() => JsonUtility.FromJson<CombatData>(Resources.Load<TextAsset>("Data/combat").text);

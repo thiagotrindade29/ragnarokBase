@@ -21,7 +21,7 @@ public class CityPlayTests
     [UnitySetUp]
     public IEnumerator Load()
     {
-        SceneTravel.Reset();
+        TestSession.Begin();
         input = new FakeInput();
         GameInput.Use(input);
         Random.InitState(7);
@@ -33,7 +33,7 @@ public class CityPlayTests
     }
 
     [TearDown]
-    public void Restore() { GameInput.Use(null); Time.timeScale = 1f; Time.captureDeltaTime = 0f; }
+    public void Restore() { GameInput.Use(null); Time.timeScale = 1f; Time.captureDeltaTime = 0f; TestSession.End(); }
 
     private IEnumerator Click(Vector2 world)
     {

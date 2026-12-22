@@ -3,13 +3,11 @@ using UnityEngine.SceneManagement;
 
 namespace Solverde
 {
-    /// <summary>Troca de mapa: guarda o ponto de chegada e a vida do jogador entre as cenas.</summary>
+    /// <summary>Troca de mapa: guarda o ponto de chegada e grava o progresso entre as cenas.</summary>
     public static class SceneTravel
     {
         public const string City = "Solverde_City";
 
-        /// <summary>Vida levada entre mapas; -1 = cheia.</summary>
-        public static int Hp { get; private set; } = -1;
         public static bool Busy { get; private set; }
 
         private static bool pending;
@@ -18,7 +16,7 @@ namespace Solverde
 
         // o projeto entra em Play sem recarregar o dominio: os estaticos precisam ser zerados aqui
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        public static void Reset() { Hp = -1; Busy = pending = false; }
+        public static void Reset() => Busy = pending = false;
 
         /// <summary>Chegada em pixels do mapa de destino.</summary>
         public static void Go(string scene, Vector2 to, int facing, int hp) { arrival = to; direction = facing; pending = true; Leave(scene, hp); }
@@ -30,7 +28,7 @@ namespace Solverde
         {
             if (Busy) return;
             Busy = true;
-            Hp = hp;
+            Progress.SaveForTravel(hp);
             Hud.Current.FadeOut(() => SceneManager.LoadScene(scene));
         }
 

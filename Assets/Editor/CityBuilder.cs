@@ -88,6 +88,7 @@ namespace Solverde.EditorTools
                 ArtImporter.Slice("Effects/char_shadow.png", 0, 0, center);
                 ArtImporter.Slice("Effects/click_marker.png", 40, 24, center);
                 ArtImporter.Slice("Effects/hit_spark.png", 40, 40, center);
+                ArtImporter.Slice("Effects/level_up.png", 64, 96, new Vector2(0.5f, 12f / 96f));
                 ArtImporter.Slice("Effects/exit_marker.png", 104, 64, new Vector2(0.5f, 18f / 64f));
                 foreach (ObjectMeta o in objects)
                 {
@@ -258,7 +259,13 @@ namespace Solverde.EditorTools
                 pool[i].Setup(spark, 16f, false);
                 go.SetActive(false);
             }
-            effects.AddComponent<CombatEffects>().Setup(pool);
+            Sprite[] column = ArtImporter.Load("Effects/level_up.png");
+            GameObject levelUp = Child(player, "Subida de nivel");
+            AddSprite(levelUp, column[0], ProjectSetup.Material("SpriteUnlit", "Universal Render Pipeline/2D/Sprite-Unlit-Default"), Layers.Effects);
+            var rise = levelUp.AddComponent<SpriteLoop>();
+            rise.Setup(column, 11f, false);
+            levelUp.SetActive(false);
+            effects.AddComponent<CombatEffects>().Setup(pool, rise);
 
             Transform exits = Child(world, "Saidas").transform;
             Sprite[] ring = ArtImporter.Load("Effects/exit_marker.png");

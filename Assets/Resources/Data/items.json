@@ -1,0 +1,33 @@
+{
+  "startGold": 50,
+  "startWeapon": "espada_treino",
+  "startItems": [{ "item": "fruta", "count": 5 }],
+  "items": [
+    {"id": "folha", "name": "Folha de Brotolho", "kind": "material", "price": 10, "text": "Crocante e perfumada. Os padeiros adoram."},
+    {"id": "nabo", "name": "Nabo dourado", "kind": "material", "price": 70, "text": "Raro. Brilha até no escuro."},
+    {"id": "musgo", "name": "Lasca de casco", "kind": "material", "price": 22, "text": "Pedra leve, coberta de musgo."},
+    {"id": "cogumelo", "name": "Cogumelo laranja", "kind": "material", "price": 24, "text": "Cresce no casco das Musgorras. Rurik paga mais."},
+    {"id": "espinho", "name": "Espinho rígido", "kind": "material", "price": 26, "text": "Afiado como agulha."},
+    {"id": "presa", "name": "Presa de marfim", "kind": "material", "price": 110, "text": "Troféu de quem venceu um Espinhaço."},
+    {"id": "fruta", "name": "Frutinha", "kind": "potion", "price": 8, "text": "Doce e fresca.", "heal": 15},
+    {"id": "pao", "name": "Pão de mel", "kind": "potion", "price": 15, "text": "Ainda quentinho.", "heal": 30},
+    {"id": "pocao", "name": "Poção rosa", "kind": "potion", "price": 28, "text": "Fecha arranhões na hora.", "heal": 60},
+    {"id": "pocao_grande", "name": "Poção rosa grande", "kind": "potion", "price": 75, "text": "Para lutas difíceis.", "heal": 160},
+    {"id": "espada_treino", "name": "Espada de treino", "kind": "weapon", "price": 20, "text": "A primeira de todo aventureiro."},
+    {"id": "espada_ferro", "name": "Espada de ferro", "kind": "weapon", "price": 260, "text": "Forjada pelo Dorn.", "level": 2, "attack": 7},
+    {"id": "espada_aco", "name": "Espada de aço", "kind": "weapon", "price": 780, "text": "Canta quando corta.", "level": 5, "attack": 16},
+    {"id": "colete", "name": "Colete de couro", "kind": "armor", "price": 220, "text": "Leve e resistente.", "level": 2, "defense": 3, "maxHp": 12},
+    {"id": "malha", "name": "Cota de malha", "kind": "armor", "price": 720, "text": "Mil anéis de aço.", "level": 5, "defense": 7, "maxHp": 35},
+    {"id": "amuleto_folha", "name": "Amuleto de folha", "kind": "charm", "price": 300, "text": "Os pés ficam mais leves.", "level": 3, "evasion": 8},
+    {"id": "amuleto_presa", "name": "Amuleto de presa", "kind": "charm", "price": 620, "text": "Desperta o instinto de caça.", "level": 4, "critical": 0.1}
+  ],
+  "shops": [
+    {"npc": "Pípia", "sells": ["fruta"], "buys": [], "rate": 0.5},
+    {"npc": "Dona Lume", "sells": ["pao"], "buys": [], "rate": 0.5},
+    {"npc": "Sábia Nerith", "sells": ["pocao", "pocao_grande"], "buys": [], "rate": 0.5},
+    {"npc": "Ferreiro Dorn", "sells": ["espada_treino", "espada_ferro", "espada_aco", "colete", "malha"], "buys": [], "rate": 0.5},
+    {"npc": "Tarin", "sells": ["amuleto_folha", "amuleto_presa"], "buys": [], "rate": 0.5},
+    {"npc": "Kaleb", "sells": ["pocao_grande", "amuleto_presa"], "buys": [], "rate": 0.5},
+    {"npc": "Rurik", "sells": [], "buys": ["cogumelo"], "rate": 0.75}
+  ]
+}

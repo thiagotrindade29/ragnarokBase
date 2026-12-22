@@ -1,0 +1,113 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+namespace Solverde.Rules
+{
+    /// <summary>Por que um pedido foi recusado. None = aceito.</summary>
+    public enum Refusal { None, UnknownItem, NotOwned, BagFull, LevelTooLow, NotUsable, NotNeeded, NotEnoughGold, ShopRefuses, UnknownDrop }
+
+    [Serializable]
+    public class Drop { public int id; public string item; }
+
+    /// <summary>Resultado de uma vitoria: experiencia, niveis e os itens que cairam.</summary>
+    [Serializable]
+    public class Reward { public int exp, levels; public List<Drop> drops = new List<Drop>(); }
+
+    /// <summary>
+    /// Contrato do progresso. A tela so faz pedidos e le o estado: nunca altera nivel, dinheiro ou mochila.
+    /// Hoje quem responde e o LocalAuthority; num jogo em rede, um cliente que envia estes mesmos pedidos ao servidor.
+    /// Entradas e saidas sao ids e numeros, prontos para serializar.
+    /// </summary>
+    public interface IProgressAuthority
+    {
+        ICharacterView State { get; }
+        Reward Defeat(string monsterId);
+        Refusal PickUp(int dropId);
+        void Expire(int dropId);
+        /// <summary>Consome uma pocao. healing = quanto ela pode curar; quem aplica e o combate.</summary>
+        Refusal Consume(string item, out int healing);
+        Refusal Wear(string item);
+        Refusal TakeOff(string kind);
+        Refusal Buy(string npc, string item, int count);
+        Refusal Sell(string npc, string item, int count);
+    }
+
+    /// <summary>Leitura do personagem, sem nenhum jeito de altera-lo.</summary>
+    public interface ICharacterView
+    {
+        int Level { get; }
+        int Exp { get; }
+        int ExpToNext { get; }
+        bool AtMaxLevel { get; }
+        int Gold { get; }
+        Stats Stats { get; }
+        IReadOnlyList<Stack> Items { get; }
+        int Count(string item);
+        Item Worn(string kind);
+    }
+
+    /// <summary>Tabelas do jogo, vindas dos arquivos de dados.</summary>
+    public class GameTables
+    {
+        public Stats Hero;
+        public Growth Growth;
+        public IReadOnlyDictionary<string, Item> Items;
+        public IReadOnlyDictionary<string, Shop> Shops;
+        public IReadOnlyDictionary<string, Bounty> Bounties;
+    }
+
+    /// <summary>O que um monstro rende.</summary>
+    [Serializable]
+    public class Bounty { public int exp; public Loot[] loot; }
+
+    /// <summary>Autoridade local: valida cada pedido com as mesmas regras que um servidor usaria.</summary>
+    public class LocalAuthority : IProgressAuthority
+    {
+        private readonly GameTables tables;
+        private readonly Character who;
+        private readonly Func<IDice> dice;
+        private readonly Dictionary<int, string> ground = new Dictionary<int, string>();
+        private int nextDrop = 1;
+
+        public ICharacterView State => who;
+
+        public LocalAuthority(GameTables tables, CharacterSave save, Func<IDice> dice) { this.tables = tables; this.dice = dice; who = new Character(tables.Hero, tables.Growth, tables.Items, save); }
+
+        public CharacterSave Snapshot(int hp) => who.Save(hp);
+
+        public Reward Defeat(string monsterId)
+        {
+            Bounty b = tables.Bounties[monsterId];
+            var reward = new Reward { exp = who.AtMaxLevel ? 0 : b.exp, levels = who.GainExp(b.exp) };
+            foreach (string item in Loot.Roll(b.loot, dice())) { ground[nextDrop] = item; reward.drops.Add(new Drop { id = nextDrop++, item = item }); }
+            return reward;
+        }
+
+        public Refusal PickUp(int dropId)
+        {
+            if (!ground.TryGetValue(dropId, out string item)) return Refusal.UnknownDrop;
+            if (!who.Bag.Add(item, 1)) return Refusal.BagFull;
+            ground.Remove(dropId);
+            return Refusal.None;
+        }
+
+        public void Expire(int dropId) => ground.Remove(dropId);
+
+        public Refusal Consume(string id, out int healing)
+        {
+            healing = 0;
+            if (!tables.Items.TryGetValue(id, out Item item)) return Refusal.UnknownItem;
+            if (item.kind != ItemKind.Potion) return Refusal.NotUsable;
+            if (!who.Bag.Remove(id, 1)) return Refusal.NotOwned;
+            healing = item.heal;
+            return Refusal.None;
+        }
+
+        public Refusal Wear(string id) => tables.Items.TryGetValue(id, out Item item) ? who.Wear(item) : Refusal.UnknownItem;
+        public Refusal TakeOff(string kind) => who.TakeOff(kind);
+
+        public Refusal Buy(string npc, string id, int count) => !tables.Items.TryGetValue(id, out Item item) ? Refusal.UnknownItem : tables.Shops.TryGetValue(npc, out Shop s) ? s.Buy(who, item, count) : Refusal.ShopRefuses;
+        public Refusal Sell(string npc, string id, int count) => !tables.Items.TryGetValue(id, out Item item) ? Refusal.UnknownItem : tables.Shops.TryGetValue(npc, out Shop s) ? s.Sell(who, item, count) : Refusal.ShopRefuses;
+    }
+}

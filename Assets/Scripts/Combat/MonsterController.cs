@@ -35,6 +35,7 @@ namespace Solverde
             Body = GetComponent<Combatant>();
             Body.Setup(data.name, data.height, new Fighter(data.stats));
             Body.Attacked += _ => mind.Provoke();
+            Body.Died += Reward;
         }
 
         private void Update()
@@ -87,6 +88,13 @@ namespace Solverde
             rest = Random.Range(1.5f, 6f);
             Vector2 point = home + Vector2.Scale(Random.insideUnitCircle, new Vector2(1f, 0.7f)) * 2.5f;
             if (!WorldMap.Current.IsBlocked(point)) Walk(point, Data.speed * 0.6f);
+        }
+
+        private void Reward()
+        {
+            if (Body.LastAttacker == null || Body.LastAttacker != PlayerController.Body) return;
+            Reward reward = Progress.Defeat(Data.id);
+            if (reward.exp > 0) Hud.Current.Float(Body.Position + Vector2.up * (Data.height + 0.35f), "+" + reward.exp + " exp", new Color32(255, 227, 154, 255), 12f);
         }
 
         private void Vanish()

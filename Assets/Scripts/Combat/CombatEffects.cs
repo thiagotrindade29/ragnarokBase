@@ -3,15 +3,16 @@ using UnityEngine;
 
 namespace Solverde
 {
-    /// <summary>Faisca de impacto sobre quem recebe um golpe certeiro.</summary>
+    /// <summary>Faisca de impacto sobre quem recebe um golpe certeiro e coluna de luz ao subir de nivel.</summary>
     public class CombatEffects : MonoBehaviour
     {
         [SerializeField] private SpriteLoop[] sparks;
+        [SerializeField] private SpriteLoop levelUp;
         private int next;
 
-        public void Setup(SpriteLoop[] pool) => sparks = pool;
-        private void OnEnable() => Combatant.AnyStruck += Show;
-        private void OnDisable() => Combatant.AnyStruck -= Show;
+        public void Setup(SpriteLoop[] pool, SpriteLoop column) { sparks = pool; levelUp = column; }
+        private void OnEnable() { Combatant.AnyStruck += Show; Progress.LeveledUp += levelUp.Restart; }
+        private void OnDisable() { Combatant.AnyStruck -= Show; Progress.LeveledUp -= levelUp.Restart; }
 
         private void Show(Combatant victim, HitResult hit)
         {
