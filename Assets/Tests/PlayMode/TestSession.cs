@@ -15,5 +15,9 @@ public static class TestSession
         SceneTravel.Reset();
     }
 
-    public static void End() { Progress.UseFile(Progress.DefaultPath); SceneTravel.Reset(); }
+    /// <summary>
+    /// Continua na pasta temporaria: a cena ainda roda por alguns quadros e gravaria no arquivo real.
+    /// O caminho normal volta sozinho na proxima vez que o jogo comecar.
+    /// </summary>
+    public static void End() { Progress.UseFile(SavePath); SceneTravel.Reset(); }
 }

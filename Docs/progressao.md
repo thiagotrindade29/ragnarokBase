@@ -51,6 +51,7 @@ Hoje quem responde é `LocalAuthority`. Em rede, o servidor pode rodar essa mesm
 ## Gravação
 
 - **Onde:** `%USERPROFILE%\AppData\LocalLow\Solverde\Solverde\progresso.sav`. O Editor usa `progresso_editor.sav`, separado.
+- **Outro arquivo:** `Solverde.exe -progresso caminho.sav` joga com um progresso separado, útil para testes.
 - **O quê:** nível, experiência, atributos, vida, dinheiro, mochila e equipamento. Os atributos são recalculados pelas tabelas ao carregar; os gravados servem de consulta.
 - **O que não é gravado:** a posição. O jogo sempre reabre na praça de Solverde.
 - **Quando:** até 2 segundos depois de uma mudança, a cada 30 segundos, ao trocar de mapa e ao fechar.

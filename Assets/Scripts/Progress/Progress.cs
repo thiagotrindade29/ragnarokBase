@@ -29,7 +29,16 @@ namespace Solverde
         public static ICharacterView Hero => Authority.State;
         /// <summary>Vida levada entre mapas e sessoes; -1 = cheia.</summary>
         public static int Hp { get; private set; } = -1;
-        public static string DefaultPath => Path.Combine(Application.persistentDataPath, Application.isEditor ? "progresso_editor.sav" : "progresso.sav");
+/// <summary>Arquivo do jogador. "-progresso caminho" na linha de comando usa outro arquivo.</summary>
+        public static string DefaultPath
+        {
+            get
+            {
+                string[] args = Environment.GetCommandLineArgs();
+                int i = Array.IndexOf(args, "-progresso");
+                return i >= 0 && i + 1 < args.Length ? Path.GetFullPath(args[i + 1]) : Path.Combine(Application.persistentDataPath, Application.isEditor ? "progresso_editor.sav" : "progresso.sav");
+            }
+        }
 
         // o projeto entra em Play sem recarregar o dominio: os estaticos precisam ser zerados aqui
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
