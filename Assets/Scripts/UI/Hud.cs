@@ -28,6 +28,7 @@ namespace Solverde
         public static Hud Current { get; private set; }
         public NpcController Hovered { get; set; }
         public MonsterController HoveredMonster { get; set; }
+        public LootDrop HoveredLoot { get; set; }
         public bool ShowDefeat { get; set; }
         public bool IsTalking => speaker != null;
 
@@ -74,6 +75,7 @@ namespace Solverde
             foreach (MapExit exit in MapExit.All) Sign(exit.label, exit.transform.position + Vector3.up * 1.1f);
             foreach (MonsterController m in MonsterController.All) Monster(m);
             if (player != null) Name(player.position, playerName, Color.white);
+            if (HoveredLoot != null) Name(HoveredLoot.Position, HoveredLoot.Item.name, Color.white);
             if (Hovered != null) Name(Hovered.transform.position, Hovered.displayName, new Color32(255, 227, 154, 255));
 
             foreach (Number n in numbers)
@@ -84,7 +86,7 @@ namespace Solverde
                 Outlined(n.at + Vector3.up * (0.25f + 0.9f * (1f - (1f - t) * (1f - t))), 0f, n.text, n.size, c);
             }
 
-            string help = WorldMap.Current.HasMonsters ? "Clique em um monstro para atacar, ou no chão para fugir.  Roda do mouse: zoom.  Esc: parar" : "Clique para andar ou falar.  Roda do mouse: zoom.  Animações: 1 ataque, 2 habilidade, 3 dano, 4 queda";
+            string help = WorldMap.Current.HasMonsters ? "Clique em um monstro para atacar, e nos itens para pegar.  Roda do mouse: zoom.  Esc: parar" : "Clique para andar ou falar.  Roda do mouse: zoom.  Animações: 1 ataque, 2 habilidade, 3 dano, 4 queda";
             float w = Measure(help, 10.5f, FontStyle.Normal).x + 24f * k;
             Panel(new Rect(10f * k, 10f * k, w, 44f * k));
             Text(new Rect(22f * k, 14f * k, w, 20f * k), WorldMap.Current.Data.name, 15f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);

@@ -94,6 +94,7 @@ namespace Solverde
         {
             if (Body.LastAttacker == null || Body.LastAttacker != PlayerController.Body) return;
             Reward reward = Progress.Defeat(Data.id);
+            LootDrop.Scatter(reward.drops, Body.Position);
             if (reward.exp > 0) Hud.Current.Float(Body.Position + Vector2.up * (Data.height + 0.35f), "+" + reward.exp + " exp", new Color32(255, 227, 154, 255), 12f);
         }
 

@@ -65,6 +65,7 @@ namespace Solverde.EditorTools
                 Dictionary<string, GameObject> props = objects.ToDictionary(o => o.id, o => BuildProp(o, lit, shadow));
                 Dictionary<string, GameObject> cast = characters.ToDictionary(c => c.id, c => CharacterBuilder.Build(c, lit, shadow));
 
+                BuildItemArt();
                 Progress("Montando as cenas", 0.85f);
                 var propPaths = props.ToDictionary(p => p.Key, p => AssetDatabase.GetAssetPath(p.Value));
                 var castPaths = cast.ToDictionary(p => p.Key, p => AssetDatabase.GetAssetPath(p.Value));
@@ -188,6 +189,21 @@ namespace Solverde.EditorTools
         }
 
         // ---------- cena ----------
+        private static void BuildItemArt()
+        {
+            const string path = "Assets/Resources/Data/ItemArt.asset";
+            ArtImporter.Slice("Items/items.png", 24, 24, new Vector2(0.5f, 4f / 24f));
+            ArtImporter.Slice("Items/coin.png", 0, 0, new Vector2(0.5f, 0.5f));
+            var art = AssetDatabase.LoadAssetAtPath<ItemArt>(path);
+            if (art == null) { art = ScriptableObject.CreateInstance<ItemArt>(); AssetDatabase.CreateAsset(art, path); }
+            art.ids = GameData.Load().Items.Select(i => i.id).ToArray();
+            art.icons = ArtImporter.Load("Items/items.png");
+            art.coin = ArtImporter.Load("Items/coin.png")[0];
+            art.material = ProjectSetup.Material("SpriteLit", "Universal Render Pipeline/2D/Sprite-Lit-Default");
+            if (art.ids.Length != art.icons.Length) throw new System.InvalidOperationException("Icones desatualizados. Rode: node Tools/PixelForge/items.mjs");
+            EditorUtility.SetDirty(art);
+        }
+
         private static void BuildScene(string mapId, Dictionary<string, string> propPaths, Dictionary<string, string> castPaths)
         {
             UnityEngine.SceneManagement.Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

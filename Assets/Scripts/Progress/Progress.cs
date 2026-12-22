@@ -100,6 +100,35 @@ namespace Solverde
             return reward;
         }
 
+        public static bool PickUp(int dropId, Item item)
+        {
+            if (!Accepted(Authority.PickUp(dropId))) return false;
+            Notices.Enqueue("Você pegou " + item.name + ".");
+            return true;
+        }
+
+        /// <summary>Marca para gravar quando o pedido foi aceito; senao avisa o motivo.</summary>
+        private static bool Accepted(Refusal answer)
+        {
+            if (answer == Refusal.None) { dirty = true; return true; }
+            Notices.Enqueue(Explain(answer));
+            return false;
+        }
+
+        private static string Explain(Refusal r)
+        {
+            switch (r)
+            {
+                case Refusal.BagFull: return "Não cabe na mochila.";
+                case Refusal.LevelTooLow: return "Seu nível ainda é baixo para isso.";
+                case Refusal.NotEnoughGold: return "Moedas insuficientes.";
+                case Refusal.ShopRefuses: return "Este comerciante não faz esse negócio.";
+                case Refusal.NotOwned: return "Você não tem esse item.";
+                case Refusal.UnknownDrop: return "O item não está mais aqui.";
+                default: return "Não é possível usar esse item.";
+            }
+        }
+
         private static void Retune() => PlayerController.Body.Fighter.Retune(Hero.Stats);
     }
 }

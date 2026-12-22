@@ -3,11 +3,11 @@ using UnityEngine;
 
 namespace Solverde
 {
-    /// <summary>Movimento por clique (ou botao segurado), conversa com NPCs e ataque a monstros.</summary>
+    /// <summary>Movimento por clique (ou botao segurado), conversa com NPCs, ataque a monstros e coleta de itens.</summary>
     [RequireComponent(typeof(PathMover), typeof(Combatant))]
     public class PlayerController : MonoBehaviour
     {
-        private const float TalkDistance = 1.45f, HoldInterval = 0.22f, RepathTime = 0.25f, DefeatPause = 1.2f;
+        private const float TalkDistance = 1.45f, HoldInterval = 0.22f, RepathTime = 0.25f, DefeatPause = 1.2f, GrabDistance = 0.6f;
 
         [SerializeField] private SpriteLoop clickMarker;
         [SerializeField] private Hud hud;
@@ -19,6 +19,7 @@ namespace Solverde
 
         private PathMover mover;
         private NpcController target;
+        private LootDrop loot;
         private Vector2? queued; // clique dado no meio de um golpe
         private bool holding, demo;
         private float holdTimer, repath, demoTime, defeatedFor;
@@ -40,6 +41,7 @@ namespace Solverde
             Vector2 pointer = WorldView.Current.ScreenToWorld(GameInput.Pointer);
             hud.Hovered = NpcController.At(pointer);
             hud.HoveredMonster = hud.Hovered == null ? MonsterController.At(pointer) : null;
+            hud.HoveredLoot = hud.Hovered == null && hud.HoveredMonster == null ? LootDrop.At(pointer) : null;
 
             if (SceneTravel.Busy) { mover.Stop(); return; }
             if (Body.Dead) { Defeated(); return; }
@@ -52,7 +54,7 @@ namespace Solverde
             }
             if (Demonstrating()) return;
 
-            if (GameInput.Cancel) { Foe = null; target = null; mover.Stop(); }
+            if (GameInput.Cancel) { Foe = null; target = null; loot = null; mover.Stop(); }
             if (GameInput.ClickDown) Click(pointer);
             else if (holding && GameInput.ClickHeld && (holdTimer += Time.deltaTime) > HoldInterval) { holdTimer = 0f; queued = pointer; }
             if (!GameInput.ClickHeld) holding = false;
@@ -60,6 +62,7 @@ namespace Solverde
             if (Body.IsActing) return;
             if (queued.HasValue) { MoveTo(queued.Value); queued = null; }
             if (target != null) TryTalk();
+            else if (loot != null) TryGrab();
             else if (Foe != null) Fight();
         }
 
@@ -67,9 +70,10 @@ namespace Solverde
         {
             target = hud.Hovered;
             Foe = hud.HoveredMonster != null ? hud.HoveredMonster.Body : null;
-            holding = target == null && Foe == null;
+            loot = hud.HoveredLoot;
+            holding = target == null && Foe == null && loot == null;
             holdTimer = repath = 0f;
-            queued = Foe != null ? (Vector2?)null : target != null ? (Vector2)target.transform.position + Vector2.down * 0.8f : pointer;
+            queued = Foe != null ? (Vector2?)null : target != null ? (Vector2)target.transform.position + Vector2.down * 0.8f : loot != null ? loot.Position : pointer;
         }
 
         private void MoveTo(Vector2 point)
@@ -94,7 +98,7 @@ namespace Solverde
 
         private void Defeated()
         {
-            Foe = null; target = null; queued = null;
+            Foe = null; target = null; loot = null; queued = null;
             defeatedFor += Time.deltaTime;
             hud.ShowDefeat = defeatedFor > DefeatPause;
             if (hud.ShowDefeat && GameInput.ClickDown) SceneTravel.WakeInCity();
@@ -111,6 +115,14 @@ namespace Solverde
             target = null; queued = null;
             demo = true; demoTime = 0f;
             return true;
+        }
+
+        private void TryGrab()
+        {
+            bool near = Vector2.Distance(loot.Position, Body.Position) <= GrabDistance;
+            if (!near && mover.IsMoving) return;
+            if (near) { mover.Stop(); loot.Take(); }
+            loot = null;
         }
 
         private void TryTalk()

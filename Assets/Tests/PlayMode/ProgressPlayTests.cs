@@ -56,6 +56,33 @@ public class ProgressPlayTests
         LogAssert.NoUnexpectedReceived();
     }
 
+    private IEnumerator Click(Vector2 world) { input.Target = world; input.ClickDown = true; yield return null; input.ClickDown = false; }
+
+    [UnityTest]
+    public IEnumerator CadaMonstroDeixaSeusItensECliquePega([Values("mob_brotolho", "mob_musgorra", "mob_espinhaco")] string id)
+    {
+        yield return Open(Field);
+        Calm();
+        MonsterController m = MonsterController.All.First(q => q.Data.id == id);
+        foreach (MonsterController o in MonsterController.All.Where(q => q != m).ToArray()) o.gameObject.SetActive(false);
+        Hero.transform.position = m.Body.Position;
+        m.DefeatedByHero();
+        CollectionAssert.AreEquivalent(m.Data.loot.Select(l => l.item), LootDrop.All.Select(l => l.Item.id));
+        yield return Until(() => m == null, 4f, "corpo sumir");
+        while (LootDrop.All.Count > 0)
+        {
+            LootDrop next = LootDrop.All[0];
+            int had = Progress.Hero.Count(next.Item.id);
+            Assert.IsFalse(WorldMap.Current.IsBlocked(next.Position), "item fora de alcance");
+            yield return new WaitForSeconds(0.6f);
+            yield return Click(next.Position + Vector2.up * 0.25f);
+            string item = next.Item.id;
+            yield return Until(() => next == null, 5f, "pegar " + item);
+            Assert.AreEqual(had + 1, Progress.Hero.Count(item));
+        }
+        LogAssert.NoUnexpectedReceived();
+    }
+
     [UnityTest]
     public IEnumerator ProgressoVoltaDepoisDeFecharEAbrir()
     {
