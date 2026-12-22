@@ -64,4 +64,14 @@ O Guerreiro virou o protagonista padrão e o botão de experimentar saiu da jane
 | Build refeita e aberta | Roda, sem erro novo no log |
 
 O Unity Editor caiu uma vez durante a primeira rodada, com violação de memória dentro da `Unity.dll`. A causa não foi identificada. Não se repetiu ao rodar em blocos.
-Os testes no executável Windows não foram repetidos depois desta troca.
+
+## Com a recuperação do protagonista anterior
+
+| Verificação | Resultado |
+|---|---|
+| Suíte completa no Editor | 125 de 125, Console sem erros |
+| Testes jogados em executável Windows | 38 de 38 |
+| Build aberta com `-protagonista-anterior` | Mostra o protagonista anterior |
+| Mesma build e mesmo progresso, sem a opção | Mostra o Guerreiro |
+| Arquivo da versão 1 aberto na build | Migrou sem perdas; a cópia `.v1` ficou idêntica |
+| Câmera afastada, 1600x900 | Legível na terra, na grama e na pedra; copas e telhados ainda podem cobrir o personagem |
