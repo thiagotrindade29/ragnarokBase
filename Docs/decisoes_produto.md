@@ -2,6 +2,19 @@
 
 A mais recente vem primeiro. Quem decide é o responsável pelo produto.
 
+## 2026-12-22: balanceamento aprovado e auditoria da referência
+
+**Decisão:** a etapa de balanceamento dos Campos do Sul e o Basatú estão aprovados.
+
+- A aprovação não incluiu merge em `main` nem envio ao GitHub. O trabalho continua no ramo `campos-nivel-8`.
+
+**Decisão:** antes de criar conteúdo novo, a biblioteca de referência passa por uma auditoria. O resultado está em [referencia_bancos_dados.md](referencia_bancos_dados.md) e nos quatro mapeamentos ligados a ele.
+
+- Nenhum registro é copiado ou importado. Identificadores, nomes, textos, atributos e arte novos são sempre do Ardelume.
+- As regras de experiência e o balanceamento não mudam antes de os resultados serem apresentados. Nada mudou nesta etapa.
+
+**Em aberto:** as recomendações de [mapeamento_monstros.md](mapeamento_monstros.md#recomendações) que dependem de aprovação.
+
 ## 2026-12-22: Campos do Sul até o nível 8 e proposta de novo nome
 
 **Decisão:** o mapa atende os níveis 1 a 8, com um quarto monstro, o Basatú. A curva de experiência não muda sem evidência de que é preciso.

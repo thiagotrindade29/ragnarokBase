@@ -40,6 +40,7 @@ Sprites, mapa, interface, nomes e emblema são originais.
 Níveis, classe, atributos, equipamentos, lojas e gravação estão em [Docs/progressao.md](Docs/progressao.md).
 O ritmo de jogo está em [Docs/relatorio_balanceamento.md](Docs/relatorio_balanceamento.md).
 O que vem a seguir está em [Docs/plano_sistemas.md](Docs/plano_sistemas.md).
+O estudo das bases de referência está em [Docs/referencia_bancos_dados.md](Docs/referencia_bancos_dados.md).
 
 "Solverde" é o nome da cidade e, por enquanto, do projeto. O nome proposto para o jogo é Ardelume, ainda sem aprovação: [Docs/identidade_marca.md](Docs/identidade_marca.md).
 

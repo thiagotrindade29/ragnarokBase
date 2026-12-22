@@ -5,7 +5,9 @@ Toda base usada para estudo entra aqui **antes** de ser consultada. Nenhuma dela
 | Base | Origem | Licença | Para que serve | Onde está |
 |---|---|---|---|---|
 | Equipamentos (`item_db_equip.yml`) | Projeto rAthena, fornecido por você | GPL v3 | Campos que descrevem uma peça | Fora do projeto. Estudo em [referencia_equipamentos.md](referencia_equipamentos.md) |
-| rAthena completo | Projeto rAthena, fornecido por você | GPL v3 (arquivo `LICENSE` da pasta) | Quais sistemas existem e como se relacionam | Fora do projeto. Uso em [plano_sistemas.md](plano_sistemas.md) |
+| rAthena completo | Projeto rAthena, fornecido por você | GPL v3 (arquivo `LICENSE` da pasta) | Quais sistemas existem e como se relacionam | Fora do projeto. Uso em [plano_sistemas.md](plano_sistemas.md) e auditoria em [referencia_bancos_dados.md](referencia_bancos_dados.md) |
+
+A pasta ao lado do rAthena traz clientes do jogo original e pacotes gráficos. **Está fora do escopo:** não foi aberta e não deve ser usada.
 
 A licença do rAthena cobre o trabalho dele. Nomes, histórias e imagens de Ragnarok pertencem aos donos do jogo e não são liberados por ela.
 
@@ -17,6 +19,8 @@ A licença do rAthena cobre o trabalho dele. Nomes, histórias e imagens de Ragn
 - `.gitignore` recusa `item_db*.yml` e a pasta `/Referencias/`.
 
 ## Mapeamento: monstros
+
+Versão completa, com a avaliação dos Campos do Sul, em [mapeamento_monstros.md](mapeamento_monstros.md).
 
 Só nomes de campos. Nenhum valor foi lido para criar o Basatú; os dele vieram da sua proposta e das simulações.
 
@@ -36,6 +40,8 @@ Só nomes de campos. Nenhum valor foi lido para criar o Basatú; os dele vieram 
 | Prêmio de chefe | — | Etapa 5 |
 
 ## Mapeamento: NPCs
+
+Versão completa em [mapeamento_npcs.md](mapeamento_npcs.md). Itens e habilidades: [mapeamento_itens.md](mapeamento_itens.md) e [mapeamento_habilidades.md](mapeamento_habilidades.md).
 
 | Referência | Nosso modelo | Situação |
 |---|---|---|
