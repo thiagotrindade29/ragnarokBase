@@ -23,7 +23,7 @@ public class ProgressPlayTests
     public void Prepare() { TestSession.Begin(); input = new FakeInput(); GameInput.Use(input); Combatant.Dice = new Lucky(); Random.InitState(7); }
 
     [TearDown]
-    public void Restore() { GameInput.Use(null); Combatant.Dice = new Dice(1); TestSession.End(); }
+    public void Restore() { GameInput.Use(null); Combatant.Dice = new Dice(1); PlayerLook.UsePrevious = false; TestSession.End(); }
 
     private static IEnumerator Open(string scene) { yield return SceneManager.LoadSceneAsync(scene); yield return null; }
 
@@ -239,6 +239,25 @@ public class ProgressPlayTests
         yield return Open(Field);
         yield return null;
         StringAssert.StartsWith("guerreiro_escudo", Hero.GetComponent<SpriteRenderer>().sprite.name, "o escudo aparece tambem no outro mapa");
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [UnityTest]
+    public IEnumerator PersonagemNovoEOGuerreiroEOAnteriorPodeSerRecuperado()
+    {
+        yield return Open(City);
+        yield return null;
+        var sprite = Hero.GetComponent<SpriteRenderer>();
+        StringAssert.StartsWith("guerreiro_", sprite.sprite.name, "personagem novo");
+        Assert.AreEqual("guerreiro", Progress.Hero.Class.id);
+        int level = Progress.Hero.Level, gold = Progress.Hero.Gold;
+        Hero.Mover.Animator.Face(Vector2.left);
+        PlayerLook.UsePrevious = true;
+        yield return Until(() => sprite.sprite.name.StartsWith("hero_"), 1f, "protagonista anterior");
+        Assert.AreEqual(level, Progress.Hero.Level);
+        Assert.AreEqual(gold, Progress.Hero.Gold);
+        PlayerLook.UsePrevious = false;
+        yield return Until(() => sprite.sprite.name.StartsWith("guerreiro_"), 1f, "volta ao Guerreiro");
         LogAssert.NoUnexpectedReceived();
     }
 

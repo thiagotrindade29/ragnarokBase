@@ -51,7 +51,8 @@ O Guerreiro é a única classe. Uma classe nova é um bloco a mais em `classes.j
 ## Aparência
 
 O Guerreiro é o protagonista desde a aprovação do visual, em 2026-12-22. Um escudo equipado aparece no sprite (`PlayerLook`); as outras peças aparecem só como ícone.
-A arte do protagonista anterior (`hero`) continua no projeto, sem uso no jogo.
+Para recuperar o protagonista anterior, abra o jogo com `Solverde.exe -protagonista-anterior`. O progresso é o mesmo; sem a opção, o Guerreiro volta.
+As decisões estão em [decisoes_produto.md](decisoes_produto.md) e o que ficou para depois, em [backlog.md](backlog.md).
 
 ## Organização do código
 
