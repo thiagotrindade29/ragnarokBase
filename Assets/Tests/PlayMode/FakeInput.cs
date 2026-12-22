@@ -1,0 +1,15 @@
+using Solverde;
+using UnityEngine;
+
+/// <summary>Entrada simulada dos testes: cliques em pontos do mundo, convertidos para a tela.</summary>
+public class FakeInput : IInputSource
+{
+    /// <summary>Ponto do mundo sob o cursor, convertido na leitura: mira na imagem que esta na tela.</summary>
+    public Vector2 Target { get; set; }
+    public Vector2 Pointer => WorldView.Current.WorldToScreen(Target);
+    public bool ClickDown { get; set; }
+    public bool ClickHeld => false;
+    public bool Cancel { get; set; }
+    public int Zoom { get; set; }
+    public CharacterAction? Action { get; set; }
+}

@@ -1,6 +1,6 @@
 # Solverde: MMORPG 2D em HD Pixel Art
 
-A cidade inicial roda no Unity, com a direção de arte da v2 (referência visual aprovada) e a câmera mais afastada.
+A cidade inicial e o primeiro campo, com combate básico, rodam no Unity com a direção de arte da v2 (referência visual aprovada).
 Sprites, mapa, interface, nomes e emblema são originais.
 
 ## Requisitos
@@ -15,9 +15,25 @@ Sprites, mapa, interface, nomes e emblema são originais.
 
 - Clique no chão para andar (segurar também funciona) e em um NPC para conversar. Esc cancela.
 - Roda do mouse: zoom em 3 níveis. O jogo começa no mais afastado.
-- Teclas 1 a 4: ataque, habilidade, dano e queda.
+- Teclas 1 a 4, só na cidade: demonstram ataque, habilidade, dano e queda.
+- A estrada do sul, no anel de luz, leva aos Campos do Sul. A vida atual vai junto.
+- No campo, clique em um monstro para perseguir e atacar. Clicar no chão interrompe o ataque.
 
-**Solverde > Montar cidade inicial** recria a cena do zero e apaga ajustes feitos nela à mão.
+**Solverde > Montar mapas** recria as duas cenas do zero e apaga ajustes feitos nelas à mão.
+
+## Combate
+
+| Monstro | Onde | Comportamento |
+|---|---|---|
+| Brotolho | Campina e roça | Só briga se for atacado |
+| Musgorra | Lago | Só briga se for atacada; lenta e resistente |
+| Espinhaço | Ruínas | Ataca quem chega perto |
+
+- A vida volta sozinha depois de 4 segundos sem lutar. Quem cai acorda na praça com a vida cheia.
+- Todos os números ficam em `Assets/Resources/Data/combat.json` (vida, ataque, defesa, visão, velocidade, retorno).
+- `Assets/Scripts/Rules` tem as regras puras (acerto, dano, ritmo, decisões do monstro). Esse módulo não usa a Unity, para poder rodar depois em um servidor.
+- `Assets/Scripts/Combat` liga as regras às animações, aos cliques e às áreas de monstros.
+- Ainda não há experiência, níveis, itens, som nem multijogador.
 
 ## Testar
 
@@ -70,7 +86,7 @@ Na hierarquia da cena, construções, vegetação, objetos, personagens, colisõ
 ## Pastas
 
 - `Assets/Sprites`: PNGs gerados e seus metadados (`objects.json`, `characters.json`).
-- `Assets/Resources/Maps/solverde.json`: terreno, objetos, NPCs, colisão e áreas de monstros.
+- `Assets/Resources/Maps`: `solverde.json` e `campos_do_sul.json`, com terreno, objetos, NPCs, colisão, saídas e áreas de monstros.
 - `Assets/Scenes`, `Prefabs`, `Animations`, `Tilemaps`, `Materials`, `Settings`: gerados pelo menu Solverde a partir da arte e do mapa.
 - `Assets/Scripts`: jogo. `Assets/Editor`: importação da arte, montagem da cena e build.
 - `Assets/Tests`: testes EditMode e PlayMode.
@@ -83,9 +99,10 @@ Na hierarquia da cena, construções, vegetação, objetos, personagens, colisõ
 ```
 node Tools/PixelForge/build.mjs            # toda a arte
 node Tools/PixelForge/build.mjs house_tall # só o que casar com o filtro
-node Tools/PixelForge/map.mjs              # mapa; rode depois de mudar objetos
-node Tools/PixelForge/check.mjs            # confere PNGs, quadros e mapa
-node Tools/PixelForge/render.mjs saida.png # imagem do mapa inteiro, sem navegador
+node Tools/PixelForge/map.mjs              # mapa da cidade; rode depois de mudar objetos
+node Tools/PixelForge/field.mjs            # mapa dos Campos do Sul
+node Tools/PixelForge/check.mjs            # confere PNGs, quadros e mapas
+node Tools/PixelForge/render.mjs saida.png # imagem da cidade inteira; com MAPA=campos_do_sul, a do campo
 ```
 
 Os sprites são desenhados a partir de formas matemáticas e gravados como PNG 2D de paleta limitada. Não há modelo 3D no jogo.

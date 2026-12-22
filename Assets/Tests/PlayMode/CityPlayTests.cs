@@ -10,18 +10,6 @@ using UnityEngine.TestTools;
 /// <summary>Joga a cena Solverde_City com cliques simulados em coordenadas de tela, pelo mesmo caminho da entrada real.</summary>
 public class CityPlayTests
 {
-    private class FakeInput : IInputSource
-    {
-        /// <summary>Ponto do mundo sob o cursor, convertido na leitura: mira na imagem que esta na tela.</summary>
-        public Vector2 Target { get; set; }
-        public Vector2 Pointer => WorldView.Current.WorldToScreen(Target);
-        public bool ClickDown { get; set; }
-        public bool ClickHeld => false;
-        public bool Cancel { get; set; }
-        public int Zoom { get; set; }
-        public CharacterAction? Action { get; set; }
-    }
-
     private FakeInput input;
     private PlayerController player;
     private PathMover mover;
@@ -33,6 +21,7 @@ public class CityPlayTests
     [UnitySetUp]
     public IEnumerator Load()
     {
+        SceneTravel.Reset();
         input = new FakeInput();
         GameInput.Use(input);
         Random.InitState(7);

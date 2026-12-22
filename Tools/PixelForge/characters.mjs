@@ -2,6 +2,7 @@
 // Ordem das linhas: S, SW, W, NW, N, NE, E, SE.
 import path from 'node:path';
 import { Img, P, ART, SHADOW, clamp, hash, tone } from './core.mjs';
+import { MOBS, model as mobModel, pose as mobPose } from './monsters.mjs';
 
 export const DIRS = ['S', 'SW', 'W', 'NW', 'N', 'NE', 'E', 'SE'];
 export const ANIMS = { idle: [4, 5], walk: [8, 12], attack: [6, 12], hit: [2, 8], death: [5, 8], skill: [6, 9] };
@@ -9,9 +10,9 @@ const KZ = 0.92, KY = 0.4, L = (v => { const l = Math.hypot(...v); return v.map(
 const { sin, cos, abs, max, min, hypot, PI } = Math;
 
 const bound = (b, f) => { f.b = b; return f; };
-const ell = (c, r) => { const m = min(...r); return bound([...c, max(...r)], (x, y, z) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2], k = hypot(a, b, d); return (k - 1) * m * (k > 1.6 ? 1 : 0.95); }); };
-const cone = (a, b, r1, r2) => { const X = b[0] - a[0], Y = b[1] - a[1], Z = b[2] - a[2], l = X * X + Y * Y + Z * Z || 1e-6; return bound([a[0] + X / 2, a[1] + Y / 2, a[2] + Z / 2, Math.sqrt(l) / 2 + max(r1, r2)], (x, y, z) => { const px = x - a[0], py = y - a[1], pz = z - a[2], h = clamp((px * X + py * Y + pz * Z) / l, 0, 1); return hypot(px - X * h, py - Y * h, pz - Z * h) - (r1 + (r2 - r1) * h); }); };
-const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+export const ell = (c, r) => { const m = min(...r); return bound([...c, max(...r)], (x, y, z) => { const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2], k = hypot(a, b, d); return (k - 1) * m * (k > 1.6 ? 1 : 0.95); }); };
+export const cone = (a, b, r1, r2) => { const X = b[0] - a[0], Y = b[1] - a[1], Z = b[2] - a[2], l = X * X + Y * Y + Z * Z || 1e-6; return bound([a[0] + X / 2, a[1] + Y / 2, a[2] + Z / 2, Math.sqrt(l) / 2 + max(r1, r2)], (x, y, z) => { const px = x - a[0], py = y - a[1], pz = z - a[2], h = clamp((px * X + py * Y + pz * Z) / l, 0, 1); return hypot(px - X * h, py - Y * h, pz - Z * h) - (r1 + (r2 - r1) * h); }); };
+export const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 
 export function pose(anim, i) {
   const p = { bob: 0, lean: 0, side: 0, fl: [0, 0], fr: [0, 0], hl: [0.35, 0.12, -0.95], hr: [0.35, 0.2, -0.9], wd: [0.25, 0.75, -0.6], pitch: 0, sway: 0, eye: 1 };
@@ -90,10 +91,11 @@ function model(c, p) { // devolve primitivas [f, material, grupo]
 
 const EYE = { hero: P.teal };
 export function frame(c, anim, i, dir, fw, fh, ax, ay) {
-  const p = pose(anim, i), { parts, H, k } = model(c, p), th = dir * PI / 4, C = cos(th), S = sin(th), cp = cos(p.pitch), sp = sin(p.pitch), im = new Img(fw, fh);
+  const mob = !!c.monster, p = mob ? mobPose(anim, i) : pose(anim, i), M = mob ? mobModel(c, p) : model(c, p), { parts, H } = M, k = M.k || c.size || 1, th = dir * PI / 4, C = cos(th), S = sin(th), cp = cos(p.pitch), sp = sin(p.pitch), im = new Img(fw, fh);
   const N = parts.length, F = parts.map(q => q.f), BB = new Float64Array(N * 4); F.forEach((f, n) => BB.set(f.b || [0, 0, 0, 1e6], n * 4)); const dl = hypot(KZ, KY), D = [0, -KZ / dl, -KY / dl];
+  const cr = cos(p.roll || 0), sr = sin(p.roll || 0), zc = M.zc || 0, zd = zc + ((M.rad || 0) - zc) * (p.drop || 0);
   let hit = 0;
-  const toM = (X, Y, Zz) => { X /= k; Y /= k; Zz /= k; const x = X * C + Y * S, y0 = -X * S + Y * C; return [x, y0 * cp + Zz * sp, -y0 * sp + Zz * cp]; };
+  const toM = (X, Y, Zz) => { X /= k; Y /= k; Zz /= k; const x = X * C + Y * S, y0 = -X * S + Y * C; const u = y0 * cp + Zz * sp, v = -y0 * sp + Zz * cp; if (!p.roll) return [x, u, v]; const q = v - zd; return [x * cr - q * sr, u, x * sr + q * cr + zc]; };
   const ds = q => { let d = 1e9; const a = q[0], b = q[1], c0 = q[2]; for (let n = 0; n < N; n++) { const j = n * 4, u = a - BB[j], w = b - BB[j + 1], g = c0 - BB[j + 2], e = max(d, 0) + BB[j + 3]; if (u * u + w * w + g * g > e * e * 1.0001 + 1e-6) continue; const v = F[n](a, b, c0); if (v < d) { d = v; hit = n; } } return d * k; };
   const G = new Int16Array(fw * fh).fill(-1), T = new Float32Array(fw * fh), Q = new Float32Array(fw * fh), R = new Array(fw * fh);
   // blocos 4x4 vazios sao descartados com um unico raio central
@@ -107,6 +109,7 @@ export function frame(c, anim, i, dir, fw, fh, ax, ay) {
     if (!ok) continue;
     y += D[1] * t; z += D[2] * t; const m = toM(X, y, z), h = hit, f = F[h], e = 0.5, g = parts[h];
     let nx = f(m[0] + e, m[1], m[2]) - f(m[0] - e, m[1], m[2]), ny = f(m[0], m[1] + e, m[2]) - f(m[0], m[1] - e, m[2]), nz = f(m[0], m[1], m[2] + e) - f(m[0], m[1], m[2] - e);
+    if (p.roll) { const a = nx * cr + nz * sr, b = -nx * sr + nz * cr; nx = a; nz = b; }
     { const a = ny * cp - nz * sp, b = ny * sp + nz * cp; ny = a; nz = b; } { const a = nx * C - ny * S, b = nx * S + ny * C; nx = a; ny = b; } const l = hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
     const nl = max(0, nx * L[0] + ny * L[1] + nz * L[2]), ao = clamp((3.2 - ds(toM(X + nx * 3.2, y + ny * 3.2, z + nz * 3.2))) / 3.2, 0, 1);
     const [ramp, base, gain] = g.m(m[0], m[1], m[2]), q = sy * fw + sx;
@@ -120,10 +123,20 @@ export function frame(c, anim, i, dir, fw, fh, ax, ay) {
     im.set(x, y, tone(R[q], t));
   }
   // rosto desenhado no pixel, somente onde a pele da cabeca esta visivel
-  const proj = m => { const y0 = m[1] * cp - m[2] * sp, z0 = m[1] * sp + m[2] * cp, X = (m[0] * C - y0 * S) * k, Y = (m[0] * S + y0 * C) * k; return [X + ax, Y * KY - z0 * k * KZ + ay]; };
+  const proj = m => { if (p.roll) { const q = m[2] - zc; m = [m[0] * cr + q * sr, m[1], -m[0] * sr + q * cr + zd]; } const y0 = m[1] * cp - m[2] * sp, z0 = m[1] * sp + m[2] * cp, X = (m[0] * C - y0 * S) * k, Y = (m[0] * S + y0 * C) * k; return [X + ax, Y * KY - z0 * k * KZ + ay]; };
   const face = (x, y, col) => { x |= 0; y |= 0; if (at(x, y) === 10) im.set(x, y, col); };
   const front = dir === 0 || dir === 1 || dir === 7, sideV = dir === 2 || dir === 6;
-  if (front || sideV) {
+  if (mob) {
+    const eye = P[c.eyeC], dark = P.black[0];
+    M.eyes.forEach((e, n) => {
+      const s = n ? 1 : -1, facing = [0, 1, 2, 7, 6].includes(dir) && !(dir === 2 && s < 0) && !(dir === 6 && s > 0); if (!facing) return;
+      let [x, y] = proj(e); x = Math.round(x) - 1; y = Math.round(y) - 1;
+      if (!p.eye) { face(x - 1, y, dark); face(x, y + 1, dark); face(x + 1, y + 1, dark); face(x + 2, y, dark); return; }
+      for (let a = 0; a < 2; a++) { face(x + a, y - 1, dark); face(x + a, y, dark); face(x + a, y + 1, tone(eye, 3)); } face(x + (s < 0 ? 1 : 0), y - 1, P.white[6]);
+      if (M.brow) { face(x + (s < 0 ? -1 : 2), y - 3, dark); face(x + (s < 0 ? 0 : 1), y - 2, dark); face(x + (s < 0 ? 1 : 0), y - 2, dark); }
+    });
+    if (M.mouth && front) { const [x, y] = proj(M.mouth); face(x - 1, y, dark); face(x, y + (p.open ? 1 : 0), dark); if (p.open) { face(x - 1, y + 1, P.red[2]); face(x, y, P.red[2]); } }
+  } else if (front || sideV) {
     const eye = P[c.eye || 'blue'], dark = P.black[0], s = dir === 1 || dir === 2 ? -1 : 1;
     const sides = front ? [-1, 1] : [dir === 2 ? 1 : -1];
     for (const e of sides) {
@@ -138,6 +151,7 @@ export function frame(c, anim, i, dir, fw, fh, ax, ay) {
 }
 
 export const CAST = {
+  ...MOBS,
   hero: { full: 1, hair: 'hairBrown', style: 'short', main: 'teal', trim: 'gold', vest: 'white', pants: 'dirt', boots: 'wood', glove: 'wood', scarf: 'red', pads: 'iron', cape: 0, weapon: 'sword', eye: 'teal', hem: 10, flare: 7.6 },
   npc_guard: { hair: 'hairBlond', main: 'blue', trim: 'gold', armor: 1, pads: 'iron', sleeve: 'iron', glove: 'iron', boots: 'iron', pants: 'slate', hat: 'helm', hatC: 'red', weapon: 'spear', cape: 'red', hem: 9 },
   npc_merchant: { hair: 'hairPink', style: 'twin', main: 'orange', trim: 'white', apron: 1, sleeve: 'white', skin: 'skin', hem: 6, flare: 8.6, weapon: 'basket', eye: 'purple', belt: 'red' },
@@ -151,9 +165,9 @@ export const CAST = {
   npc_farmer: { hair: 'hairBrown', style: 'twin', skin: 'skinTan', main: 'plasterY', trim: 'red', sleeve: 'white', hat: 'straw', hatC: 'gold', hem: 6, flare: 8.6, weapon: 'basket', eye: 'green', belt: 'red' },
   npc_noble: { hair: 'hairBlue', style: 'long', main: 'pink', trim: 'white', wide: 1, hem: 1.8, flare: 10, trimH: 3, vest: 'white', belt: 'gold', eye: 'blue' },
 };
-export const animsOf = n => CAST[n].full ? Object.keys(ANIMS) : ['idle', 'walk'];
+export const animsOf = n => CAST[n].full ? Object.keys(ANIMS) : CAST[n].monster ? ['idle', 'walk', 'attack', 'hit', 'death'] : ['idle', 'walk'];
 export function build(name, a) { // uma animacao por chamada, para paralelizar
-  const c = CAST[name], [fw, fh, ax, ay] = c.full ? [112, 96, 56, 66] : [72, 80, 36, 68], [n, fps] = ANIMS[a], s = new Img(fw * n, fh * 8);
+  const c = CAST[name], [fw, fh, ax, ay] = c.full ? [112, 96, 56, 66] : c.monster ? [88, 80, 44, 56] : [72, 80, 36, 68], [n, fps] = ANIMS[a], s = new Img(fw * n, fh * 8);
   for (let d = 0; d < 8; d++) for (let i = 0; i < n; i++) s.blit(frame(c, a, i, d, fw, fh, ax, ay), i * fw, d * fh);
   const f = `Characters/${name}/${name}_${a}.png`; s.save(path.join(ART, f));
   return { id: name, fw, fh, ax, ay, anims: [{ name: a, file: f, frames: n, fps, loop: a === 'idle' || a === 'walk' }] };
@@ -161,5 +175,10 @@ export function build(name, a) { // uma animacao por chamada, para paralelizar
 export function fx() { // sombra de personagem e marcador de clique
   const s = new Img(30, 14); for (let y = 0; y < 14; y++) for (let x = 0; x < 30; x++) if (hypot((x - 14.5) / 14.5, (y - 6.5) / 6.5) < 1) s.set(x, y, SHADOW); s.save(path.join(ART, 'Effects', 'char_shadow.png'));
   const m = new Img(40 * 4, 24); for (let k = 0; k < 4; k++) for (let y = 0; y < 24; y++) for (let x = 0; x < 40; x++) { const u = (x - 19.5), v = (y - 11.5) * 1.75, r = hypot(u, v), R = 18 - k * 3, a = Math.atan2(v, u); if (abs(r - R) < 1.5 && abs(sin(a * 2 + k * 0.3)) > 0.35) m.set(k * 40 + x, y, tone(P.gold, 5.4 - (r > R ? 1.6 : 0))); else if (r < 2.6) m.set(k * 40 + x, y, P.gold[6]); } m.save(path.join(ART, 'Effects', 'click_marker.png'));
+  // saida de mapa: anel de luz no chao com fagulhas subindo
+  const e = new Img(104 * 6, 64); for (let k = 0; k < 6; k++) { for (let y = 0; y < 64; y++) for (let x = 0; x < 104; x++) { const u = x - 51.5, v = (y - 45.5) * 2.7, r = hypot(u, v), a = Math.atan2(v, u) + k * PI / 18; if (abs(r - 44) < 2 && sin(a * 6) > -.35) e.set(k * 104 + x, y, tone(P.gold, sin(a * 6) > .5 ? 6 : 4.6)); else if (abs(r - 34) < 1.4 && sin(a * 9 + 1) > .2) e.set(k * 104 + x, y, tone(P.gold, 5)); else if (r < 44) e.set(k * 104 + x, y, P.glow[5], (x + y) % 2 ? 46 : 84); }
+    for (let n = 0; n < 11; n++) { const a = hash(n, 1) * 2 * PI, t = (hash(n, 2) + k / 6) % 1, x = Math.round(51 + cos(a) * 38), y = Math.round(45 + sin(a) * 13 - t * 30); if (t < .85) { e.set(k * 104 + x, y, P.gold[6]); if (t < .5) { e.set(k * 104 + x, y - 1, P.gold[5]); e.set(k * 104 + x, y + 1, P.gold[4]); } } } } e.save(path.join(ART, 'Effects', 'exit_marker.png'));
+  // impacto de golpe
+  const h = new Img(40 * 4, 40); for (let k = 0; k < 4; k++) for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { const u = x - 19.5, v = y - 19.5, r = hypot(u, v), a = Math.atan2(v, u), R = [9, 15, 18, 18][k], I = [0, 3, 9, 14][k], sp = Math.pow(abs(cos(a * 4 + .5)), 5) * R; if (r < sp && r > I) h.set(k * 40 + x, y, tone(P.glow, 6 - r / R * 2.6)); else if (k < 2 && r < 5 - k * 2) h.set(k * 40 + x, y, P.white[6]); } h.save(path.join(ART, 'Effects', 'hit_spark.png'));
   const g = new Img(128, 128); for (let y = 0; y < 128; y++) for (let x = 0; x < 128; x++) { const r = hypot(x - 63.5, y - 63.5) / 64, q = Math.floor(max(0, 1 - r) * 7) / 7; if (q > 0) g.set(x, y, [255, 214, 130], q * q * 90); } g.save(path.join(ART, 'Effects', 'lamp_glow.png'));
 }

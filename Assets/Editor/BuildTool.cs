@@ -15,7 +15,7 @@ namespace Solverde.EditorTools
         {
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
-                scenes = new[] { CityBuilder.ScenePath },
+                scenes = CityBuilder.ScenePaths,
                 locationPathName = Output,
                 target = BuildTarget.StandaloneWindows64,
                 options = BuildOptions.StrictMode

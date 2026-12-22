@@ -17,8 +17,6 @@ public class ProjectTests
     [TestCase(800, 450, false, false)]
     public void MouseForaDoJogoEIgnorado(int x, int y, bool foco, bool vale) => Assert.AreEqual(vale, Solverde.GameInput.PointerInside(new UnityEngine.Vector2(x, y), 1600, 900, foco));
 
-    private const string Scene = "Assets/Scenes/Solverde_City.unity";
-
     [Test]
     public void SpritesUsamImportacaoDePixelArt()
     {
@@ -64,21 +62,39 @@ public class ProjectTests
         }
     }
 
-    [Test]
-    public void CenaTemCidadeCompletaSemReferenciasPerdidas()
+    [TestCase("mob_brotolho")] [TestCase("mob_musgorra")] [TestCase("mob_espinhaco")]
+    public void MonstroTemAnimacoesDadosEPrefab(string id)
     {
-        var scene = EditorSceneManager.OpenScene(Scene);
+        var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Animations/" + id + ".controller");
+        ChildAnimatorState[] states = controller.layers[0].stateMachine.states;
+        CollectionAssert.AreEquivalent(new[] { "Idle", "Walk", "Attack", "Hit", "Death" }, states.Select(s => s.state.name));
+        foreach (ChildAnimatorState s in states) Assert.AreEqual(8, ((BlendTree)s.state.motion).children.Count(c => c.motion != null), s.state.name);
+        MonsterData data = CombatData.Load().Monster(id);
+        Assert.Greater(data.stats.maxHp, 0);
+        Assert.Greater(data.leash, data.sight);
+    }
+
+    [TestCase("solverde", "Assets/Scenes/Solverde_City.unity")] [TestCase("campos_do_sul", "Assets/Scenes/Campos_do_Sul.unity")]
+    public void CenaTemMapaCompletoSemReferenciasPerdidas(string mapId, string path)
+    {
+        var scene = EditorSceneManager.OpenScene(path);
         var all = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<Transform>(true)).ToArray();
         foreach (Transform t in all) Assert.AreEqual(0, GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(t.gameObject), t.name);
         foreach (SpriteRenderer r in all.Select(t => t.GetComponent<SpriteRenderer>()).Where(r => r != null)) Assert.IsNotNull(r.sprite, r.name);
 
-        MapData map = MapData.Parse(Resources.Load<TextAsset>("Maps/solverde"));
+        MapData map = MapData.Parse(Resources.Load<TextAsset>("Maps/" + mapId));
         Assert.AreEqual(map.npcs.Length, Object.FindObjectsByType<NpcController>().Length);
         foreach (string layer in new[] { "Piso", "Caminhos", "Lajes", "Grama", "Vegetacao baixa", "Bloqueios" })
             Assert.Greater(all.First(t => t.name == layer).GetComponent<Tilemap>().GetUsedTilesCount(), 0, layer);
         int placed = new[] { "Construcoes", "Vegetacao", "Objetos", "Elementos superiores" }.Sum(g => all.First(t => t.name == g).childCount);
         Assert.AreEqual(map.objects.Length, placed);
-        Assert.IsTrue(EditorBuildSettings.scenes.Any(s => s.path == Scene && s.enabled));
+        MonsterArea[] areas = Object.FindObjectsByType<MonsterArea>();
+        Assert.AreEqual(map.zones.Length, areas.Length);
+        foreach (MonsterArea a in areas) Assert.IsNotNull(a.prefab.GetComponent<MonsterController>(), a.areaId);
+        MapExit[] exits = Object.FindObjectsByType<MapExit>();
+        Assert.AreEqual(1, exits.Length);
+        Assert.IsTrue(EditorBuildSettings.scenes.Any(s => s.path.EndsWith("/" + exits[0].scene + ".unity") && s.enabled), "saida para cena fora da build");
+        Assert.IsTrue(EditorBuildSettings.scenes.Any(s => s.path == path && s.enabled));
     }
 
     [TestCase(1600, 900)] [TestCase(1920, 1080)] [TestCase(1280, 720)] [TestCase(2560, 1440)] [TestCase(3840, 2160)] [TestCase(2560, 1080)] [TestCase(1024, 768)]

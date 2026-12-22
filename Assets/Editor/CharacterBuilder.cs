@@ -34,6 +34,7 @@ namespace Solverde.EditorTools
                 body.bodyType = RigidbodyType2D.Kinematic;
                 go.AddComponent<CircleCollider2D>().radius = 0.13f; // pes
                 go.AddComponent<YSort>().Dynamic = true;
+                if (c.id.StartsWith("mob_")) { go.AddComponent<Combatant>(); go.AddComponent<MonsterController>(); }
 
                 var ground = new GameObject("Sombra");
                 ground.transform.SetParent(go.transform, false);
@@ -54,6 +55,7 @@ namespace Solverde.EditorTools
             controller.AddParameter("DirX", AnimatorControllerParameterType.Float);
             controller.AddParameter("DirY", AnimatorControllerParameterType.Float);
             controller.AddParameter("Moving", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Dead", AnimatorControllerParameterType.Bool);
 
             AnimatorStateMachine machine = controller.layers[0].stateMachine;
             AnimatorState idle = State(controller, c, "idle"), walk = State(controller, c, "walk");
@@ -71,6 +73,7 @@ namespace Solverde.EditorTools
                 AnimatorStateTransition exit = Instant(state.AddTransition(idle));
                 exit.hasExitTime = true;
                 exit.exitTime = a.name == "death" ? 3f : 1f; // a queda permanece visivel antes de voltar
+                if (a.name == "death") exit.AddCondition(AnimatorConditionMode.IfNot, 0f, "Dead"); // em combate, continua caido
             }
             EditorUtility.SetDirty(controller);
             return controller;

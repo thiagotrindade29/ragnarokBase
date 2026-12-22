@@ -12,27 +12,31 @@ using UnityEngine.UI;
 namespace Solverde.EditorTools
 {
     /// <summary>
-    /// Monta a cena da cidade a partir de Resources/Maps/solverde.json: tiles, paletas, prefabs, personagens, luz e camera.
-    /// Menu: Solverde > Montar cidade inicial. Roda sozinho na primeira abertura do projeto.
-    /// Atencao: remonta a cena do zero; ajustes manuais devem ir para outra cena ou para Tools/PixelForge/map.mjs.
+    /// Monta as cenas da cidade e do campo a partir de Resources/Maps: tiles, paletas, prefabs, personagens, luz e camera.
+    /// Menu: Solverde > Montar mapas. Roda sozinho na primeira abertura do projeto.
+    /// Atencao: remonta as cenas do zero; ajustes manuais devem ir para outra cena ou para Tools/PixelForge (map.mjs, field.mjs).
     /// </summary>
     public static class CityBuilder
     {
-        public const string ScenePath = "Assets/Scenes/Solverde_City.unity";
-        private const string MapPath = "Assets/Resources/Maps/solverde.json";
+        /// <summary>Mapas do jogo; o primeiro e a cena inicial.</summary>
+        private static readonly string[] MapIds = { "solverde", "campos_do_sul" };
+        private static string MapPath(string id) => "Assets/Resources/Maps/" + id + ".json";
+        private static MapData LoadMap(string id) => MapData.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(MapPath(id)));
+        private static string ScenePath(MapData map) => "Assets/Scenes/" + map.scene + ".unity";
+        public static string[] ScenePaths => MapIds.Select(id => ScenePath(LoadMap(id))).ToArray();
         private static readonly string[] Terrain = { "cobble", "dirt", "flag", "grass", "decals" };
 
         [InitializeOnLoadMethod]
         private static void FirstOpen()
         {
-            if (Application.isBatchMode || File.Exists(ScenePath)) return;
-            EditorApplication.delayCall += () => { if (!File.Exists(ScenePath) && !EditorApplication.isPlayingOrWillChangePlaymode) Build(); };
+            if (Application.isBatchMode || Directory.Exists("Assets/Scenes")) return;
+            EditorApplication.delayCall += () => { if (!Directory.Exists("Assets/Scenes") && !EditorApplication.isPlayingOrWillChangePlaymode) Build(); };
         }
 
-        [MenuItem("Solverde/Montar cidade inicial")]
+        [MenuItem("Solverde/Montar mapas")]
         private static void BuildFromMenu()
         {
-            if (File.Exists(ScenePath) && !EditorUtility.DisplayDialog("Solverde", "A cena Solverde_City sera remontada do zero e ajustes manuais nela serao perdidos.", "Remontar", "Cancelar")) return;
+            if (Directory.Exists("Assets/Scenes") && !EditorUtility.DisplayDialog("Solverde", "As cenas dos mapas serao remontadas do zero e ajustes manuais nelas serao perdidos.", "Remontar", "Cancelar")) return;
             if (EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) Build();
         }
 
@@ -45,9 +49,8 @@ namespace Solverde.EditorTools
                 Material lit = ProjectSetup.Material("SpriteLit", "Universal Render Pipeline/2D/Sprite-Lit-Default");
                 Material shadow = ProjectSetup.Material("Sombra", "Solverde/SombraUnica");
 
-                var json = AssetDatabase.LoadAssetAtPath<TextAsset>(MapPath);
-                MapData map = MapData.Parse(json);
-                shadow.SetColor("_ShadowColor", new Color(0.149f, 0.11f, 0.29f, map.shadowAlpha));
+                AssetDatabase.Refresh();
+                shadow.SetColor("_ShadowColor", new Color(0.149f, 0.11f, 0.29f, LoadMap(MapIds[0]).shadowAlpha));
                 EditorUtility.SetDirty(shadow);
                 ObjectMeta[] objects = JsonUtility.FromJson<ObjectMetaList>(File.ReadAllText(ArtImporter.Root + "objects.json")).objects;
                 CharacterMeta[] characters = JsonUtility.FromJson<CharacterMetaList>(File.ReadAllText(ArtImporter.Root + "characters.json")).characters;
@@ -62,9 +65,13 @@ namespace Solverde.EditorTools
                 Dictionary<string, GameObject> props = objects.ToDictionary(o => o.id, o => BuildProp(o, lit, shadow));
                 Dictionary<string, GameObject> cast = characters.ToDictionary(c => c.id, c => CharacterBuilder.Build(c, lit, shadow));
 
-                Progress("Montando a cena", 0.9f);
-                BuildScene(map, props, cast, lit);
-                Debug.Log("Solverde: cidade montada em " + ScenePath + ". Pressione Play.");
+                Progress("Montando as cenas", 0.85f);
+                var propPaths = props.ToDictionary(p => p.Key, p => AssetDatabase.GetAssetPath(p.Value));
+                var castPaths = cast.ToDictionary(p => p.Key, p => AssetDatabase.GetAssetPath(p.Value));
+                foreach (string id in MapIds.Reverse()) BuildScene(id, propPaths, castPaths); // termina com a cidade aberta
+                EditorBuildSettings.scenes = ScenePaths.Select(p => new EditorBuildSettingsScene(p, true)).ToArray();
+                AssetDatabase.SaveAssets();
+                Debug.Log("Solverde: mapas montados em " + string.Join(", ", ScenePaths) + ". Pressione Play.");
             }
             finally { EditorUtility.ClearProgressBar(); }
         }
@@ -80,6 +87,8 @@ namespace Solverde.EditorTools
                 foreach (string t in Terrain) ArtImporter.Slice("Tiles/tiles_" + t + ".png", 32, 32, center);
                 ArtImporter.Slice("Effects/char_shadow.png", 0, 0, center);
                 ArtImporter.Slice("Effects/click_marker.png", 40, 24, center);
+                ArtImporter.Slice("Effects/hit_spark.png", 40, 40, center);
+                ArtImporter.Slice("Effects/exit_marker.png", 104, 64, new Vector2(0.5f, 18f / 64f));
                 foreach (ObjectMeta o in objects)
                 {
                     ArtImporter.Slice(o.file, o.w, o.h, new Vector2((float)o.ax / o.w, 1f - (float)o.ay / o.h));
@@ -178,13 +187,16 @@ namespace Solverde.EditorTools
         }
 
         // ---------- cena ----------
-        private static void BuildScene(MapData map, Dictionary<string, GameObject> props, Dictionary<string, GameObject> cast, Material lit)
+        private static void BuildScene(string mapId, Dictionary<string, string> propPaths, Dictionary<string, string> castPaths)
         {
             UnityEngine.SceneManagement.Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             // criar a cena descarrega assets sem uso: tudo que ela referencia e lido do disco daqui em diante
             TileBase[][] tiles = Terrain.Select(LoadTiles).ToArray();
-            var json = AssetDatabase.LoadAssetAtPath<TextAsset>(MapPath);
-            lit = ProjectSetup.Material("SpriteLit", "Universal Render Pipeline/2D/Sprite-Lit-Default");
+            var json = AssetDatabase.LoadAssetAtPath<TextAsset>(MapPath(mapId));
+            MapData map = MapData.Parse(json);
+            var props = propPaths.ToDictionary(p => p.Key, p => AssetDatabase.LoadAssetAtPath<GameObject>(p.Value));
+            var cast = castPaths.ToDictionary(p => p.Key, p => AssetDatabase.LoadAssetAtPath<GameObject>(p.Value));
+            Material lit = ProjectSetup.Material("SpriteLit", "Universal Render Pipeline/2D/Sprite-Lit-Default");
             var world = new GameObject("Mundo");
             world.AddComponent<WorldMap>().SetMap(json);
 
@@ -232,7 +244,34 @@ namespace Solverde.EditorTools
             player.name = "Jogador";
             var hud = new GameObject("Interface").AddComponent<Hud>();
             hud.SetPlayer(player.transform);
+            player.AddComponent<Combatant>();
             player.AddComponent<PlayerController>().Setup(loop, hud);
+
+            GameObject effects = Child(world, "Efeitos de combate");
+            Sprite[] spark = ArtImporter.Load("Effects/hit_spark.png");
+            var pool = new SpriteLoop[8];
+            for (int i = 0; i < pool.Length; i++)
+            {
+                GameObject go = Child(effects, "Faisca " + (i + 1));
+                AddSprite(go, spark[0], ProjectSetup.Material("SpriteUnlit", "Universal Render Pipeline/2D/Sprite-Unlit-Default"), Layers.Effects);
+                pool[i] = go.AddComponent<SpriteLoop>();
+                pool[i].Setup(spark, 16f, false);
+                go.SetActive(false);
+            }
+            effects.AddComponent<CombatEffects>().Setup(pool);
+
+            Transform exits = Child(world, "Saidas").transform;
+            Sprite[] ring = ArtImporter.Load("Effects/exit_marker.png");
+            foreach (MapExitData e in map.exits)
+            {
+                GameObject go = Child(exits.gameObject, e.to);
+                go.transform.position = map.ToWorld(e.x + e.w / 2f, e.y + e.h / 2f);
+                AddSprite(go, ring[0], ProjectSetup.Material("SpriteUnlit", "Universal Render Pipeline/2D/Sprite-Unlit-Default"), Layers.LowPlants).sortingOrder = 4;
+                go.AddComponent<SpriteLoop>().Setup(ring, 8f, true);
+                var exit = go.AddComponent<MapExit>();
+                exit.scene = e.to; exit.label = e.label; exit.arrival = new Vector2(e.toX, e.toY); exit.facing = e.toDir;
+                exit.area = new Rect(e.x / map.tile, -(e.y + e.h) / map.tile, e.w / map.tile, e.h / map.tile);
+            }
 
             Transform areas = Child(world, "Areas de monstros").transform;
             foreach (MapZone z in map.zones)
@@ -243,16 +282,14 @@ namespace Solverde.EditorTools
                 box.isTrigger = true;
                 box.size = new Vector2(z.w, z.h) / map.tile;
                 var area = go.AddComponent<MonsterArea>();
-                area.areaId = z.id; area.monsterId = z.monster; area.maxAlive = z.max;
+                area.areaId = z.id; area.monsterId = z.monster; area.maxAlive = z.max; area.prefab = cast[z.monster];
             }
 
             ProjectSetup.Light(new GameObject("Luz global"), Light2D.LightType.Global, new Color(map.ambient[0] / 255f, map.ambient[1] / 255f, map.ambient[2] / 255f), 1f);
             Camera(player.transform);
 
-            Directory.CreateDirectory(Path.GetDirectoryName(ScenePath));
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
-            AssetDatabase.SaveAssets();
+            Directory.CreateDirectory("Assets/Scenes");
+            EditorSceneManager.SaveScene(scene, ScenePath(map));
         }
 
         private static GameObject Place(GameObject prefab, Transform parent, Vector3 position)

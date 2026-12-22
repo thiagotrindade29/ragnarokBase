@@ -1,7 +1,7 @@
-// Compoe o mapa em PNG sem navegador: node render.mjs saida.png [raiz] [x y w h em tiles] [escala]
+// Compoe o mapa em PNG sem navegador: node render.mjs saida.png [raiz] [x y w h em tiles] [escala]; MAPA=campos_do_sul escolhe outro mapa
 import fs from 'node:fs'; import path from 'node:path'; import { Img, ROOT } from './core.mjs'; import { load } from './png.mjs';
 const [out, rootArg, X = 0, Y = 0, Wt = 0, Ht = 0, K = 1] = process.argv.slice(2), root = rootArg && rootArg !== '.' ? path.resolve(rootArg) : ROOT, A = path.join(root, fs.existsSync(path.join(root, 'Assets/Sprites')) ? 'Assets/Sprites' : 'Assets/Art'), J = f => JSON.parse(fs.readFileSync(f, 'utf8'));
-const M = J(path.join(root, 'Assets/Resources/Maps/solverde.json')), O = Object.fromEntries(J(path.join(A, 'objects.json')).objects.map(o => [o.id, o])), C = Object.fromEntries(J(path.join(A, 'characters.json')).characters.map(o => [o.id, o]));
+const M = J(path.join(root, `Assets/Resources/Maps/${process.env.MAPA || 'solverde'}.json`)), O = Object.fromEntries(J(path.join(A, 'objects.json')).objects.map(o => [o.id, o])), C = Object.fromEntries(J(path.join(A, 'characters.json')).characters.map(o => [o.id, o]));
 const T = 32, ox = X * T, oy = Y * T, W = (+Wt || M.width) * T, H = (+Ht || M.height) * T, im = new Img(W, H), sh = new Img(W, H), c = {}, L = f => c[f] ||= load(path.join(A, f));
 for (const k of ['ground', 'dirt', 'flag', 'grass', 'decals']) { if (!M[k]) continue; const s = L(`Tiles/tiles_${k === 'ground' ? 'cobble' : k}.png`), n = s.w / T; for (let i = 0; i < M[k].length; i++) if (M[k][i] >= 0) im.blit(s, i % M.width * T - ox, (i / M.width | 0) * T - oy, M[k][i] % n * T, (M[k][i] / n | 0) * T, T, T); if (k === 'ground' && M.mosaicX > 0) { const m = L('Props/plaza_mosaic.png'); im.blit(m, M.mosaicX - m.w / 2 - ox, M.mosaicY - m.h / 2 - oy); } }
 const D = o => { const m = O[o.id]; im.blit(L(m.file), o.x - m.ax - ox, o.y - m.ay - oy, 0, 0, m.w, m.h); };

@@ -7,11 +7,12 @@ namespace Solverde
     [Serializable] public class MapObject { public string id; public int x, y; }
     [Serializable] public class MapNpc { public string sprite, name, sign; public int x, y, dir; public float wander; public string[] lines; }
     [Serializable] public class MapZone { public string id, monster; public int x, y, w, h, max; }
+    [Serializable] public class MapExitData { public string to, label; public float x, y, w, h, toX, toY; public int toDir; }
 
     [Serializable]
     public class MapData
     {
-        public string id, name;
+        public string id, name, scene;
         public int width, height, tile, mosaicX, mosaicY, spawnX, spawnY, collisionCell;
         public int[] ground, dirt, flag, grass, decals;
         public int[] ambient;
@@ -19,6 +20,7 @@ namespace Solverde
         public MapObject[] objects;
         public MapNpc[] npcs;
         public MapZone[] zones;
+        public MapExitData[] exits;
         public string[] collision;
 
         public static MapData Parse(TextAsset json) => JsonUtility.FromJson<MapData>(json.text);

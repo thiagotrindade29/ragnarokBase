@@ -11,6 +11,7 @@ namespace Solverde
 
         public static WorldMap Current { get; private set; }
         public MapData Data { get; private set; }
+        public bool HasMonsters => Data.zones.Length > 0;
 
         private bool[] blocked;
         private int columns, rows;

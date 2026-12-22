@@ -15,7 +15,7 @@ namespace Solverde
             new Vector2(0f, 1f), new Vector2(0.7071f, 0.7071f), new Vector2(1f, 0f), new Vector2(0.7071f, -0.7071f)
         };
 
-        private static readonly int DirX = Animator.StringToHash("DirX"), DirY = Animator.StringToHash("DirY"), Moving = Animator.StringToHash("Moving");
+        private static readonly int DirX = Animator.StringToHash("DirX"), DirY = Animator.StringToHash("DirY"), Moving = Animator.StringToHash("Moving"), Dead = Animator.StringToHash("Dead");
 
         [SerializeField, Range(0, 7)] private int startDirection;
         private Animator animator;
@@ -41,5 +41,7 @@ namespace Solverde
 
         public void SetMoving(bool value) => animator.SetBool(Moving, value);
         public void Play(CharacterAction action) => animator.SetTrigger(action.ToString());
+        /// <summary>Cai e permanece caido.</summary>
+        public void Die() { animator.ResetTrigger("Attack"); animator.ResetTrigger("Hit"); animator.SetBool(Dead, true); Play(CharacterAction.Death); }
     }
 }
