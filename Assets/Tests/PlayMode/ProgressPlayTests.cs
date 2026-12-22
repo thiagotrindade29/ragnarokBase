@@ -288,7 +288,7 @@ public class ProgressPlayTests
         }
         finally { Time.timeScale = 1f; }
         Assert.AreEqual(3, Progress.Hero.Level);
-        File.WriteAllText("Temp/balanceamento_cena.md", $"nivel 1: {second - start:0} s; nivel 2: {Time.time - second:0} s; derrotas: {kills}; moedas: {Progress.Hero.Gold}; itens: {string.Join(", ", Progress.Hero.Items.Select(i => i.item + " x" + i.count))}");
+        if (Application.isEditor) File.WriteAllText("Temp/balanceamento_cena.md", $"nivel 1: {second - start:0} s; nivel 2: {Time.time - second:0} s; derrotas: {kills}; moedas: {Progress.Hero.Gold}; itens: {string.Join(", ", Progress.Hero.Items.Select(i => i.item + " x" + i.count))}");
     }
 
     private IEnumerator Visit(string npc)
