@@ -46,11 +46,23 @@ namespace Solverde
             Text(r, text, 10f, FontStyle.Bold, Border, TextAnchor.MiddleCenter);
         }
 
-        public static void Panel(Rect r)
+        public static void Panel(Rect r) => Box(r, Border, Paper, 1.5f, 5f);
+
+        public static void Box(Rect r, Color edge, Color fill, float line, float round)
         {
-            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Border, 0f, 5f * K);
-            float b = 1.5f * K;
-            GUI.DrawTexture(new Rect(r.x + b, r.y + b, r.width - 2f * b, r.height - 2f * b), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Paper, 0f, 4f * K);
+            GUI.DrawTexture(r, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, edge, 0f, round * K);
+            float b = line * K;
+            GUI.DrawTexture(new Rect(r.x + b, r.y + b, r.width - 2f * b, r.height - 2f * b), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, fill, 0f, (round - 1f) * K);
+        }
+
+        public static void Icon(Rect r, Sprite sprite, float alpha = 1f)
+        {
+            Texture2D t = sprite.texture;
+            Rect uv = sprite.rect;
+            Color before = GUI.color;
+            GUI.color = new Color(1f, 1f, 1f, alpha);
+            GUI.DrawTextureWithTexCoords(r, t, new Rect(uv.x / t.width, uv.y / t.height, uv.width / t.width, uv.height / t.height));
+            GUI.color = before;
         }
 
         private static void Prepare(float size, FontStyle style) { label.fontSize = Mathf.Max(8, Mathf.RoundToInt(size * K)); label.fontStyle = style; }

@@ -1,0 +1,192 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Solverde.Rules;
+using UnityEngine;
+using static Solverde.Paint;
+
+namespace Solverde
+{
+    /// <summary>
+    /// Mochila e botoes rapidos. Desenha o estado do personagem e transforma cliques em pedidos ao Progress.
+    /// Cada desenho registra as areas clicaveis; o clique usa as do ultimo quadro.
+    /// </summary>
+    public class Windows
+    {
+        private class Spot { public string id; public Rect rect; public Action act; }
+
+        private const int Columns = 6;
+        private static readonly Color Well = new Color32(236, 221, 187, 255), WellEdge = new Color32(190, 163, 128, 255), Glow = new Color32(255, 246, 214, 255);
+
+        private readonly List<Spot> spots = new List<Spot>();
+        private Rect frame;
+        private Vector2 pointer;
+        private string selected;
+        private int zoom; // ampliacao inteira dos icones
+        private float slot, pad;
+
+        public bool BagOpen { get; private set; }
+        public bool Open => BagOpen;
+
+        public void ToggleBag() { BagOpen = !BagOpen; selected = null; }
+        public void Close() { BagOpen = false; selected = null; }
+
+        private static Vector2 Flip(Vector2 p) => new Vector2(p.x, Screen.height - p.y);
+        /// <summary>O ponto da tela esta sobre a interface?</summary>
+        public bool Covers(Vector2 screen) { Vector2 p = Flip(screen); return Open && frame.Contains(p) || spots.Any(s => s.rect.Contains(p)); }
+        /// <summary>Entrega o clique a interface. Falso = o clique e do mundo.</summary>
+        public bool Click(Vector2 screen)
+        {
+            if (!Covers(screen)) return false;
+            Vector2 p = Flip(screen);
+            spots.LastOrDefault(s => s.rect.Contains(p))?.act();
+            return true;
+        }
+        /// <summary>Centro de um botao na tela, ou nulo se ele nao esta visivel.</summary>
+        public Vector2? Find(string id) { Spot s = spots.Find(q => q.id == id); return s == null ? (Vector2?)null : Flip(s.rect.center); }
+
+        public void Draw(Vector2 screenPointer, bool quickButtons)
+        {
+            pointer = Flip(screenPointer);
+            spots.Clear();
+            zoom = Mathf.Max(1, Mathf.RoundToInt(1.7f * K));
+            slot = 24f * zoom + 8f * K;
+            pad = 14f * K;
+            if (quickButtons) Quick();
+            if (BagOpen) Bag();
+        }
+
+        // ---------- botoes rapidos
+        private void Quick()
+        {
+            float y = Screen.height - slot - 12f * K, x = Screen.width - slot - 12f * K;
+            Item potion = Progress.BestPotion();
+            var r = new Rect(x, y, slot, slot);
+            Cell(r, "quick:potion", potion, potion == null ? 0 : Progress.Hero.Count(potion.id), false, () => Progress.Drink());
+            Text(new Rect(r.x + 4f * K, r.y + 1f * K, slot, 14f * K), "Q", 10f, FontStyle.Bold, Accent, TextAnchor.UpperLeft);
+            Button(new Rect(x - 92f * K, y + slot - 26f * K, 84f * K, 26f * K), "quick:bag", "Mochila (I)", ToggleBag);
+        }
+
+        // ---------- mochila
+        private void Bag()
+        {
+            float w = Columns * slot + 2f * pad, h = 36f * K + slot + 26f * K + 4f * slot + 92f * K;
+            frame = new Rect(Screen.width - w - 12f * K, Mathf.Max(12f * K, (Screen.height - h) / 2f - 10f * K), w, h);
+            Panel(frame);
+            Header("Mochila");
+            float y = frame.y + 36f * K;
+            string[] kinds = { ItemKind.Weapon, ItemKind.Armor, ItemKind.Charm }, names = { "Arma", "Corpo", "Amuleto" };
+            for (int i = 0; i < 3; i++)
+            {
+                var r = new Rect(frame.x + pad + i * slot, y, slot, slot);
+                string kind = kinds[i], key = "worn:" + kind;
+                Cell(r, key, Progress.Hero.Worn(kind), 1, selected == key, () => Pick(key, () => Progress.TakeOff(kind)));
+                Text(new Rect(r.x, r.yMax + 1f * K, slot, 14f * K), names[i], 9.5f, FontStyle.Bold, Muted, TextAnchor.MiddleCenter);
+            }
+            Stats s = Progress.Hero.Stats;
+            string[] labels = { "Ataque", "Defesa", "Esquiva", "Crítico" }, values = { s.attack.ToString(), s.defense.ToString(), s.evasion.ToString(), Mathf.RoundToInt(s.critical * 100f) + "%" };
+            for (int i = 0; i < 4; i++)
+            {
+                var r = new Rect(frame.x + pad + 3f * slot + 12f * K, y + i * 15f * K - 1f * K, 3f * slot - 14f * K, 15f * K);
+                Text(r, labels[i], 10.5f, FontStyle.Normal, Ink, TextAnchor.MiddleLeft);
+                Text(r, values[i], 10.5f, FontStyle.Bold, Ink, TextAnchor.MiddleRight);
+            }
+            Grid(frame.x + pad, y + slot + 22f * K, _ => false, UseOrWear);
+            Footer();
+        }
+
+        private void UseOrWear(Item item) { if (item.kind == ItemKind.Potion) Progress.Drink(item); else if (item.Wearable) Progress.Wear(item); }
+
+        private void Footer()
+        {
+            Item item = Shown(out string key);
+            float y = frame.yMax - 74f * K;
+            if (item == null) { Text(new Rect(frame.x + pad, y, frame.width, 18f * K), "Clique em um item para ver o que ele faz.", 10.5f, FontStyle.Normal, Muted, TextAnchor.MiddleLeft); return; }
+            Describe(item, frame.x + pad, y);
+            if (key != selected) return;
+            var r = new Rect(frame.xMax - pad - 84f * K, frame.yMax - 34f * K, 84f * K, 24f * K);
+            if (key.StartsWith("worn:")) Button(r, "do:off", "Retirar", () => Progress.TakeOff(item.kind));
+            else if (item.kind == ItemKind.Potion) Button(r, "do:use", "Usar", () => Progress.Drink(item));
+            else if (item.Wearable) Button(r, "do:wear", "Equipar", () => Progress.Wear(item));
+        }
+
+        // ---------- partes comuns
+        private void Header(string title)
+        {
+            Text(new Rect(frame.x + pad, frame.y + 9f * K, frame.width, 20f * K), title, 14f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
+            Button(new Rect(frame.xMax - 32f * K, frame.y + 8f * K, 22f * K, 20f * K), "close", "X", Close);
+        }
+
+        private void Grid(float x, float y, Func<Item, bool> dim, Action<Item> primary)
+        {
+            IReadOnlyList<Stack> items = Progress.Hero.Items;
+            for (int i = 0; i < Rules.Bag.Slots; i++)
+            {
+                var r = new Rect(x + i % Columns * slot, y + i / Columns * slot, slot, slot);
+                if (i >= items.Count) { Cell(r, null, null, 0, false, null); continue; }
+                Item item = Progress.Data.Tables.Items[items[i].item];
+                string key = "bag:" + item.id;
+                Cell(r, key, item, items[i].count, selected == key, () => Pick(key, () => primary(item)), dim(item));
+            }
+        }
+
+        /// <summary>O primeiro clique seleciona; clicar de novo no mesmo item faz a acao principal.</summary>
+        private void Pick(string key, Action again) { if (selected == key) again(); else selected = key; }
+
+        /// <summary>Item em destaque no rodape: o que esta sob o cursor ou, sem nenhum, o selecionado.</summary>
+        private Item Shown(out string key)
+        {
+            key = spots.LastOrDefault(s => s.rect.Contains(pointer) && Resolve(s.id) != null)?.id ?? selected;
+            return Resolve(key);
+        }
+
+        private static Item Resolve(string key)
+        {
+            if (key == null) return null;
+            string id = key.Substring(key.IndexOf(':') + 1);
+            if (key.StartsWith("worn:")) return Progress.Hero.Worn(id);
+            return key.StartsWith("bag:") && Progress.Hero.Count(id) > 0 ? Progress.Data.Tables.Items[id] : null;
+        }
+
+        private static void Describe(Item item, float x, float y)
+        {
+            Text(new Rect(x, y, 300f * K, 18f * K), item.name, 12.5f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
+            Text(new Rect(x, y + 18f * K, 300f * K, 16f * K), item.text, 10.5f, FontStyle.Normal, Ink, TextAnchor.MiddleLeft);
+            Text(new Rect(x, y + 35f * K, 300f * K, 16f * K), Effects(item), 10.5f, FontStyle.Bold, item.level > Progress.Hero.Level ? Accent : Ink, TextAnchor.MiddleLeft);
+        }
+
+        private static string Effects(Item i)
+        {
+            var parts = new List<string>();
+            if (i.heal > 0) parts.Add("Cura " + i.heal);
+            if (i.attack > 0) parts.Add("Ataque +" + i.attack);
+            if (i.defense > 0) parts.Add("Defesa +" + i.defense);
+            if (i.maxHp > 0) parts.Add("Vida +" + i.maxHp);
+            if (i.evasion > 0) parts.Add("Esquiva +" + i.evasion);
+            if (i.critical > 0f) parts.Add("Crítico +" + Mathf.RoundToInt(i.critical * 100f) + "%");
+            if (i.level > 1) parts.Add("Nível " + i.level);
+            return string.Join("  ", parts);
+        }
+
+        private void Cell(Rect r, string id, Item item, int count, bool chosen, Action act, bool faded = false)
+        {
+            float g = 2f * K;
+            r = new Rect(r.x + g / 2f, r.y + g / 2f, r.width - g, r.height - g);
+            bool hover = act != null && item != null && r.Contains(pointer);
+            Box(r, chosen ? Accent : WellEdge, hover ? Glow : Well, chosen ? 2f : 1f, 4f);
+            if (item == null) return;
+            float size = 24f * zoom;
+            var icon = new Rect(Mathf.Round(r.center.x - size / 2f), Mathf.Round(r.center.y - size / 2f), size, size);
+            Icon(icon, ItemArt.Current.Icon(item.id), faded ? 0.3f : 1f);
+            if (count > 1) Outlined(new Vector2(r.xMax - 12f * K, r.yMax - 16f * K), count.ToString(), 10f, Color.white, TextAnchor.UpperCenter);
+            if (act != null) spots.Add(new Spot { id = id, rect = r, act = act });
+        }
+
+        private void Button(Rect r, string id, string text, Action act)
+        {
+            Box(r, Border, r.Contains(pointer) ? Glow : Paper, 1.5f, 4f);
+            Text(r, text, 10.5f, FontStyle.Bold, Accent, TextAnchor.MiddleCenter);
+            spots.Add(new Spot { id = id, rect = r, act = act });
+        }
+    }
+}

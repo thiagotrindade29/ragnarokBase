@@ -7,6 +7,7 @@ using Solverde.Rules;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using Stack = Solverde.Rules.Stack;
 
 /// <summary>Progressao jogada nas cenas reais.</summary>
 public class ProgressPlayTests
@@ -81,6 +82,78 @@ public class ProgressPlayTests
             Assert.AreEqual(had + 1, Progress.Hero.Count(item));
         }
         LogAssert.NoUnexpectedReceived();
+    }
+
+    /// <summary>Clica num botao da interface pelo mesmo caminho do mouse.</summary>
+    private IEnumerator Press(string spot)
+    {
+        yield return new WaitForEndOfFrame();
+        yield return null;
+        yield return new WaitForEndOfFrame();
+        Vector2? at = Hud.Current.Windows.Find(spot);
+        Assert.IsTrue(at.HasValue, "botao fora da tela: " + spot);
+        input.OnScreen = at;
+        input.ClickDown = true;
+        yield return null;
+        input.ClickDown = false;
+        input.OnScreen = null;
+        yield return null;
+    }
+
+    private static void Give(int gold, int level, params string[] items)
+    {
+        var save = new CharacterSave { gold = gold, level = level, weapon = "espada_treino", items = items.Select(i => new Stack { item = i, count = 3 }).ToList() };
+        new SaveFile(TestSession.SavePath).Write(JsonUtility.ToJson(save));
+        Progress.UseFile(TestSession.SavePath);
+    }
+
+    [UnityTest]
+    public IEnumerator MochilaEquipaERetiraPelaInterface()
+    {
+        Give(0, 5, "espada_ferro", "malha", "folha");
+        yield return Open(City);
+        Vector2 stand = Hero.Position;
+        input.Target = stand;
+        input.Bag = true; yield return null; input.Bag = false;
+        Assert.IsTrue(Hud.Current.Windows.BagOpen);
+        int attack = Hero.Fighter.Stats.attack, hp = Hero.Fighter.Stats.maxHp;
+        yield return Press("bag:espada_ferro");
+        Assert.AreEqual(attack, Hero.Fighter.Stats.attack, "o primeiro clique so seleciona");
+        yield return Press("do:wear");
+        Assert.AreEqual(attack + 7, Hero.Fighter.Stats.attack);
+        yield return Press("bag:malha");
+        yield return Press("bag:malha"); // segundo clique no mesmo item
+        Assert.AreEqual(hp + 35, Hero.Fighter.Stats.maxHp);
+        yield return Press("worn:armor");
+        yield return Press("do:off");
+        Assert.AreEqual(hp, Hero.Fighter.Stats.maxHp);
+        Assert.AreEqual(stand, Hero.Position, "clicar na janela nao pode mover o personagem");
+        input.Cancel = true; yield return null; input.Cancel = false;
+        Assert.IsFalse(Hud.Current.Windows.Open);
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [UnityTest]
+    public IEnumerator PocaoCuraPelaTeclaEPelaMochila()
+    {
+        Give(0, 1, "pocao", "fruta");
+        yield return Open(City);
+        input.Target = Hero.Position;
+        input.Potion = true; yield return null; input.Potion = false;
+        Assert.AreEqual(3, Progress.Hero.Count("pocao"), "vida cheia nao gasta pocao");
+        Hero.Strike(); Hero.Strike();
+        int hp = Hero.Fighter.Hp;
+        input.Potion = true; yield return null; input.Potion = false;
+        Assert.AreEqual(2, Progress.Hero.Count("pocao"));
+        Assert.That(Hero.Fighter.Hp, Is.EqualTo(Mathf.Min(120, hp + 60)));
+        yield return new WaitForSeconds(1.1f);
+        Hero.Strike();
+        hp = Hero.Fighter.Hp;
+        yield return Press("quick:bag");
+        yield return Press("bag:fruta");
+        yield return Press("do:use");
+        Assert.AreEqual(2, Progress.Hero.Count("fruta"));
+        Assert.That(Hero.Fighter.Hp, Is.InRange(hp + 15, hp + 17));
     }
 
     [UnityTest]

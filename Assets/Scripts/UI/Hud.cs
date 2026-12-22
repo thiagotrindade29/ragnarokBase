@@ -29,6 +29,7 @@ namespace Solverde
         public NpcController Hovered { get; set; }
         public MonsterController HoveredMonster { get; set; }
         public LootDrop HoveredLoot { get; set; }
+        public Windows Windows { get; } = new Windows();
         public bool ShowDefeat { get; set; }
         public bool IsTalking => speaker != null;
 
@@ -86,7 +87,7 @@ namespace Solverde
                 Outlined(n.at + Vector3.up * (0.25f + 0.9f * (1f - (1f - t) * (1f - t))), 0f, n.text, n.size, c);
             }
 
-            string help = WorldMap.Current.HasMonsters ? "Clique em um monstro para atacar, e nos itens para pegar.  Roda do mouse: zoom.  Esc: parar" : "Clique para andar ou falar.  Roda do mouse: zoom.  Animações: 1 ataque, 2 habilidade, 3 dano, 4 queda";
+            string help = WorldMap.Current.HasMonsters ? "Clique nos monstros para atacar e nos itens para pegar.  I: mochila.  Q: poção.  Roda: zoom.  Esc: parar" : "Clique para andar ou falar.  I: mochila.  Q: poção.  Roda: zoom.  1 a 4: animações";
             float w = Measure(help, 10.5f, FontStyle.Normal).x + 24f * k;
             Panel(new Rect(10f * k, 10f * k, w, 44f * k));
             Text(new Rect(22f * k, 14f * k, w, 20f * k), WorldMap.Current.Data.name, 15f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
@@ -95,6 +96,7 @@ namespace Solverde
             Status();
             for (int i = 0; i < notices.Count; i++) Outlined(new Vector2(22f * k, Screen.height - (30f + 17f * (notices.Count - 1 - i)) * k), notices[i].text, 11.5f, new Color(1f, 0.93f, 0.72f, Mathf.Clamp01(NoticeSeconds - notices[i].age)), TextAnchor.UpperLeft);
 
+            Windows.Draw(GameInput.Pointer, speaker == null && !ShowDefeat);
             if (speaker != null) Dialogue();
             if (ShowDefeat) Defeat();
             if (veil > 0f) GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0.086f, 0.07f, 0.12f, veil), 0f, 0f);

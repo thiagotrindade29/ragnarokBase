@@ -107,6 +107,34 @@ namespace Solverde
             return true;
         }
 
+        public static void Wear(Item item) { if (Accepted(Authority.Wear(item.id))) { Retune(); Notices.Enqueue("Você equipou " + item.name + "."); } }
+        public static void TakeOff(string kind) { if (Accepted(Authority.TakeOff(kind))) Retune(); }
+
+        /// <summary>A pocao mais fraca que cobre a vida perdida; se nenhuma cobre, a mais forte.</summary>
+        public static Item BestPotion()
+        {
+            Fighter f = PlayerController.Body.Fighter;
+            int missing = f.Stats.maxHp - f.Hp;
+            Item best = null;
+            foreach (Stack s in Hero.Items)
+            {
+                Item i = Data.Tables.Items[s.item];
+                if (i.kind != ItemKind.Potion) continue;
+                if (best == null || (best.heal < missing ? i.heal > best.heal : i.heal >= missing && i.heal < best.heal)) best = i;
+            }
+            return best;
+        }
+
+        public static void Drink() { Item potion = BestPotion(); if (potion != null) Drink(potion); else Notices.Enqueue("Você não tem poções."); }
+
+        public static void Drink(Item potion)
+        {
+            Combatant body = PlayerController.Body;
+            if (!body.Fighter.CanHeal) { if (body.Fighter.Hp >= body.Fighter.Stats.maxHp) Notices.Enqueue("Sua vida já está cheia."); return; } // nao gasta a pocao a toa
+            if (!Accepted(Authority.Consume(potion.id, out int healing))) return;
+            Hud.Current.Float(body.Position + Vector2.up * body.Height, "+" + body.Fighter.Heal(healing), new Color32(150, 232, 120, 255), 16f);
+        }
+
         /// <summary>Marca para gravar quando o pedido foi aceito; senao avisa o motivo.</summary>
         private static bool Accepted(Refusal answer)
         {

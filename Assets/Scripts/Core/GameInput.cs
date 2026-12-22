@@ -12,6 +12,10 @@ namespace Solverde
         /// <summary>+1 aproxima, -1 afasta, 0 parado.</summary>
         int Zoom { get; }
         CharacterAction? Action { get; }
+        /// <summary>Abre ou fecha a mochila.</summary>
+        bool Bag { get; }
+        /// <summary>Usa a pocao mais adequada.</summary>
+        bool Potion { get; }
     }
 
     /// <summary>Ponto unico de leitura de entrada.</summary>
@@ -27,6 +31,8 @@ namespace Solverde
         public static bool ClickHeld => source.ClickHeld;
         public static bool Cancel => source.Cancel;
         public static int Zoom => source.Zoom;
+        public static bool Bag => source.Bag;
+        public static bool Potion => source.Potion;
         /// <summary>Teclas 1 a 4: demonstram Attack, Skill, Hit e Death.</summary>
         public static CharacterAction? DemoAction() => source.Action;
 
@@ -40,6 +46,8 @@ namespace Solverde
             public bool ClickDown => Inside && Input.GetMouseButtonDown(0);
             public bool ClickHeld => Inside && Input.GetMouseButton(0);
             public bool Cancel => Input.GetKeyDown(KeyCode.Escape);
+            public bool Bag => Input.GetKeyDown(KeyCode.I);
+            public bool Potion => Input.GetKeyDown(KeyCode.Q);
             public int Zoom { get { float y = Inside ? Input.mouseScrollDelta.y : 0f; return y > 0.01f ? 1 : y < -0.01f ? -1 : 0; } }
             public CharacterAction? Action
             {

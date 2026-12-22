@@ -39,9 +39,10 @@ namespace Solverde
         {
             Progress.Tick(Time.deltaTime);
             Vector2 pointer = WorldView.Current.ScreenToWorld(GameInput.Pointer);
-            hud.Hovered = NpcController.At(pointer);
-            hud.HoveredMonster = hud.Hovered == null ? MonsterController.At(pointer) : null;
-            hud.HoveredLoot = hud.Hovered == null && hud.HoveredMonster == null ? LootDrop.At(pointer) : null;
+            bool covered = hud.Windows.Covers(GameInput.Pointer);
+            hud.Hovered = covered ? null : NpcController.At(pointer);
+            hud.HoveredMonster = !covered && hud.Hovered == null ? MonsterController.At(pointer) : null;
+            hud.HoveredLoot = !covered && hud.Hovered == null && hud.HoveredMonster == null ? LootDrop.At(pointer) : null;
 
             if (SceneTravel.Busy) { mover.Stop(); return; }
             if (Body.Dead) { Defeated(); return; }
@@ -52,10 +53,13 @@ namespace Solverde
                 else if (GameInput.ClickDown) hud.Advance();
                 return;
             }
+            if (GameInput.Bag) hud.Windows.ToggleBag();
+            if (GameInput.Potion) Progress.Drink();
             if (Demonstrating()) return;
 
-            if (GameInput.Cancel) { Foe = null; target = null; loot = null; mover.Stop(); }
-            if (GameInput.ClickDown) Click(pointer);
+            if (GameInput.Cancel && hud.Windows.Open) hud.Windows.Close();
+            else if (GameInput.Cancel) { Foe = null; target = null; loot = null; mover.Stop(); }
+            if (GameInput.ClickDown && !hud.Windows.Click(GameInput.Pointer)) Click(pointer);
             else if (holding && GameInput.ClickHeld && (holdTimer += Time.deltaTime) > HoldInterval) { holdTimer = 0f; queued = pointer; }
             if (!GameInput.ClickHeld) holding = false;
 
@@ -99,6 +103,7 @@ namespace Solverde
         private void Defeated()
         {
             Foe = null; target = null; loot = null; queued = null;
+            hud.Windows.Close();
             defeatedFor += Time.deltaTime;
             hud.ShowDefeat = defeatedFor > DefeatPause;
             if (hud.ShowDefeat && GameInput.ClickDown) SceneTravel.WakeInCity();
