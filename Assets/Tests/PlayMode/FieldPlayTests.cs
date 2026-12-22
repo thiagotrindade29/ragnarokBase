@@ -84,7 +84,7 @@ public class FieldPlayTests
         int expected = WorldMap.Current.Data.zones.Sum(z => z.max);
         yield return Until(() => MonsterController.All.Count == expected, 5f, "populacao completa");
         foreach (MonsterController m in MonsterController.All) Assert.IsFalse(WorldMap.Current.IsBlocked(m.Body.Position), m.Data.name);
-        Assert.AreEqual(3, MonsterController.All.Select(m => m.Data.id).Distinct().Count());
+        Assert.AreEqual(4, MonsterController.All.Select(m => m.Data.id).Distinct().Count());
         LogAssert.NoUnexpectedReceived();
     }
 

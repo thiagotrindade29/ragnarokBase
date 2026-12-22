@@ -13,10 +13,10 @@ using Solverde.Rules;
 /// O jogador simulado anda, luta, pega o que cai, volta a cidade, vende, compra e distribui pontos.
 /// As tabelas ficam em Temp/balanceamento.md.
 /// </summary>
-public class BalanceTests
+public partial class BalanceTests
 {
-    // o que a simulacao supoe sobre o jogador; o resto vem dos dados
-    private const float Walk = 4f, Loot = 1.5f, Trip = 75f, Step = 0.05f;
+    // o que a simulacao supoe sobre o jogador; o resto vem dos dados. Walk foi calibrado com a caca automatica na cena real
+    private const float Walk = 3f, Loot = 1.5f, Trip = 75f, Step = 0.05f;
     /// <summary>Chance de um segundo monstro agressivo entrar na luta. Na cena real, os Espinhacos atacam juntos.</summary>
     private const float Company = 0.4f;
     private const int Careers = 30, Duels = 250;
@@ -29,9 +29,10 @@ public class BalanceTests
 
     private GameTables tables;
     private MonsterData[] monsters;
+    private MapZone[] zones;
 
     [SetUp]
-    public void Prepare() { tables = GameData.Load().Tables; monsters = CombatData.Load().monsters; }
+    public void Prepare() { tables = GameData.Load().Tables; monsters = CombatData.Load().monsters; zones = MapData.Parse(UnityEngine.Resources.Load<UnityEngine.TextAsset>("Maps/campos_do_sul")).zones; }
 
     private struct Duel { public float seconds, taken, wins; }
 
@@ -72,9 +73,14 @@ public class BalanceTests
     {
         public float[] reached = new float[11]; public int[] kills = new int[11], deaths = new int[11], earned = new int[11];
         public string[] target = new string[11];
+        public Dictionary<string, int>[] prey = Enumerable.Range(0, 11).Select(_ => new Dictionary<string, int>()).ToArray();
+        public int[] potions = new int[11];
         public List<string> bought = new List<string>(); public int gearDrops, totalKills;
         public Stats[] stats = new Stats[11];
     }
+
+    /// <summary>So ha companhia onde a area tem mais de um monstro agressivo; cada Basatu guarda um territorio sozinho.</summary>
+    private bool Crowds(MonsterData m) => m.aggressive && zones.Any(z => z.monster == m.id && z.max > 1);
 
     private Career Play(string[] build, int seed)
     {
@@ -84,35 +90,41 @@ public class BalanceTests
         var body = new Fighter(a.State.Stats);
         float time = 0f;
         int turn = 0, sinceTown = 0, level = 0;
-        MonsterData prey = null;
+        MonsterData[] ranking = null;
+        var gone = monsters.ToDictionary(m => m, _ => new List<float>()); // horario em que cada derrotado volta
         while (a.State.Level < 10 && time < 6 * 3600f)
         {
-            if (level != a.State.Level || prey == null)
+            if (level != a.State.Level || ranking == null)
             {
                 level = a.State.Level;
                 Spend(a, build, ref turn);
                 body.Retune(a.State.Stats);
                 c.reached[level] = time;
                 c.stats[level] = a.State.Stats;
-                // a presa que mais rende por segundo entre as que nao custam mais de 60% da vida
-                prey = monsters.Select(m => (m, d: Fight(a.State.Stats, m, 7), crowd: Fight(a.State.Stats, m, 7, m.aggressive ? 2 : 1))).Where(x => x.crowd.wins > 0.97f && x.crowd.taken < a.State.Stats.maxHp * 0.65f)
-                    .OrderByDescending(x => x.m.exp / (x.d.seconds + Walk + Loot + Math.Max(0f, x.d.taken / a.State.Stats.maxHp - 0.15f) / a.State.Stats.regen)).Select(x => x.m).FirstOrDefault() ?? monsters[0];
-                c.target[level] = prey.name;
+                // presas por rendimento, entre as que nao custam mais de 65% da vida
+                ranking = monsters.Select(m => (m, d: Fight(a.State.Stats, m, 7), crowd: Fight(a.State.Stats, m, 7, Crowds(m) ? 2 : 1))).Where(x => x.crowd.wins > 0.97f && x.crowd.taken < a.State.Stats.maxHp * 0.65f)
+                    .OrderByDescending(x => x.m.exp / (x.d.seconds + Walk + Loot + Math.Max(0f, x.d.taken / a.State.Stats.maxHp - 0.15f) / a.State.Stats.regen)).Select(x => x.m).DefaultIfEmpty(monsters[0]).ToArray();
+                c.target[level] = ranking[0].name;
             }
+            // a melhor presa que ainda esta viva no mapa; se todas acabaram, a primeira que voltar
+            foreach (List<float> back in gone.Values) back.RemoveAll(t => t <= time);
+            MonsterData prey = ranking.FirstOrDefault(m => gone[m].Count < zones.Where(z => z.monster == m.id).Sum(z => z.max)) ?? monsters[0];
             // descansa ate 70% e caminha ate o proximo
             for (float w = 0f; w < Walk || body.Hp < body.Stats.maxHp * 0.7f; w += Step) { body.Tick(Step); time += Step; }
-            int foes = prey.aggressive && dice.Roll() < Company ? 2 : 1;
+            int foes = Crowds(prey) && dice.Roll() < Company ? 2 : 1;
             List<Fighter> enemies = Enumerable.Range(0, foes).Select(_ => new Fighter(prey.stats)).ToList();
             while (!body.Dead && enemies.Count > 0)
             {
                 time += Exchange(body, enemies, dice);
                 if (body.Hp < body.Stats.maxHp * 0.3f && body.CanHeal && !body.Dead)
-                    foreach (string potion in new[] { "pocao", "fruta" }) if (a.Consume(potion, out int heal) == Refusal.None) { body.Heal(heal); break; }
+                    foreach (string potion in new[] { "pocao", "fruta" }) if (a.Consume(potion, out int heal) == Refusal.None) { body.Heal(heal); c.potions[level]++; break; }
             }
             if (body.Dead) { c.deaths[level]++; time += Trip / 2f; body = new Fighter(a.State.Stats); continue; }
             for (; foes > 0; foes--)
             {
                 c.kills[level]++; c.totalKills++; sinceTown++;
+                c.prey[level][prey.name] = c.prey[level].TryGetValue(prey.name, out int n) ? n + 1 : 1;
+                gone[prey].Add(time + prey.respawn);
                 Reward r = a.Defeat(prey.id);
                 foreach (Drop d in r.drops) { a.PickUp(d.id); if (tables.Items[d.item].Wearable) c.gearDrops++; }
                 if (r.drops.Count > 0) time += Loot;

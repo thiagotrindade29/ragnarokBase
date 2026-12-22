@@ -150,7 +150,7 @@ public class ProgressionRulesTests
     [Test]
     public void CadaMonstroTemSeusItensEChancesValidas()
     {
-        Assert.AreEqual(3, tables.Bounties.Count);
+        Assert.AreEqual(4, tables.Bounties.Count);
         var first = new HashSet<string>();
         foreach (var b in tables.Bounties)
         {

@@ -60,7 +60,7 @@ public class ProgressPlayTests
     private IEnumerator Click(Vector2 world) { input.Target = world; input.ClickDown = true; yield return null; input.ClickDown = false; }
 
     [UnityTest]
-    public IEnumerator CadaMonstroDeixaSeusItensECliquePega([Values("mob_brotolho", "mob_musgorra", "mob_espinhaco")] string id)
+    public IEnumerator CadaMonstroDeixaSeusItensECliquePega([Values("mob_brotolho", "mob_musgorra", "mob_espinhaco", "mob_basatu")] string id)
     {
         yield return Open(Field);
         Calm();

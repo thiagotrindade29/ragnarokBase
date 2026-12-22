@@ -80,7 +80,7 @@ public class ProjectTests
 
     private static Sprite[] Sheet(string id, string anim) => AssetDatabase.LoadAllAssetsAtPath($"Assets/Sprites/Characters/{id}/{id}_{anim}.png").OfType<Sprite>().OrderBy(s => int.Parse(s.name.Substring(s.name.LastIndexOf('_') + 1))).ToArray();
 
-    [TestCase("mob_brotolho")] [TestCase("mob_musgorra")] [TestCase("mob_espinhaco")]
+    [TestCase("mob_brotolho")] [TestCase("mob_musgorra")] [TestCase("mob_espinhaco")] [TestCase("mob_basatu")]
     public void MonstroTemAnimacoesDadosEPrefab(string id)
     {
         var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Animations/" + id + ".controller");

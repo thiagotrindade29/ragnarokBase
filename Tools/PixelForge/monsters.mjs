@@ -48,10 +48,29 @@ const MODELS = {
     o.push({ f: cone([0, y - 14, z + 3], [p.sway, y - 19, z + 6], 1.2, .8), m: mat('shake', 2.6), g: 9 });
     return { parts: o, eyes: [[-4.6, hd[1] + 5.4, hd[2] + 1.8], [4.6, hd[1] + 5.4, hd[2] + 1.8]], brow: 1, zc: z, rad: 8 };
   },
+  // Basatu: quadrupede de ombros altos, com colunas hexagonais de basalto no dorso, musgo no topo e veios minerais
+  basatu(p) {
+    p.pitch = p.open ? -.06 : p.go < -3 && p.eye ? .2 : 0; // ergue a frente antes do golpe e desce com o peso
+    const o = [], y = p.go, z = 14 + p.bob * .6, hd = [0, y * 1.3 + 17.5, z - 1.5 - p.open * 2.5 + p.sway * .3];
+    for (const [x, b, s, r] of [[-8.4, 8, 1, 4.6], [8.4, 8, -1, 4.6], [-7, -10, -1, 3.8], [7, -10, 1, 3.8]]) leg(o, p, x, b, s, r, 9.5, 'slate', 'black');
+    o.push({ f: cone([0, y - 9, z - .5], [0, y + 6, z + 2], 9, 11), m: (a, b, c) => [P.slate, c < z - 4 ? 3.1 : 2.4, 3.2], g: 5 });
+    // colunas: [lado, frente, raio, topo, inclinacao]
+    for (const [i, [x, b, r, h, t]] of [[-1.6, 3.4, 4.6, 24, .05], [-8.2, 6, 4.2, 14, .3], [7.4, 5, 4.4, 18, -.24], [-6.4, -4, 4.4, 18, .24], [3.4, -4.6, 4.4, 18.5, -.1], [-1.4, -11, 4.2, 12.5, .04], [-9.6, -10, 3.2, 7.5, .3], [8.6, -9, 3.6, 10, -.3]].entries()) {
+      const top = z + h, f = (a, q, c) => { const k = c - z, u = a - x + t * k * .9, v = q - y - b + k * .1, d = max(abs(u), abs(u) * .5 + abs(v) * .866) - r; return max(d, c - top + (u * .3 - v * .3), z - 3 - c) * .8; };
+      f.b = [x, y + b, z + h / 2, h / 2 + r + 5];
+      o.push({ f, m: (a, q, c) => { const k = top - c, n = noise(a / 3 + i * 7, q / 3 + 9, 5), vein = abs(k - 7.2 - i % 3 * 1.6 - sin(a * 1.1 + q * .9 + i) * 1.2); return [1, 3, 5, 7].includes(i) && k < .6 + n * 4 && n > .24 ? [P.moss, 3.5 + hash(a * 2, q * 2, 5) * .8, 2.6] : k < 1 ? [P.black, 5, 2] : i % 2 === 0 && vein < .55 && k > 4 ? [P.teal, 5.2, .6] : [P.black, 3.1 - (abs((k + i * 2) % 6.4 - 3.2) < .35 ? 1 : 0), 4.4]; }, g: 20 + i });
+    }
+    o.push({ f: cone([0, y + 10, z], hd, 7.4, 6.4), m: mat('slate', 2.6), g: 7 }, { f: ell(hd, [7.2, 7.2, 6]), m: mat('slate', 3.7, 2.8), g: 10 }, { f: ell(add(hd, [0, 5.2, -3]), [5.2, 4.4, 3.2]), m: mat('slate', 4.6, 2.2), g: 10 });
+    o.push({ f: Object.assign((a, b, c) => max(ell(add(hd, [0, -1.4, 3]), [8, 6.8, 5])(a, b, c), hd[2] + 3.6 - c), { b: [...add(hd, [0, 0, 4]), 9] }), m: (a, b, c) => [P.black, 3.5, 4], g: 11 });
+    for (const s of [-1, 1]) o.push({ f: cone(add(hd, [s * 6, 1.5, 2.6]), add(hd, [s * 9.6, 4.6, 5.6]), 2.6, .9), m: mat('black', 3.6, 3.6), g: 12 });
+    o.push({ f: cone([0, y - 16, z - 1], [p.sway * .8, y - 23, z - 5], 3.4, 2), m: mat('slate', 2.5), g: 8 }, { f: ell([p.sway, y - 25, z - 5.5], [3.6, 3.6, 3.4]), m: mat('black', 3.2, 4), g: 9 });
+    return { parts: o, eyes: [[-4.3, hd[1] + 6.2, hd[2] + .6], [4.3, hd[1] + 6.2, hd[2] + .6]], mouth: [0, hd[1] + 9.6, hd[2] - 4], zc: z, rad: 10 };
+  },
 };
 export const model = (c, p) => MODELS[c.monster](p);
 export const MOBS = {
   mob_brotolho: { monster: 'brotolho', eyeC: 'purple' },
   mob_musgorra: { monster: 'musgorra', eyeC: 'wood' },
   mob_espinhaco: { monster: 'espinhaco', eyeC: 'orange', size: 1.06 },
+  mob_basatu: { monster: 'basatu', eyeC: 'teal' },
 };

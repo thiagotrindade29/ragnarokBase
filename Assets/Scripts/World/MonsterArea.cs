@@ -7,7 +7,7 @@ namespace Solverde
     [RequireComponent(typeof(BoxCollider2D))]
     public class MonsterArea : MonoBehaviour
     {
-        private const float HeroClearance = 6f;
+        private const float HeroClearance = 6f, Spacing = 1.6f;
 
         public string areaId;
         public string monsterId;
@@ -36,12 +36,19 @@ namespace Solverde
             for (int attempt = 0; attempt < 30; attempt++)
             {
                 var p = new Vector2(Random.Range(bounds.min.x, bounds.max.x), Random.Range(bounds.min.y, bounds.max.y));
-                if (WorldMap.Current.IsBlocked(p) || Vector2.Distance(p, PlayerController.Body.Position) < HeroClearance) continue;
+                if (WorldMap.Current.IsBlocked(p) || Vector2.Distance(p, PlayerController.Body.Position) < HeroClearance || Crowded(p)) continue;
                 GameObject go = Instantiate(prefab, p, Quaternion.identity, transform);
                 go.GetComponent<MonsterController>().Setup(data);
                 go.GetComponent<Combatant>().Died += () => queue.Add(data.respawn);
                 return true;
             }
+            return false;
+        }
+
+        /// <summary>Ja existe um monstro vivo colado neste ponto.</summary>
+        private static bool Crowded(Vector2 p)
+        {
+            foreach (MonsterController m in MonsterController.All) if (!m.Body.Dead && Vector2.Distance(p, m.Body.Position) < Spacing) return true;
             return false;
         }
 
