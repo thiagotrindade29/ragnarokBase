@@ -37,7 +37,7 @@ public partial class BalanceTests
     private struct Duel { public float seconds, taken, wins; }
 
     /// <summary>Media de muitos duelos: tempo, vida perdida e vitorias, sem pocao.</summary>
-    private static Duel Fight(Stats hero, MonsterData m, int seed, int foes = 1)
+    private static Duel Fight(Stats hero, MonsterData m, int seed, int foes = 1, ICharacterView who = null)
     {
         var dice = new Dice(seed);
         var sum = new Duel();
@@ -46,16 +46,16 @@ public partial class BalanceTests
             var a = new Fighter(hero);
             var b = Enumerable.Range(0, foes).Select(_ => new Fighter(m.stats)).ToList();
             float t = 0f;
-            while (!a.Dead && b.Count > 0) t += Exchange(a, b, dice);
+            while (!a.Dead && b.Count > 0) t += Exchange(a, b, dice, who);
             sum.seconds += t; sum.taken += hero.maxHp - a.Hp; if (b.Count == 0) sum.wins++;
         }
         return new Duel { seconds = sum.seconds / Duels, taken = sum.taken / Duels, wins = sum.wins / Duels };
     }
 
     /// <summary>Um instante da luta: o heroi bate no primeiro, todos batem no heroi, e os mortos saem da lista.</summary>
-    private static float Exchange(Fighter a, List<Fighter> foes, IDice dice)
+    private static float Exchange(Fighter a, List<Fighter> foes, IDice dice, ICharacterView who = null)
     {
-        if (a.TryBegin()) a.Strike(foes[0], dice);
+        if (!(who != null && a.Ready && Cast(a, foes, dice, who)) && a.TryBegin()) a.Strike(foes[0], dice);
         foreach (Fighter b in foes) { if (b.TryBegin()) b.Strike(a, dice); b.Tick(Step); }
         a.Tick(Step);
         foes.RemoveAll(b => b.Dead);
@@ -82,12 +82,14 @@ public partial class BalanceTests
     /// <summary>So ha companhia onde a area tem mais de um monstro agressivo; cada Basatu guarda um territorio sozinho.</summary>
     private bool Crowds(MonsterData m) => m.aggressive && zones.Any(z => z.monster == m.id && z.max > 1);
 
-    private Career Play(string[] build, int seed)
+    private Career Play(string[] build, int seed, string[] learn = null)
     {
         var dice = new Dice(seed);
         var a = new LocalAuthority(tables, new CharacterSave { weapon = "espada_treino", items = new List<Stack> { new Stack { item = "fruta", count = 3 } } }, () => dice);
         var c = new Career();
         var body = new Fighter(a.State.Stats);
+        List<string> lessons = learn?.ToList();
+        ICharacterView who = learn == null ? null : a.State;
         float time = 0f;
         int turn = 0, sinceTown = 0, level = 0;
         MonsterData[] ranking = null;
@@ -98,11 +100,12 @@ public partial class BalanceTests
             {
                 level = a.State.Level;
                 Spend(a, build, ref turn);
+                Study(a, lessons);
                 body.Retune(a.State.Stats);
                 c.reached[level] = time;
                 c.stats[level] = a.State.Stats;
                 // presas por rendimento, entre as que nao custam mais de 65% da vida
-                ranking = monsters.Select(m => (m, d: Fight(a.State.Stats, m, 7), crowd: Fight(a.State.Stats, m, 7, Crowds(m) ? 2 : 1))).Where(x => x.crowd.wins > 0.97f && x.crowd.taken < a.State.Stats.maxHp * 0.65f)
+                ranking = monsters.Select(m => (m, d: Fight(a.State.Stats, m, 7, 1, who), crowd: Fight(a.State.Stats, m, 7, Crowds(m) ? 2 : 1, who))).Where(x => x.crowd.wins > 0.97f && x.crowd.taken < a.State.Stats.maxHp * 0.65f)
                     .OrderByDescending(x => x.m.exp / (x.d.seconds + Walk + Loot + Math.Max(0f, x.d.taken / a.State.Stats.maxHp - 0.15f) / a.State.Stats.regen)).Select(x => x.m).DefaultIfEmpty(monsters[0]).ToArray();
                 c.target[level] = ranking[0].name;
             }
@@ -115,7 +118,7 @@ public partial class BalanceTests
             List<Fighter> enemies = Enumerable.Range(0, foes).Select(_ => new Fighter(prey.stats)).ToList();
             while (!body.Dead && enemies.Count > 0)
             {
-                time += Exchange(body, enemies, dice);
+                time += Exchange(body, enemies, dice, who);
                 if (body.Hp < body.Stats.maxHp * 0.3f && body.CanHeal && !body.Dead)
                     foreach (string potion in new[] { "pocao", "fruta" }) if (a.Consume(potion, out int heal) == Refusal.None) { body.Heal(heal); c.potions[level]++; break; }
             }

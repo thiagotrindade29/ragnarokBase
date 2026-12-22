@@ -18,6 +18,10 @@ namespace Solverde
         bool Character { get; }
         /// <summary>Usa a pocao mais adequada.</summary>
         bool Potion { get; }
+        /// <summary>Abre ou fecha a janela de habilidades.</summary>
+        bool Skills { get; }
+        /// <summary>Habilidade da barra a usar, de 1 a 4; 0 = nenhuma.</summary>
+        int Cast { get; }
     }
 
     /// <summary>Ponto unico de leitura de entrada.</summary>
@@ -36,7 +40,9 @@ namespace Solverde
         public static bool Bag => source.Bag;
         public static bool Character => source.Character;
         public static bool Potion => source.Potion;
-        /// <summary>Teclas 1 a 4: demonstram Attack, Skill, Hit e Death.</summary>
+        public static bool Skills => source.Skills;
+        public static int Cast => source.Cast;
+        /// <summary>Teclas F1 a F4: demonstram Attack, Skill, Hit e Death.</summary>
         public static CharacterAction? DemoAction() => source.Action;
 
         /// <summary>O mouse so vale com o jogo em foco e o cursor sobre a imagem: rolar ou clicar em outra janela nao afeta o jogo.</summary>
@@ -52,15 +58,17 @@ namespace Solverde
             public bool Bag => Input.GetKeyDown(KeyCode.I);
             public bool Character => Input.GetKeyDown(KeyCode.C);
             public bool Potion => Input.GetKeyDown(KeyCode.Q);
+            public bool Skills => Input.GetKeyDown(KeyCode.K);
+            public int Cast { get { for (int i = 0; i < 4; i++) if (Input.GetKeyDown(KeyCode.Alpha1 + i)) return i + 1; return 0; } }
             public int Zoom { get { float y = Inside ? Input.mouseScrollDelta.y : 0f; return y > 0.01f ? 1 : y < -0.01f ? -1 : 0; } }
             public CharacterAction? Action
             {
                 get
                 {
-                    if (Input.GetKeyDown(KeyCode.Alpha1)) return CharacterAction.Attack;
-                    if (Input.GetKeyDown(KeyCode.Alpha2)) return CharacterAction.Skill;
-                    if (Input.GetKeyDown(KeyCode.Alpha3)) return CharacterAction.Hit;
-                    if (Input.GetKeyDown(KeyCode.Alpha4)) return CharacterAction.Death;
+                    if (Input.GetKeyDown(KeyCode.F1)) return CharacterAction.Attack;
+                    if (Input.GetKeyDown(KeyCode.F2)) return CharacterAction.Skill;
+                    if (Input.GetKeyDown(KeyCode.F3)) return CharacterAction.Hit;
+                    if (Input.GetKeyDown(KeyCode.F4)) return CharacterAction.Death;
                     return null;
                 }
             }

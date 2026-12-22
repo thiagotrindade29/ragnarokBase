@@ -29,6 +29,8 @@ namespace Solverde
         public static ICharacterView Hero => Authority.State;
         /// <summary>Vida levada entre mapas e sessoes; -1 = cheia.</summary>
         public static int Hp { get; private set; } = -1;
+        /// <summary>Energia levada do mesmo jeito; -1 = cheia.</summary>
+        public static float Energy { get; private set; } = -1f;
         /// <summary>Pastas "empresa/produto" que o jogo ja usou. Ao mudar o nome do jogo, acrescente aqui o anterior.</summary>
         private static readonly string[] FormerHomes = { "Solverde/Solverde" };
 
@@ -65,7 +67,7 @@ namespace Solverde
         }
 
         /// <summary>Troca o arquivo e esquece o que estava na memoria. Testes usam uma pasta temporaria.</summary>
-        public static void UseFile(string path) { file = new SaveFile(path); local = null; Hp = -1; dirty = false; sinceSave = 0f; Notices.Clear(); }
+        public static void UseFile(string path) { file = new SaveFile(path); local = null; Hp = -1; Energy = -1f; dirty = false; sinceSave = 0f; Notices.Clear(); }
 
         private static void Load()
         {
@@ -74,6 +76,7 @@ namespace Solverde
             if (outcome == LoadOutcome.Unreadable) Notices.Enqueue("O progresso gravado não pôde ser lido. O arquivo foi guardado.");
             save ??= Data.NewCharacter();
             Hp = save.hp;
+            Energy = save.energy;
             local = new LocalAuthority(Data.Tables, save, () => Combatant.Dice);
         }
 
@@ -88,18 +91,18 @@ namespace Solverde
         {
             if (local == null) return;
             Combatant body = PlayerController.Body;
-            if (body != null) Hp = body.Dead ? -1 : body.Fighter.Hp;
+            if (body != null) { Hp = body.Dead ? -1 : body.Fighter.Hp; Energy = body.Dead ? -1f : body.Fighter.Energy; }
             Write();
         }
 
         /// <summary>Grava ao trocar de mapa, com a vida que vai chegar do outro lado.</summary>
-        public static void SaveForTravel(int hp) { Hp = hp; Write(); }
+        public static void SaveForTravel(int hp) { Hp = hp; Energy = hp < 0 ? -1f : PlayerController.Body.Fighter.Energy; Write(); }
 
         private static void Write()
         {
             dirty = false;
             sinceSave = 0f;
-            try { file.Write(JsonUtility.ToJson(local.Snapshot(Hp))); }
+            try { file.Write(JsonUtility.ToJson(local.Snapshot(Hp, Energy))); }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
                 dirty = true;
@@ -117,7 +120,7 @@ namespace Solverde
             {
                 Retune();
                 PlayerController.Body.Fighter.Restore();
-                Notices.Enqueue($"Você chegou ao nível {Hero.Level}! Você tem {Hero.Points} pontos de atributo.");
+                Notices.Enqueue($"Você chegou ao nível {Hero.Level}! Pontos livres: {Hero.Points} de atributo e {Hero.SkillPoints} de habilidade.");
                 LeveledUp?.Invoke();
             }
             return reward;
@@ -138,6 +141,12 @@ namespace Solverde
 
         public static void Wear(Item item) { if (Accepted(Authority.Wear(item.id))) { Retune(); Notices.Enqueue("Você equipou " + item.name + "."); } }
         public static void Raise(string attribute) { if (Accepted(Authority.Raise(attribute))) Retune(); }
+        public static void Learn(SkillDef skill)
+        {
+            if (!Accepted(Authority.Learn(skill.id))) return;
+            Retune();
+            Notices.Enqueue(Hero.Skills.RankOf(skill.id) == 1 ? "Você aprendeu " + skill.name + "." : $"{skill.name} subiu para o grau {Hero.Skills.RankOf(skill.id)}.");
+        }
         public static void TakeOff(string kind) { if (Accepted(Authority.TakeOff(kind))) Retune(); }
 
         /// <summary>A pocao mais fraca que cobre a vida perdida; se nenhuma cobre, a mais forte.</summary>
@@ -182,6 +191,13 @@ namespace Solverde
                 case Refusal.LevelTooLow: return "Seu nível ainda é baixo para isso.";
                 case Refusal.WrongClass: return "Sua classe não usa esse equipamento.";
                 case Refusal.NoPoints: return "Pontos de atributo insuficientes.";
+                case Refusal.NoSkillPoints: return "Pontos de habilidade insuficientes.";
+                case Refusal.SkillNotLearned: return "Você ainda não aprendeu essa habilidade.";
+                case Refusal.NeedsSkill: return "Falta aprender outra habilidade antes.";
+                case Refusal.SkillAtMax: return "Essa habilidade já está no grau máximo.";
+                case Refusal.NeedsShield: return "Equipe um escudo para usar essa habilidade.";
+                case Refusal.SkillResting: return "Essa habilidade ainda está recarregando.";
+                case Refusal.NoEnergy: return "Energia insuficiente.";
                 case Refusal.NotEnoughGold: return "Moedas insuficientes.";
                 case Refusal.ShopRefuses: return "Este comerciante não faz esse negócio.";
                 case Refusal.NotOwned: return "Você não tem esse item.";
@@ -190,6 +206,12 @@ namespace Solverde
             }
         }
 
-        private static void Retune() => PlayerController.Body.Fighter.Retune(Hero.Stats);
+        /// <summary>Leva ao corpo o que mudou no personagem. Uma postura que perdeu a peca exigida acaba.</summary>
+        private static void Retune()
+        {
+            Fighter body = PlayerController.Body.Fighter;
+            body.Retune(Hero.Stats);
+            foreach (SkillDef s in Hero.Skills.All) if (s.use == SkillUse.Stance && Hero.CanUse(s) != Refusal.None) body.End(s.id);
+        }
     }
 }

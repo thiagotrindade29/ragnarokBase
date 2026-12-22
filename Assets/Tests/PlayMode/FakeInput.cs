@@ -12,6 +12,8 @@ public class FakeInput : IInputSource
     public bool Bag { get; set; }
     public bool Character { get; set; }
     public bool Potion { get; set; }
+    public bool Skills { get; set; }
+    public int Cast { get; set; }
     public bool ClickDown { get; set; }
     public bool ClickHeld => false;
     public bool Cancel { get; set; }

@@ -221,3 +221,7 @@ As duas últimas ficam como objetivo para depois do nível 10; na simulação ni
 | Botas de trilha | Espinhaço | 3% | 1 a cada 33 vitórias |
 
 Os materiais e poções mantêm as chances da etapa anterior.
+
+## Depois das habilidades
+
+Os números acima são de um personagem sem habilidades. Com elas, o caminho do nível 5 ao 9 fica de 6% a 13% mais curto e a luta contra dois Basatús deixa de ser quase sempre fatal no nível 7. A comparação completa está em [habilidades_guerreiro.md](habilidades_guerreiro.md).

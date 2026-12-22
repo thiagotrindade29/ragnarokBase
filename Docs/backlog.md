@@ -11,5 +11,6 @@ Ideias registradas, sem data nem compromisso. Entrar aqui não amplia a etapa em
 | Uso para o fragmento de basalto e o núcleo mineral | Etapa do Basatú | Hoje só servem para vender. O refino proposto no plano de sistemas daria outro destino |
 | Tela de menu e de login | Proposta Ardelume | Orientações em `identidade_marca.md`; dependem do nome aprovado |
 | Nome do repositório GitHub | Plano de migração do nome | O atual cita Ragnarok. Decidir antes de divulgar |
-| Refazer a distribuição de atributos | Etapa do Guerreiro | A escolha hoje é definitiva |
-| Uso para o Intelecto | Etapa do Guerreiro | Depende de energia e magia |
+| Refazer a distribuição de atributos e habilidades | Etapa do Guerreiro | As duas escolhas hoje são definitivas |
+| Uso para o Intelecto | Etapa do Guerreiro | A energia já existe, mas não depende dele. Falta uma classe de magia |
+| Guardar a recarga das habilidades ao trocar de mapa | Etapa das habilidades | Hoje ela zera na viagem; a energia não |

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace Solverde.Rules
 {
@@ -15,6 +17,9 @@ namespace Solverde.Rules
         public float range;
         /// <summary>Parte da vida maxima recuperada por segundo fora de combate.</summary>
         public float regen;
+        /// <summary>Energia para habilidades e quanto dela volta por segundo, tambem em combate.</summary>
+        public int maxEnergy;
+        public float energyRegen;
     }
 
     /// <summary>Sorteio de 0 (incluso) a 1 (excluso). Testes fornecem valores fixos.</summary>
@@ -42,15 +47,15 @@ namespace Solverde.Rules
 
         public static float HitChance(Stats attacker, Stats target) => Math.Max(0.1f, Math.Min(0.98f, 0.85f + (attacker.accuracy - target.evasion) * 0.01f));
 
-        /// <summary>Critico nunca erra e ignora a defesa.</summary>
-        public static int Damage(Stats attacker, Stats target, bool critical, float roll)
+        /// <summary>Critico nunca erra e ignora a defesa. skill multiplica o ataque; through e a parte do dano que passa por posturas e brados.</summary>
+        public static int Damage(Stats attacker, Stats target, bool critical, float roll, float skill = 1f, float through = 1f)
         {
-            float power = attacker.attack * (1f - Spread + 2f * Spread * roll);
-            return Math.Max(1, (int)Math.Round(critical ? power * CriticalPower : power - target.defense));
+            float power = attacker.attack * skill * (1f - Spread + 2f * Spread * roll);
+            return Math.Max(1, (int)Math.Round((critical ? power * CriticalPower : power - target.defense) * through));
         }
     }
 
-    /// <summary>Vida, ritmo de ataque e recuperacao de um combatente.</summary>
+    /// <summary>Vida, energia, ritmo de ataque, efeitos e recuperacao de um combatente.</summary>
     public class Fighter
     {
         public Stats Stats { get; private set; }
@@ -59,7 +64,17 @@ namespace Solverde.Rules
         public bool Ready => !Dead && cooldown <= 0f;
         private float cooldown, calm = CombatRules.CalmSeconds, healing, potion;
 
-        public Fighter(Stats stats, int hp = -1) { Stats = stats; Hp = hp <= 0 ? stats.maxHp : Math.Min(hp, stats.maxHp); }
+        public float Energy { get; private set; }
+        public IReadOnlyList<Effect> Effects => effects;
+        private readonly List<Effect> effects = new List<Effect>();
+        private readonly Dictionary<string, float> resting = new Dictionary<string, float>(); // segundos ate cada habilidade voltar
+
+        public Fighter(Stats stats, int hp = -1, float energy = -1f)
+        {
+            Stats = stats;
+            Hp = hp <= 0 ? stats.maxHp : Math.Min(hp, stats.maxHp);
+            Energy = energy < 0f ? stats.maxEnergy : Math.Min(energy, stats.maxEnergy);
+        }
 
         public void Tick(float seconds)
         {
@@ -67,6 +82,9 @@ namespace Solverde.Rules
             cooldown = Math.Max(0f, cooldown - seconds);
             potion = Math.Max(0f, potion - seconds);
             calm += seconds;
+            Energy = Math.Min(Stats.maxEnergy, Energy + Stats.energyRegen * seconds);
+            if (resting.Count > 0) foreach (string id in resting.Keys.ToArray()) if ((resting[id] -= seconds) <= 0f) resting.Remove(id);
+            for (int i = effects.Count - 1; i >= 0; i--) if ((effects[i].Left -= seconds) <= 0f) effects.RemoveAt(i);
             if (calm < CombatRules.CalmSeconds || Hp >= Stats.maxHp || Stats.regen <= 0f) { healing = 0f; return; }
             healing += Stats.maxHp * Stats.regen * seconds;
             int whole = (int)healing;
@@ -83,19 +101,41 @@ namespace Solverde.Rules
             return true;
         }
 
-        public HitResult Strike(Fighter target, IDice dice)
+        // ---------- habilidades
+        public float Resting(string skill) => resting.TryGetValue(skill, out float left) ? left : 0f;
+        public Refusal CanCast(string skill, SkillRank rank) => Dead ? Refusal.NotUsable : Resting(skill) > 0f ? Refusal.SkillResting : Energy < rank.energy ? Refusal.NoEnergy : Refusal.None;
+
+        /// <summary>Gasta energia, inicia a recarga e ocupa o lugar de um golpe. O efeito sai no momento do impacto.</summary>
+        public bool TryCast(SkillDef skill, SkillRank rank)
+        {
+            if (!skill.Active || !Ready || CanCast(skill.id, rank) != Refusal.None) return false;
+            Energy -= rank.energy;
+            resting[skill.id] = rank.cooldown;
+            cooldown = Stats.interval;
+            if (skill.Offensive) calm = 0f;
+            return true;
+        }
+
+        /// <summary>Poe um efeito passageiro; repetir o mesmo recomeca a contagem.</summary>
+        public void Apply(Effect e) { if (Dead) return; effects.RemoveAll(o => o.Id == e.Id); effects.Add(e); }
+
+        /// <summary>Encerra um efeito antes da hora, como a Guarda de quem tirou o escudo.</summary>
+        public void End(string effect) => effects.RemoveAll(e => e.Id == effect);
+
+        /// <summary>Um golpe comum (power 1) ou de habilidade.</summary>
+        public HitResult Strike(Fighter target, IDice dice, float power = 1f)
         {
             if (Dead || target.Dead) return default;
             target.calm = 0f;
             bool critical = dice.Roll() < Stats.critical;
             if (!critical && dice.Roll() >= CombatRules.HitChance(Stats, target.Stats)) return default;
-            int damage = CombatRules.Damage(Stats, target.Stats, critical, dice.Roll());
+            int damage = CombatRules.Damage(Stats, target.Stats, critical, dice.Roll(), power, effects.Aggregate(1f, (p, e) => p * (1f - e.Weaken)) * target.effects.Aggregate(1f, (p, e) => p * (1f - e.Guard)));
             target.Hp = Math.Max(0, target.Hp - damage);
             return new HitResult(true, critical, damage, target.Dead);
         }
 
         /// <summary>Novos atributos (nivel ou equipamento) sem mudar a vida atual, salvo se passar do maximo.</summary>
-        public void Retune(Stats stats) { Stats = stats; Hp = Math.Min(Hp, stats.maxHp); }
+        public void Retune(Stats stats) { Stats = stats; Hp = Math.Min(Hp, stats.maxHp); Energy = Math.Min(Energy, stats.maxEnergy); }
 
         public bool CanHeal => !Dead && potion <= 0f && Hp < Stats.maxHp;
 
@@ -109,6 +149,6 @@ namespace Solverde.Rules
             return healed;
         }
 
-        public void Restore() { if (!Dead) Hp = Stats.maxHp; }
+        public void Restore() { if (Dead) return; Hp = Stats.maxHp; Energy = Stats.maxEnergy; }
     }
 }

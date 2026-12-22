@@ -30,12 +30,15 @@ namespace Solverde
         public Shop Shop { get; private set; }
         public bool Shopping => Shop != null;
         public bool CharacterOpen { get; private set; }
-        public bool Open => BagOpen || CharacterOpen || Shopping;
+        public bool SkillsOpen { get; private set; }
+        public bool Open => BagOpen || CharacterOpen || SkillsOpen || Shopping;
 
         public void ToggleBag() { BagOpen = !BagOpen; selected = discarding = null; }
-        public void ToggleCharacter() { CharacterOpen = !CharacterOpen; selected = discarding = null; }
-        public void OpenShop(Shop shop) { BagOpen = CharacterOpen = false; Shop = shop; selected = null; }
-        public void Close() { BagOpen = CharacterOpen = false; Shop = null; selected = discarding = null; }
+        public void ToggleCharacter() { CharacterOpen = !CharacterOpen; SkillsOpen = false; selected = discarding = null; }
+        /// <summary>Ocupa o mesmo canto da janela do personagem: abrir uma fecha a outra.</summary>
+        public void ToggleSkills() { SkillsOpen = !SkillsOpen; CharacterOpen = false; selected = discarding = null; }
+        public void OpenShop(Shop shop) { BagOpen = CharacterOpen = SkillsOpen = false; Shop = shop; selected = null; }
+        public void Close() { BagOpen = CharacterOpen = SkillsOpen = false; Shop = null; selected = discarding = null; }
 
         private static Vector2 Flip(Vector2 p) => new Vector2(p.x, Screen.height - p.y);
         /// <summary>O ponto da tela esta sobre a interface?</summary>
@@ -59,12 +62,13 @@ namespace Solverde
             zoom = Mathf.Max(1, Mathf.RoundToInt(1.7f * K));
             slot = 24f * zoom + 8f * K;
             pad = 14f * K;
-            if (quickButtons && !Shopping) Quick();
+            if (quickButtons && !Shopping) { Quick(); SkillBar(); }
             if (Shopping) Store();
             else
             {
                 if (BagOpen) Bag();
                 if (CharacterOpen) Body();
+                if (SkillsOpen) Skills();
             }
         }
 
@@ -76,10 +80,118 @@ namespace Solverde
             var r = new Rect(x, y, slot, slot);
             Cell(r, "quick:potion", potion, potion == null ? 0 : Progress.Hero.Count(potion.id), false, () => Progress.Drink());
             Text(new Rect(r.x + 4f * K, r.y + 1f * K, slot, 14f * K), "Q", 10f, FontStyle.Bold, Accent, TextAnchor.UpperLeft);
-            Button(new Rect(x - 92f * K, y + slot - 26f * K, 84f * K, 26f * K), "quick:bag", "Mochila (I)", ToggleBag);
-            int points = Progress.Hero.Points;
-            float w = (points > 0 ? 136f : 104f) * K;
-            Button(new Rect(x - 98f * K - w, y + slot - 26f * K, w, 26f * K), "quick:character", points > 0 ? $"Personagem (C)  +{points}" : "Personagem (C)", ToggleCharacter);
+            float right = Screen.width - 12f * K, top = y - 32f * K;
+            void Next(float width, string id, string label, Action act) { right -= width * K; Button(new Rect(right, top, width * K, 26f * K), id, label, act); right -= 6f * K; }
+            Next(84f, "quick:bag", "Mochila (I)", ToggleBag);
+            int points = Progress.Hero.Points, lessons = Progress.Hero.SkillPoints;
+            Next(points > 0 ? 136f : 104f, "quick:character", points > 0 ? $"Personagem (C)  +{points}" : "Personagem (C)", ToggleCharacter);
+            Next(lessons > 0 ? 136f : 104f, "quick:skills", lessons > 0 ? $"Habilidades (K)  +{lessons}" : "Habilidades (K)", ToggleSkills);
+        }
+
+        // ---------- habilidades
+        /// <summary>Habilidades ativas da classe, ao lado da pocao. As nao aprendidas aparecem apagadas. O centro da base fica livre: ali esta a saida sul da cidade.</summary>
+        private void SkillBar()
+        {
+            ICharacterView hero = Progress.Hero;
+            Fighter body = PlayerController.Body.Fighter;
+            SkillDef[] bar = hero.Skills.All.Where(s => s.Active).ToArray();
+            float x = Screen.width - (bar.Length + 1) * slot - 20f * K, y = Screen.height - slot - 12f * K;
+            for (int i = 0; i < bar.Length; i++)
+            {
+                SkillDef s = bar[i];
+                SkillRank rank = hero.Skills.Current(s);
+                bool usable = hero.CanUse(s) == Refusal.None;
+                Rect r = Frame(new Rect(x + i * slot, y, slot, slot), "skill:" + s.id, () => PlayerController.Body.GetComponent<PlayerController>().Use(s), body.Effects.Any(e => e.Id == s.id));
+                Picture(r, s, !usable ? 0.28f : body.Energy < rank.energy ? 0.5f : 1f);
+                float rest = usable ? body.Resting(s.id) : 0f;
+                if (rest > 0f)
+                {
+                    float part = Mathf.Clamp01(rest / rank.cooldown);
+                    GUI.DrawTexture(new Rect(r.x, r.y + r.height * (1f - part), r.width, r.height * part), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0.14f, 0.1f, 0.2f, 0.62f), 0f, 4f * K);
+                    Outlined(new Vector2(r.center.x, r.center.y - 10f * K), Mathf.CeilToInt(rest).ToString(), 14f, Color.white, TextAnchor.UpperCenter);
+                }
+                Text(new Rect(r.x + 3f * K, r.y, slot, 14f * K), (i + 1).ToString(), 10f, FontStyle.Bold, Accent, TextAnchor.UpperLeft);
+                if (rank != null) Text(new Rect(r.x, r.yMax - 14f * K, r.width - 3f * K, 14f * K), rank.energy.ToString(), 9f, FontStyle.Bold, body.Energy < rank.energy ? Accent : EnergyInk, TextAnchor.LowerRight);
+                if (r.Contains(pointer)) Tip(s, r);
+            }
+        }
+
+        private static readonly Color EnergyInk = new Color32(42, 75, 180, 255);
+
+        private void Tip(SkillDef s, Rect over)
+        {
+            SkillRank rank = Progress.Hero.Skills.Current(s);
+            string[] lines = { s.name + (rank == null ? "" : "  " + Progress.Hero.Skills.RankOf(s.id)), rank == null ? "Ainda não aprendida (K)" : Effects(s, rank) };
+            float w = Mathf.Max(Measure(lines[0], 11.5f, FontStyle.Bold).x, Measure(lines[1], 10.5f, FontStyle.Normal).x) + 20f * K;
+            var r = new Rect(Mathf.Min(over.center.x - w / 2f, Screen.width - w - 12f * K), over.y - 80f * K, w, 42f * K);
+            Panel(r);
+            Text(new Rect(r.x, r.y + 5f * K, w, 16f * K), lines[0], 11.5f, FontStyle.Bold, Accent, TextAnchor.MiddleCenter);
+            Text(new Rect(r.x, r.y + 21f * K, w, 16f * K), lines[1], 10.5f, FontStyle.Normal, Ink, TextAnchor.MiddleCenter);
+        }
+
+        private void Skills()
+        {
+            ICharacterView hero = Progress.Hero;
+            float row = slot + 26f * K, w = 372f * K;
+            float h = 60f * K + hero.Skills.All.Count * row + 6f * K;
+            Begin(new Rect(12f * K, Mathf.Min(150f * K, Screen.height - h - 12f * K), w, h), "Habilidades");
+            float x = frame.x + pad, y = frame.y + 34f * K, inner = w - 2f * pad;
+            Text(new Rect(x, y, inner, 18f * K), hero.SkillPoints == 0 ? "Um ponto novo a cada nível" : "Pontos livres: " + hero.SkillPoints, 11f, FontStyle.Bold, hero.SkillPoints > 0 ? Accent : Muted, TextAnchor.MiddleLeft);
+            y += 22f * K;
+            foreach (SkillDef s in hero.Skills.All)
+            {
+                int now = hero.Skills.RankOf(s.id);
+                Refusal no = hero.CanLearn(s.id);
+                var r = new Rect(x, y, slot, slot);
+                Picture(Frame(r, null, null, false), s, now > 0 ? 1f : 0.35f);
+                float left = x + slot + 9f * K, wide = inner - slot - 9f * K;
+                Text(new Rect(left, y, wide, 16f * K), s.name, 12f, FontStyle.Bold, now > 0 ? Accent : Ink, TextAnchor.MiddleLeft);
+                Text(new Rect(left + Measure(s.name, 12f, FontStyle.Bold).x + 8f * K, y, 60f * K, 16f * K), now + " / " + s.ranks.Length, 10.5f, FontStyle.Bold, Muted, TextAnchor.MiddleLeft);
+                Text(new Rect(left, y + 16f * K, wide, 15f * K), s.text, 10f, FontStyle.Normal, Ink, TextAnchor.MiddleLeft);
+                Text(new Rect(left, y + 31f * K, wide, 15f * K), Effects(s, s.ranks[Math.Max(0, now - 1)]), 10f, FontStyle.Bold, now > 0 ? Ink : Muted, TextAnchor.MiddleLeft);
+                if (now > 0 && now < s.ranks.Length) Text(new Rect(left, y + 46f * K, wide, 15f * K), "Próximo:  " + Effects(s, s.ranks[now]), 9.5f, FontStyle.Normal, Better, TextAnchor.MiddleLeft);
+                else if (now == 0) Text(new Rect(left, y + 46f * K, wide, 15f * K), Needs(s), 9.5f, FontStyle.Normal, no == Refusal.LevelTooLow || no == Refusal.NeedsSkill ? Accent : Muted, TextAnchor.MiddleLeft);
+                if (no == Refusal.None) Button(new Rect(frame.xMax - pad - 62f * K, y, 62f * K, 19f * K), "learn:" + s.id, now == 0 ? "Aprender" : "+1 grau", () => Progress.Learn(s));
+                y += row;
+            }
+        }
+
+        private static string Needs(SkillDef s)
+        {
+            string text = "Requer nível " + s.level;
+            if (!string.IsNullOrEmpty(s.needs)) text += $" e {Progress.Data.Tables.Skills[s.needs].name} no grau {s.needsRank}";
+            return text + (string.IsNullOrEmpty(s.wears) ? "" : ".  Usa escudo");
+        }
+
+        private static string Effects(SkillDef s, SkillRank r)
+        {
+            string Part(float v) => Mathf.RoundToInt(v * 100f) + "%";
+            var parts = new List<string>();
+            if (r.power > 0f) parts.Add("Dano " + Part(r.power));
+            if (r.guard > 0f) parts.Add("Recebe -" + Part(r.guard));
+            if (r.weaken > 0f) parts.Add("Inimigos causam -" + Part(r.weaken));
+            if (r.regen > 0f) parts.Add("Vida +" + (r.regen * 100f).ToString("0.0") + "%/s em descanso");
+            if (r.energyRegen > 0f) parts.Add("Energia +" + r.energyRegen.ToString("0.00") + "/s");
+            if (r.seconds > 0f) parts.Add(r.seconds.ToString("0.#") + " s");
+            if (r.energy > 0) parts.Add("Energia " + r.energy);
+            if (r.cooldown > 0f) parts.Add("Recarga " + r.cooldown.ToString("0.#") + " s");
+            return string.Join("  ", parts);
+        }
+
+        /// <summary>Moldura de um quadrado; com act, vira clicavel.</summary>
+        private Rect Frame(Rect r, string id, Action act, bool lit)
+        {
+            float g = 2f * K;
+            r = new Rect(r.x + g / 2f, r.y + g / 2f, r.width - g, r.height - g);
+            Box(r, lit ? Accent : WellEdge, act != null && r.Contains(pointer) ? Glow : Well, lit ? 2f : 1f, 4f);
+            if (act != null) spots.Add(new Spot { id = id, rect = r, act = act });
+            return r;
+        }
+
+        private void Picture(Rect r, SkillDef s, float alpha)
+        {
+            float size = 24f * zoom;
+            Icon(new Rect(Mathf.Round(r.center.x - size / 2f), Mathf.Round(r.center.y - size / 2f), size, size), SkillArt.Current.Icon(s.id), alpha);
         }
 
         // ---------- mochila
@@ -116,7 +228,7 @@ namespace Solverde
             ICharacterView hero = Progress.Hero;
             float cell = slot + 14f * K, portrait = PortraitSize * zoom, w = 2f * slot + portrait + 2f * pad + 24f * K;
             float h = 36f * K + 3f * cell + 26f * K + hero.Attributes.Count * 21f * K + 8f * K + 4f * 15f * K + 32f * K;
-            Begin(new Rect(12f * K, Mathf.Min(132f * K, Screen.height - h - 12f * K), w, h), hero.Class.name);
+            Begin(new Rect(12f * K, Mathf.Min(150f * K, Screen.height - h - 12f * K), w, h), hero.Class.name);
             float x = frame.x + pad, y = frame.y + 34f * K, inner = w - 2f * pad;
             for (int i = 0; i < 3; i++) { Place(ItemKind.Worn[i], x, y + i * cell); Place(ItemKind.Worn[i + 3], x + inner - slot, y + i * cell); }
             // retrato: o proprio sprite do jogador, ao vivo
@@ -159,7 +271,7 @@ namespace Solverde
         private static readonly (string name, Func<Stats, float> of, Func<float, string> show)[] Shows =
         {
             ("Vida", s => s.maxHp, v => v.ToString("0")), ("Ataque", s => s.attack, v => v.ToString("0")), ("Defesa", s => s.defense, v => v.ToString("0")), ("Precisão", s => s.accuracy, v => v.ToString("0")),
-            ("Esquiva", s => s.evasion, v => v.ToString("0")), ("Crítico", s => s.critical * 100f, v => v.ToString("0") + "%"), ("Golpes/s", s => 1f / s.interval, v => v.ToString("0.00"))
+            ("Esquiva", s => s.evasion, v => v.ToString("0")), ("Crítico", s => s.critical * 100f, v => v.ToString("0") + "%"), ("Golpes/s", s => 1f / s.interval, v => v.ToString("0.00")), ("Energia", s => s.maxEnergy, v => v.ToString("0"))
         };
 
         /// <summary>Numeros de combate em duas colunas. Com next, mostra em cores como cada um ficaria.</summary>

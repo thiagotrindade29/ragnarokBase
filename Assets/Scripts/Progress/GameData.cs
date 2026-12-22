@@ -5,14 +5,18 @@ using UnityEngine;
 
 namespace Solverde
 {
-    /// <summary>Tabelas editaveis do jogo: Resources/Data: classes.json (classes e atributos), combat.json (monstros) e items.json (itens, lojas, inicio).</summary>
+    /// <summary>Tabelas editaveis do jogo: Resources/Data: classes.json (classes e atributos), skills.json (habilidades), combat.json (monstros) e items.json (itens, lojas, inicio).</summary>
     public class GameData
     {
         [Serializable] private class ItemsFile { public int startGold; public string startWeapon; public Stack[] startItems; public Item[] items; public Shop[] shops; }
 
         [Serializable] private class ClassesFile { public string defaultClass; public PointRules points; public AttributeDef[] attributes; public ClassDef[] classes; }
 
+        [Serializable] private class SkillsFile { public SkillDef[] skills; }
+
         public GameTables Tables { get; private set; }
+        /// <summary>Habilidades na ordem do arquivo, a mesma dos icones.</summary>
+        public SkillDef[] Skills { get; private set; }
         /// <summary>Itens na ordem do arquivo, a mesma dos icones.</summary>
         public Item[] Items { get; private set; }
         private ItemsFile file;
@@ -22,13 +26,15 @@ namespace Solverde
             CombatData combat = CombatData.Load();
             var file = JsonUtility.FromJson<ItemsFile>(Resources.Load<TextAsset>("Data/items").text);
             var classes = JsonUtility.FromJson<ClassesFile>(Resources.Load<TextAsset>("Data/classes").text);
+            SkillDef[] skills = JsonUtility.FromJson<SkillsFile>(Resources.Load<TextAsset>("Data/skills").text).skills;
             return new GameData
             {
+                Skills = skills,
                 file = file,
                 Items = file.items,
                 Tables = new GameTables
                 {
-                    Classes = classes.classes.ToDictionary(c => c.id), DefaultClass = classes.defaultClass, Attributes = classes.attributes, Points = classes.points,
+                    Classes = classes.classes.ToDictionary(c => c.id), DefaultClass = classes.defaultClass, Attributes = classes.attributes, Points = classes.points, Skills = skills.ToDictionary(s => s.id),
                     Items = file.items.ToDictionary(i => i.id), Shops = file.shops.ToDictionary(s => s.npc),
                     Bounties = combat.monsters.ToDictionary(m => m.id, m => new Bounty { exp = m.exp, loot = m.loot })
                 }

@@ -15,7 +15,8 @@ Sprites, mapa, interface, nomes e emblema são originais.
 
 - Clique no chão para andar (segurar também funciona) e em um NPC para conversar. Esc cancela.
 - Roda do mouse: zoom em 3 níveis. O jogo começa no mais afastado.
-- Teclas 1 a 4, só na cidade: demonstram ataque, habilidade, dano e queda.
+- Teclas 1 a 4: usam as habilidades aprendidas. K abre a janela para aprendê-las.
+- F1 a F4, só na cidade: demonstram as animações de ataque, habilidade, dano e queda.
 - A estrada do sul, no anel de luz, leva aos Campos do Sul. A vida atual vai junto.
 - I abre a mochila, C abre o personagem (atributos e equipamento), Q usa a poção mais adequada e Esc fecha a janela aberta.
 - No campo, clique em um monstro para perseguir e atacar. Clicar no chão interrompe o ataque. Clique em um item caído para pegá-lo.
@@ -37,6 +38,7 @@ Sprites, mapa, interface, nomes e emblema são originais.
 - `Assets/Scripts/Combat` liga as regras às animações, aos cliques e às áreas de monstros.
 - Ainda não há som nem multijogador.
 
+As habilidades do Guerreiro estão em [Docs/habilidades_guerreiro.md](Docs/habilidades_guerreiro.md).
 Níveis, classe, atributos, equipamentos, lojas e gravação estão em [Docs/progressao.md](Docs/progressao.md).
 O ritmo de jogo está em [Docs/relatorio_balanceamento.md](Docs/relatorio_balanceamento.md).
 O que vem a seguir está em [Docs/plano_sistemas.md](Docs/plano_sistemas.md).

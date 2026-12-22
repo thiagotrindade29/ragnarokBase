@@ -1,3 +1,4 @@
+using System.Linq;
 using Solverde.Rules;
 using UnityEngine;
 
@@ -23,6 +24,7 @@ namespace Solverde
         private Vector2? queued; // clique dado no meio de um golpe
         private bool holding, demo;
         private float holdTimer, repath, demoTime, defeatedFor;
+        private SkillDef wanted; // habilidade pedida, esperando a vez ou o alcance
 
         public void Setup(SpriteLoop marker, Hud overlay) { clickMarker = marker; hud = overlay; }
 
@@ -31,7 +33,9 @@ namespace Solverde
             mover = GetComponent<PathMover>();
             Current = transform;
             Body = GetComponent<Combatant>();
-            Body.Setup("Aventureiro", 1.6f, new Fighter(Progress.Hero.Stats, Progress.Hp));
+            Body.Setup("Aventureiro", 1.6f, new Fighter(Progress.Hero.Stats, Progress.Hp, Progress.Energy));
+            Body.Rivals = reach => MonsterController.All.Where(m => !m.Body.Dead && Vector2.Distance(m.Body.Position, Body.Position) <= reach).Select(m => m.Body);
+            gameObject.AddComponent<SkillEffects>();
             SceneTravel.Arrive(transform, GetComponent<CharacterAnimator>());
         }
 
@@ -61,16 +65,19 @@ namespace Solverde
             }
             if (GameInput.Bag) hud.Windows.ToggleBag();
             if (GameInput.Character) hud.Windows.ToggleCharacter();
+            if (GameInput.Skills) hud.Windows.ToggleSkills();
             if (GameInput.Potion) Progress.Drink();
+            if (GameInput.Cast > 0) Use(Progress.Hero.Skills.All.Where(s => s.Active).ElementAtOrDefault(GameInput.Cast - 1));
             if (Demonstrating()) return;
 
             if (GameInput.Cancel && hud.Windows.Open) hud.Windows.Close();
-            else if (GameInput.Cancel) { Foe = null; target = null; loot = null; mover.Stop(); }
+            else if (GameInput.Cancel) { Foe = null; target = null; loot = null; wanted = null; mover.Stop(); }
             if (GameInput.ClickDown && !hud.Windows.Click(GameInput.Pointer)) Click(pointer);
             else if (holding && GameInput.ClickHeld && (holdTimer += Time.deltaTime) > HoldInterval) { holdTimer = 0f; queued = pointer; }
             if (!GameInput.ClickHeld) holding = false;
 
             if (Body.IsActing) return;
+            if (wanted != null && Casting()) return;
             if (queued.HasValue) { MoveTo(queued.Value); queued = null; }
             if (target != null) TryTalk();
             else if (loot != null) TryGrab();
@@ -80,6 +87,7 @@ namespace Solverde
         private void Click(Vector2 pointer)
         {
             target = hud.Hovered;
+            if (wanted != null && wanted.use == SkillUse.Strike) wanted = null; // mudou de ideia
             Foe = hud.HoveredMonster != null ? hud.HoveredMonster.Body : null;
             loot = hud.HoveredLoot;
             holding = target == null && Foe == null && loot == null;
@@ -94,6 +102,31 @@ namespace Solverde
             clickMarker.Restart();
         }
 
+        /// <summary>Pedido de habilidade, por tecla ou pela barra. Recusas viram aviso; o resto espera o golpe atual acabar.</summary>
+        public void Use(SkillDef skill)
+        {
+            if (skill == null || Body.Dead || SceneTravel.Busy) return;
+            Refusal no = Progress.Hero.CanUse(skill);
+            if (no == Refusal.None) no = Body.Fighter.CanCast(skill.id, Progress.Hero.Skills.Current(skill));
+            if (no != Refusal.None) { Progress.Notices.Enqueue(Progress.Explain(no)); return; }
+            if (skill.use == SkillUse.Strike)
+            {
+                if ((Foe == null || Foe.Dead) && hud.HoveredMonster != null) Foe = hud.HoveredMonster.Body;
+                if (Foe == null || Foe.Dead) { Progress.Notices.Enqueue("Escolha um inimigo primeiro."); return; }
+                target = null; loot = null; queued = null; repath = 0f;
+            }
+            wanted = skill;
+        }
+
+        /// <summary>Posturas, brados e giros saem onde o jogador esta. Golpes continuam em Fight, que cuida do alcance.</summary>
+        private bool Casting()
+        {
+            if (wanted.use == SkillUse.Strike) { if (Foe == null || Foe.Dead) wanted = null; return false; }
+            if (!Body.TryCast(wanted, Progress.Hero.Skills.Current(wanted), Foe != null && !Foe.Dead ? Foe : null)) return false;
+            wanted = null;
+            return true;
+        }
+
         private void Fight()
         {
             if (Foe.Dead) { Foe = null; return; }
@@ -102,21 +135,22 @@ namespace Solverde
             if (delta.magnitude <= range)
             {
                 if (mover.IsMoving) mover.Stop();
-                Body.TryStrike(Foe);
+                if (wanted == null) Body.TryStrike(Foe);
+                else if (Body.TryCast(wanted, Progress.Hero.Skills.Current(wanted), Foe)) wanted = null;
             }
             else if ((repath -= Time.deltaTime) <= 0f) { repath = RepathTime; mover.MoveTo(Foe.Position - delta.normalized * (range * 0.75f)); }
         }
 
         private void Defeated()
         {
-            Foe = null; target = null; loot = null; queued = null;
+            Foe = null; wanted = null; target = null; loot = null; queued = null;
             hud.Windows.Close();
             defeatedFor += Time.deltaTime;
             hud.ShowDefeat = defeatedFor > DefeatPause;
             if (hud.ShowDefeat && GameInput.ClickDown) SceneTravel.WakeInCity();
         }
 
-        /// <summary>Teclas 1 a 4 mostram as animacoes, so em mapas sem monstros.</summary>
+        /// <summary>Teclas F1 a F4 mostram as animacoes, so em mapas sem monstros.</summary>
         private bool Demonstrating()
         {
             if (demo) { demo = (demoTime += Time.deltaTime) < 0.1f || mover.Animator.Busy; return demo; }

@@ -66,6 +66,7 @@ namespace Solverde.EditorTools
                 Dictionary<string, GameObject> cast = characters.ToDictionary(c => c.id, c => CharacterBuilder.Build(c, lit, shadow));
 
                 BuildItemArt();
+                BuildSkillArt();
                 Progress("Montando as cenas", 0.85f);
                 var propPaths = props.ToDictionary(p => p.Key, p => AssetDatabase.GetAssetPath(p.Value));
                 var castPaths = cast.ToDictionary(p => p.Key, p => AssetDatabase.GetAssetPath(p.Value));
@@ -204,6 +205,32 @@ namespace Solverde.EditorTools
             art.material = ProjectSetup.Material("SpriteLit", "Universal Render Pipeline/2D/Sprite-Lit-Default");
             if (art.ids.Length != art.icons.Length) throw new System.InvalidOperationException("Icones desatualizados. Rode: node Tools/PixelForge/items.mjs");
             EditorUtility.SetDirty(art);
+        }
+
+        /// <summary>Icones e efeitos das habilidades. As cenas nao guardam nada disso: da para atualizar so este arquivo.</summary>
+        [MenuItem("Solverde/Atualizar arte das habilidades")]
+        public static void BuildSkillArt()
+        {
+            const string path = "Assets/Resources/Data/SkillArt.asset";
+            AssetDatabase.Refresh();
+            var center = new Vector2(0.5f, 0.5f);
+            ArtImporter.Slice("Skills/skills.png", 24, 24, center);
+            ArtImporter.Slice("Skills/slash.png", 72, 72, center);
+            ArtImporter.Slice("Skills/spin.png", 136, 112, center);
+            ArtImporter.Slice("Skills/ward.png", 64, 72, center);
+            ArtImporter.Slice("Skills/shout.png", 288, 232, center);
+            var art = AssetDatabase.LoadAssetAtPath<SkillArt>(path);
+            if (art == null) { art = ScriptableObject.CreateInstance<SkillArt>(); AssetDatabase.CreateAsset(art, path); }
+            art.ids = GameData.Load().Skills.Select(s => s.id).ToArray();
+            art.icons = ArtImporter.Load("Skills/skills.png");
+            art.slash = ArtImporter.Load("Skills/slash.png");
+            art.spin = ArtImporter.Load("Skills/spin.png");
+            art.ward = ArtImporter.Load("Skills/ward.png");
+            art.shout = ArtImporter.Load("Skills/shout.png");
+            art.material = ProjectSetup.Material("SpriteUnlit", "Universal Render Pipeline/2D/Sprite-Unlit-Default");
+            if (art.ids.Length != art.icons.Length) throw new System.InvalidOperationException("Icones desatualizados. Rode: node Tools/PixelForge/skills.mjs");
+            EditorUtility.SetDirty(art);
+            AssetDatabase.SaveAssetIfDirty(art);
         }
 
         private static void BuildScene(string mapId, Dictionary<string, string> propPaths, Dictionary<string, string> castPaths)

@@ -1,6 +1,6 @@
 # Mapeamento de habilidades
 
-Parte da [auditoria](referencia_bancos_dados.md). O Ardelume ainda não tem habilidades; este documento prepara a etapa 1 do [plano](plano_sistemas.md).
+Parte da [auditoria](referencia_bancos_dados.md). Este documento preparou a etapa 1 do [plano](plano_sistemas.md), feita depois em [habilidades_guerreiro.md](habilidades_guerreiro.md).
 
 ## O que existe
 

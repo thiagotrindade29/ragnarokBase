@@ -13,7 +13,7 @@
 | Equipamentos | Lugares no corpo, exigência de nível e classe | **Pronto**, seis lugares | Mostrar as peças no personagem; encaixes |
 | Loja, venda e itens que caem | Monstro deixa material, material vira dinheiro | **Pronto** | — |
 | Comportamento dos monstros | Passivos, agressivos e territoriais | **Pronto** nos três tipos | Ajudar o vizinho, usar habilidades |
-| Habilidades | Árvore por classe, energia, tempo de conjuração | Só a animação | Tudo, inclusive a barra de energia |
+| Habilidades | Árvore por classe, energia, tempo de conjuração | Energia e cinco [habilidades do Guerreiro](habilidades_guerreiro.md) | Conjuração, magia e outras classes |
 | Nível de classe | Segundo nível, que libera habilidades | Não | Tudo |
 | Troca de classe | De aprendiz a especialista, com escolha | Só o Guerreiro | Outras classes e evolução |
 | Elemento, raça e tamanho | A arma certa para cada monstro | Não | Tudo |
@@ -40,7 +40,7 @@ O que eu mudaria em relação ao original, mantendo a essência:
 
 | Etapa | Entrega | Por que nesta posição |
 |---|---|---|
-| **1. Habilidades do Guerreiro** | Energia, três ou quatro habilidades, barra de atalhos, uso para o Intelecto | É o que mais muda a sensação de jogar. Hoje o combate é só o ataque básico |
+| **1. Habilidades do Guerreiro** ([feita](habilidades_guerreiro.md), aguarda aprovação) | Energia, cinco habilidades e barra de atalhos. O Intelecto ficou reservado para uma classe de magia | É o que mais muda a sensação de jogar. Hoje o combate é só o ataque básico |
 | **2. Refino com o Dorn** | Melhorar armas e armaduras com fragmento de basalto e núcleo mineral | Dá destino aos itens do Basatú e ao dinheiro que sobra depois do nível 7 |
 | **3. Teste de rede** | Dois jogadores se vendo e lutando no mesmo campo, com servidor simples | É o maior risco do projeto. Quanto mais sistemas existirem antes, mais caro fica adaptar |
 | **4. Elementos, tamanhos e cartas** | Fraquezas dos monstros e encaixes com nome e regras próprios | Faz a escolha do equipamento importar |

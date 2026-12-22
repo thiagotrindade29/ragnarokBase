@@ -8,7 +8,7 @@ namespace Solverde.Rules
     [Serializable]
     public class Growth
     {
-        public int maxLevel, maxHp, attack, defense, accuracy, evasion, firstLevelExp;
+        public int maxLevel, maxHp, attack, defense, accuracy, evasion, maxEnergy, firstLevelExp;
         public float curve;
         public int ExpToNext(int level) => (int)Math.Round(firstLevelExp * Math.Pow(level, curve));
     }
@@ -19,6 +19,10 @@ namespace Solverde.Rules
     {
         public string classId = "";
         public int level = 1, exp, gold, hp = -1;
+        /// <summary>Energia ao gravar; -1 = cheia. Arquivos de antes das habilidades nao tem este campo nem o seguinte.</summary>
+        public float energy = -1f;
+        /// <summary>Grau de cada habilidade aprendida.</summary>
+        public List<AttributeValue> skills = new List<AttributeValue>();
         /// <summary>Pontos postos em cada atributo.</summary>
         public List<AttributeValue> spent = new List<AttributeValue>();
         /// <summary>Pontos livres no momento da gravacao, para consulta: ao carregar sao recalculados pelo nivel.</summary>
@@ -43,6 +47,9 @@ namespace Solverde.Rules
         public Stats Stats { get; private set; }
         public IReadOnlyList<AttributeScore> Attributes { get; private set; }
 
+        public SkillBook Skills { get; }
+        public int SkillPoints => Class.SkillPointsAt(Level) - Skills.Spent;
+
         private readonly GameTables tables;
         private readonly Dictionary<string, int> spent = new Dictionary<string, int>();
         private readonly Dictionary<string, string> worn = new Dictionary<string, string>();
@@ -62,6 +69,8 @@ namespace Solverde.Rules
             foreach (AttributeValue a in save.spent ?? new List<AttributeValue>())
                 if (a?.id != null && a.value > 0 && a.value <= Class.PointsAt(Level) && Open(a.id)) spent[a.id] = a.value;
             if (Points < 0) spent.Clear(); // gastou mais do que o nivel permite: devolve tudo para distribuir de novo
+            Skills = new SkillBook((Class.skills ?? Array.Empty<string>()).Select(id => tables.Skills[id]).ToArray());
+            Skills.Relearn(save.skills, Level, Class.SkillPointsAt(Level));
             foreach (Stack s in save.items ?? new List<Stack>())
                 if (s?.item != null && tables.Items.ContainsKey(s.item)) Bag.Add(s.item, Math.Min(s.count, Bag.MaxStack - Bag.Count(s.item)));
             foreach (string id in new[] { save.weapon, save.shield, save.head, save.armor, save.boots, save.charm })
@@ -75,9 +84,9 @@ namespace Solverde.Rules
             Refresh();
         }
 
-        public CharacterSave Save(int hp) => new CharacterSave
+        public CharacterSave Save(int hp, float energy = -1f) => new CharacterSave
         {
-            classId = Class.id, level = Level, exp = Exp, gold = Gold, hp = hp, attributes = Stats, points = Points,
+            classId = Class.id, level = Level, exp = Exp, gold = Gold, hp = hp, energy = energy, attributes = Stats, points = Points, skills = Skills.Saved.ToList(),
             spent = spent.Select(s => new AttributeValue { id = s.Key, value = s.Value }).ToList(),
             weapon = Id(ItemKind.Weapon), shield = Id(ItemKind.Shield), head = Id(ItemKind.Head), armor = Id(ItemKind.Armor), boots = Id(ItemKind.Boots), charm = Id(ItemKind.Charm),
             items = Bag.Stacks.Select(s => new Stack { item = s.item, count = s.count }).ToList()
@@ -114,6 +123,21 @@ namespace Solverde.Rules
             Refresh();
             return Refusal.None;
         }
+
+        // ---------- habilidades
+        public Refusal CanLearn(string skill) => Skills.CanLearn(skill, Level, SkillPoints);
+
+        public Refusal Learn(string skill)
+        {
+            Refusal no = CanLearn(skill);
+            if (no != Refusal.None) return no;
+            Skills.Learn(skill);
+            Refresh();
+            return Refusal.None;
+        }
+
+        /// <summary>None = pode usar com o que aprendeu e veste. Energia e recarga sao do combate.</summary>
+        public Refusal CanUse(SkillDef skill) => !skill.Active ? Refusal.NotUsable : Skills.RankOf(skill.id) == 0 ? Refusal.SkillNotLearned : !string.IsNullOrEmpty(skill.wears) && Worn(skill.wears) == null ? Refusal.NeedsShield : Refusal.None;
 
         // ---------- equipamento
         public Refusal CanWear(Item item) => !item.Wearable ? Refusal.NotUsable : !Class.gear.Contains(item.type) ? Refusal.WrongClass : Level < item.level ? Refusal.LevelTooLow : Refusal.None;
@@ -183,6 +207,7 @@ namespace Solverde.Rules
             int up = Level - 1;
             Stats b = Class.stats;
             Growth g = Class.growth;
+            SkillRank[] passive = Skills.All.Where(s => !s.Active).Select(Skills.Current).Where(r => r != null).ToArray();
             Item[] gear = body.Values.Select(id => tables.Items[id]).ToArray();
             float Points(Func<AttributeDef, float> of) => scores.Sum(s => of(s.Def) * s.Extra);
             int Whole(Func<AttributeDef, float> of) => (int)Math.Floor(Points(of) + 0.001f);
@@ -195,7 +220,8 @@ namespace Solverde.Rules
                 evasion = b.evasion + g.evasion * up + Whole(a => a.evasion) + gear.Sum(i => i.evasion),
                 critical = b.critical + Points(a => a.critical) + gear.Sum(i => i.critical),
                 interval = Math.Max(CombatRules.FastestStrike, b.interval / (1f + Points(a => a.haste))),
-                range = b.range, regen = b.regen
+                range = b.range, regen = b.regen + passive.Sum(r => r.regen),
+                maxEnergy = b.maxEnergy + g.maxEnergy * up, energyRegen = b.energyRegen + passive.Sum(r => r.energyRegen)
             };
         }
     }

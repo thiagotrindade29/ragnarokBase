@@ -5,7 +5,8 @@ using System.Linq;
 namespace Solverde.Rules
 {
     /// <summary>Por que um pedido foi recusado. None = aceito.</summary>
-    public enum Refusal { None, UnknownItem, NotOwned, BagFull, LevelTooLow, NotUsable, NotNeeded, NotEnoughGold, ShopRefuses, UnknownDrop, WrongClass, NoPoints, UnknownAttribute }
+    public enum Refusal { None, UnknownItem, NotOwned, BagFull, LevelTooLow, NotUsable, NotNeeded, NotEnoughGold, ShopRefuses, UnknownDrop, WrongClass, NoPoints, UnknownAttribute,
+        UnknownSkill, SkillAtMax, NeedsSkill, NoSkillPoints, SkillNotLearned, NeedsShield, SkillResting, NoEnergy }
 
     [Serializable]
     public class Drop { public int id; public string item; }
@@ -31,6 +32,8 @@ namespace Solverde.Rules
         Refusal TakeOff(string kind);
         /// <summary>Gasta pontos para subir um atributo em 1.</summary>
         Refusal Raise(string attribute);
+        /// <summary>Gasta um ponto de habilidade para aprender ou subir um grau.</summary>
+        Refusal Learn(string skill);
         Refusal Discard(string item, int count);
         /// <summary>Agrupa a mochila por tipo de item.</summary>
         void SortBag();
@@ -61,6 +64,10 @@ namespace Solverde.Rules
         /// <summary>Como os numeros ficariam com o item vestido, ou com mais um ponto no atributo.</summary>
         Stats Preview(Item item);
         Stats PreviewRaise(string attribute);
+        SkillBook Skills { get; }
+        int SkillPoints { get; }
+        Refusal CanLearn(string skill);
+        Refusal CanUse(SkillDef skill);
     }
 
     /// <summary>Tabelas do jogo, vindas dos arquivos de dados.</summary>
@@ -70,6 +77,7 @@ namespace Solverde.Rules
         public string DefaultClass;
         public AttributeDef[] Attributes;
         public PointRules Points;
+        public IReadOnlyDictionary<string, SkillDef> Skills;
         public IReadOnlyDictionary<string, Item> Items;
         public IReadOnlyDictionary<string, Shop> Shops;
         public IReadOnlyDictionary<string, Bounty> Bounties;
@@ -92,7 +100,7 @@ namespace Solverde.Rules
 
         public LocalAuthority(GameTables tables, CharacterSave save, Func<IDice> dice) { this.tables = tables; this.dice = dice; who = new Character(tables, save); }
 
-        public CharacterSave Snapshot(int hp) => who.Save(hp);
+        public CharacterSave Snapshot(int hp, float energy = -1f) => who.Save(hp, energy);
 
         public Reward Defeat(string monsterId)
         {
@@ -125,6 +133,7 @@ namespace Solverde.Rules
         public Refusal Wear(string id) => tables.Items.TryGetValue(id, out Item item) ? who.Wear(item) : Refusal.UnknownItem;
         public Refusal TakeOff(string kind) => who.TakeOff(kind);
         public Refusal Raise(string attribute) => who.Raise(attribute);
+        public Refusal Learn(string skill) => who.Learn(skill);
 
         public Refusal Discard(string id, int count) => !tables.Items.ContainsKey(id) ? Refusal.UnknownItem : who.Bag.Remove(id, count) ? Refusal.None : Refusal.NotOwned;
 

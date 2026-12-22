@@ -16,7 +16,7 @@ if (!isMainThread) {
 } else {
   const flt = process.argv[2] ? new RegExp(process.argv[2]) : /./, t0 = Date.now();
   const jobs = [...Object.keys(chars.CAST).flatMap(name => chars.animsOf(name).map(anim => ({ kind: 'char', name, anim }))).sort((a, b) => (b.name === 'hero') - (a.name === 'hero')), ...['guild_hall', 'inn_tavern', 'fountain', ...Object.keys(CATALOG), ...Object.keys(PLANTS)].filter((n, i, a) => a.indexOf(n) === i).map(name => ({ kind: 'obj', name }))].filter(j => flt.test(j.name));
-  if (!process.argv[2]) { (await import('./terrain.mjs')).build(); chars.fx(); await import('./items.mjs'); }
+  if (!process.argv[2]) { (await import('./terrain.mjs')).build(); chars.fx(); await import('./items.mjs'); await import('./skills.mjs'); }
   const mf = path.join(ART, 'objects.json'), cf = path.join(ART, 'characters.json'), rd = (f, k) => { try { return Object.fromEntries(JSON.parse(fs.readFileSync(f, 'utf8'))[k].map(o => [o.id, o])); } catch { return {}; } };
   const objs = rd(mf, 'objects'); for (const k in objs) if (!CATALOG[k] && !PLANTS[k]) delete objs[k];
   const cs = rd(cf, 'characters'); let left = jobs.length;

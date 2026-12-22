@@ -8,6 +8,7 @@
 - **Personagem (C):** mostra a classe, os seis lugares de equipamento, os atributos e os números de combate. Passar o mouse em **+1** mostra o efeito antes de gastar o ponto. A escolha é definitiva.
 - **Equipamento:** arma, escudo, cabeça, corpo, botas e amuleto. As peças exigem nível e um tipo permitido pela classe. A peça trocada volta para a mochila. Selecionar uma peça mostra o que melhora ou piora.
 - **Poções (Q):** a tecla escolhe a mais fraca que cubra a vida perdida. Com a vida cheia, nada é gasto. Há 1 segundo de intervalo entre usos.
+- **Habilidades (K):** um ponto por nível, a partir do nível 2. Detalhes em [habilidades_guerreiro.md](habilidades_guerreiro.md).
 - **Lojas:** a janela abre depois da última fala do comerciante. Rurik só compra cogumelos, mas paga 75% do preço; os outros pagam 50%.
 
 | Comerciante | Vende |
@@ -26,6 +27,7 @@
 |---|---|
 | `combat.json` | Monstros, experiência e tabela de itens de cada um |
 | `classes.json` | Classes (números iniciais, crescimento, curva de experiência, pontos por nível, tipos de equipamento), atributos e custo dos pontos |
+| `skills.json` | Habilidades: exigências, custo, recarga e efeito de cada grau |
 | `items.json` | Itens, preços, efeitos, nível exigido, lojas, dinheiro e itens iniciais |
 
 A experiência para o próximo nível é `firstLevelExp × nível ^ curve`.

@@ -15,7 +15,7 @@ public partial class BalanceTests
     private struct Hunt { public float exp, fight, taken, potions, falls, gold, items; }
 
     /// <summary>Uma hora cacando o mesmo monstro, em grupos de foes. Com pocao, bebe em vez de descansar; o preco sai do dinheiro.</summary>
-    private Hunt HuntFor(Stats hero, MonsterData m, int foes, bool potions, int seed)
+    private Hunt HuntFor(Stats hero, MonsterData m, int foes, bool potions, int seed, ICharacterView who = null)
     {
         var dice = new Dice(seed);
         Bounty bounty = tables.Bounties[m.id];
@@ -37,7 +37,7 @@ public partial class BalanceTests
             int hp = body.Hp;
             while (!body.Dead && enemies.Count > 0)
             {
-                float t = Exchange(body, enemies, dice);
+                float t = Exchange(body, enemies, dice, who);
                 time += t; fighting += t;
                 h.taken += Math.Max(0, hp - body.Hp);
                 if (potions && body.Hp < hero.maxHp * Sip && body.CanHeal) Drink();

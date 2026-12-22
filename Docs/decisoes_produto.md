@@ -57,3 +57,14 @@ Enquanto o alcance desta decisão não for detalhado, continuam valendo os limit
 **Motivos:** o rAthena usa a licença GPL v3. Copiar código ou dados dele pode obrigar Solverde a adotar a mesma licença. Nomes, personagens e arte de Ragnarok pertencem aos donos do jogo.
 
 **Em aberto:** quais sistemas entram primeiro e quão perto do original eles devem ficar. Há uma proposta em [plano_sistemas.md](plano_sistemas.md).
+
+## 2026-12-22: auditoria da referência aprovada e início das habilidades
+
+**Decisão:** a [auditoria da biblioteca de referência](referencia_bancos_dados.md) foi aprovada. A etapa seguinte são as [habilidades do Guerreiro](habilidades_guerreiro.md), com os níveis 5 a 8 simulados antes de fixar os números.
+
+- Um único tempo de recarga por habilidade, sem conjuração nem espera extra.
+- Energia própria do Guerreiro, sem depender do Intelecto, que continua reservado.
+- Curva de experiência e monstros sem alteração.
+- Feita no ramo `habilidades-guerreiro`. Merge em `main` e envio ao GitHub dependem de nova autorização.
+
+**Em aberto:** a aprovação da etapa pelo responsável do produto.

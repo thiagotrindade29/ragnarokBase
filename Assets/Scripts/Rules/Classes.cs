@@ -40,10 +40,12 @@ namespace Solverde.Rules
         public AttributeValue[] attributes;
         /// <summary>Tipos de equipamento que a classe sabe usar (Item.type).</summary>
         public string[] gear;
-        /// <summary>Habilidades que a classe pode aprender. Vazio ate existir o sistema de habilidades.</summary>
+        /// <summary>Habilidades que a classe pode aprender, na ordem da barra.</summary>
         public string[] skills;
+        public int skillPointsPerLevel;
 
         public int PointsAt(int level) => pointsPerLevel * (level - 1);
+        public int SkillPointsAt(int level) => skillPointsPerLevel * (level - 1);
     }
 
     /// <summary>Um atributo do personagem, separado pela origem.</summary>

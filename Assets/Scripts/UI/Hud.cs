@@ -47,8 +47,9 @@ namespace Solverde
         public void CloseDialogue() { if (speaker != null) speaker.EndTalk(); speaker = null; }
 
         private void Awake() { Current = this; veil = 1f; }
-        private void OnEnable() => Combatant.AnyStruck += AddNumber;
-        private void OnDisable() => Combatant.AnyStruck -= AddNumber;
+        private void OnEnable() { Combatant.AnyStruck += AddNumber; Combatant.AnyCast += Announce; }
+        private void OnDisable() { Combatant.AnyStruck -= AddNumber; Combatant.AnyCast -= Announce; }
+        private void Announce(Combatant who, SkillDef skill, Combatant target) => Float(who.Position + Vector2.up * (who.Height + 0.3f), skill.name + "!", Gold, 13f);
 
         /// <summary>Escurece a tela e entao executa a acao. A cena seguinte clareia sozinha.</summary>
         public void FadeOut(Action then) => afterFade = then;
@@ -94,7 +95,7 @@ namespace Solverde
                 Outlined(n.at + Vector3.up * (0.25f + 0.9f * (1f - (1f - t) * (1f - t))), 0f, n.text, n.size, c);
             }
 
-            string help = WorldMap.Current.HasMonsters ? "Clique nos monstros para atacar e nos itens para pegar.  I: mochila.  C: personagem.  Q: poção.  Roda: zoom.  Esc: parar" : "Clique para andar ou falar.  I: mochila.  C: personagem.  Q: poção.  Roda: zoom.  1 a 4: animações";
+            string help = WorldMap.Current.HasMonsters ? "Clique nos monstros para atacar e nos itens para pegar.  1 a 4: usar habilidade.  I: mochila.  C: personagem.  K: habilidades.  Q: poção.  Esc: parar" : "Clique para andar ou falar.  I: mochila.  C: personagem.  K: habilidades.  Q: poção.  Roda: zoom.  F1 a F4: animações";
             float w = Measure(help, 10.5f, FontStyle.Normal).x + 24f * k;
             Panel(new Rect(10f * k, 10f * k, w, 44f * k));
             Text(new Rect(22f * k, 14f * k, w, 20f * k), WorldMap.Current.Data.name, 15f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
@@ -114,9 +115,10 @@ namespace Solverde
             float k = K;
             Fighter f = m.Body.Fighter;
             bool hovered = m == HoveredMonster;
-            if (m.Body.Dead || !hovered && f.Hp >= f.Stats.maxHp) return;
+            if (m.Body.Dead || !hovered && f.Hp >= f.Stats.maxHp && f.Effects.Count == 0) return;
             Vector2 p = ToGui(m.transform.position);
             Bar(new Rect(p.x - 24f * k, p.y + 5f * k, 48f * k, 6f * k), (float)f.Hp / f.Stats.maxHp, new Color32(207, 74, 66, 255));
+            foreach (Effect e in f.Effects) Icon(new Rect(p.x + 27f * k, p.y + 1f * k, 14f * k, 14f * k), SkillArt.Current.Icon(e.Id));
             if (hovered) Outlined(m.transform.position, 12f * k, m.Body.DisplayName, 10f, m.Data.aggressive ? new Color32(255, 160, 130, 255) : new Color32(255, 227, 154, 255));
         }
 
@@ -126,19 +128,20 @@ namespace Solverde
             Fighter f = PlayerController.Body.Fighter;
             ICharacterView hero = Progress.Hero;
             float part = (float)f.Hp / f.Stats.maxHp;
-            var r = new Rect(10f * k, 59f * k, 214f * k, 64f * k);
+            var r = new Rect(10f * k, 59f * k, 214f * k, 82f * k);
             Panel(r);
             Text(new Rect(r.x + 12f * k, r.y + 5f * k, 120f * k, 16f * k), hero.Class.name + "  Nv. " + hero.Level, 11.5f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
             Purse(r.xMax - 10f * k, r.y + 5f * k);
             Meter(r, 24f, "Vida", part, part > 0.3f ? new Color32(98, 171, 77, 255) : new Color32(207, 74, 66, 255), f.Hp + " / " + f.Stats.maxHp);
-            Meter(r, 42f, "Exp", hero.AtMaxLevel ? 1f : (float)hero.Exp / hero.ExpToNext, new Color32(226, 170, 62, 255), hero.AtMaxLevel ? "Máximo" : hero.Exp + " / " + hero.ExpToNext);
+            Meter(r, 42f, "Energia", f.Stats.maxEnergy > 0 ? f.Energy / f.Stats.maxEnergy : 0f, new Color32(74, 128, 214, 255), (int)f.Energy + " / " + f.Stats.maxEnergy);
+            Meter(r, 60f, "Exp", hero.AtMaxLevel ? 1f : (float)hero.Exp / hero.ExpToNext, new Color32(226, 170, 62, 255), hero.AtMaxLevel ? "Máximo" : hero.Exp + " / " + hero.ExpToNext);
         }
 
         private static void Meter(Rect r, float y, string name, float part, Color fill, string value)
         {
             float k = K;
-            Text(new Rect(r.x + 12f * k, r.y + y * k, 30f * k, 16f * k), name, 10.5f, FontStyle.Bold, Ink, TextAnchor.MiddleLeft);
-            Bar(new Rect(r.x + 42f * k, r.y + (y + 4f) * k, 96f * k, 8f * k), part, fill);
+            Text(new Rect(r.x + 12f * k, r.y + y * k, 44f * k, 16f * k), name, 10.5f, FontStyle.Bold, Ink, TextAnchor.MiddleLeft);
+            Bar(new Rect(r.x + 58f * k, r.y + (y + 4f) * k, 84f * k, 8f * k), part, fill);
             Text(new Rect(r.x, r.y + y * k, r.width - 10f * k, 16f * k), value, 10.5f, FontStyle.Bold, Ink, TextAnchor.MiddleRight);
         }
 
