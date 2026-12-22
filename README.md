@@ -1,6 +1,6 @@
 # Solverde: MMORPG 2D em HD Pixel Art
 
-A cidade inicial e o primeiro campo, com combate, níveis, itens e lojas, rodam no Unity com a direção de arte da v2 (referência visual aprovada).
+A cidade inicial e o primeiro campo, com combate, níveis, classe, equipamentos e lojas, rodam no Unity com a direção de arte da v2 (referência visual aprovada).
 Sprites, mapa, interface, nomes e emblema são originais.
 
 ## Requisitos
@@ -17,7 +17,7 @@ Sprites, mapa, interface, nomes e emblema são originais.
 - Roda do mouse: zoom em 3 níveis. O jogo começa no mais afastado.
 - Teclas 1 a 4, só na cidade: demonstram ataque, habilidade, dano e queda.
 - A estrada do sul, no anel de luz, leva aos Campos do Sul. A vida atual vai junto.
-- I abre a mochila, Q usa a poção mais adequada e Esc fecha a janela aberta.
+- I abre a mochila, C abre o personagem (atributos e equipamento), Q usa a poção mais adequada e Esc fecha a janela aberta.
 - No campo, clique em um monstro para perseguir e atacar. Clicar no chão interrompe o ataque. Clique em um item caído para pegá-lo.
 
 **Solverde > Montar mapas** recria as duas cenas do zero e apaga ajustes feitos nelas à mão.
@@ -36,7 +36,8 @@ Sprites, mapa, interface, nomes e emblema são originais.
 - `Assets/Scripts/Combat` liga as regras às animações, aos cliques e às áreas de monstros.
 - Ainda não há som nem multijogador.
 
-Níveis, itens, lojas e gravação estão em [Docs/progressao.md](Docs/progressao.md).
+Níveis, classe, atributos, equipamentos, lojas e gravação estão em [Docs/progressao.md](Docs/progressao.md).
+O ritmo de jogo está em [Docs/relatorio_balanceamento.md](Docs/relatorio_balanceamento.md).
 
 ## Testar
 

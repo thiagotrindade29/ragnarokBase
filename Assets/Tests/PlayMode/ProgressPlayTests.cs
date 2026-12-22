@@ -249,6 +249,48 @@ public class ProgressPlayTests
         LogAssert.NoUnexpectedReceived();
     }
 
+    /// <summary>
+    /// Jogador automatico nos Campos do Sul reais: so clica, como uma pessoa. Confere, na cena, o ritmo que a simulacao
+    /// de balanceamento supoe. Comeca com a espada de treino e sem nada comprado.
+    /// </summary>
+    [UnityTest, Timeout(180000)]
+    public IEnumerator JogadorAutomaticoChegaAoNivel3SoComOEquipamentoInicial()
+    {
+        Combatant.Dice = new Dice(5);
+        yield return Open(Field);
+        input.Target = Hero.Position;
+        float start = Time.time, next = 0f, second = 0f;
+        int kills = 0;
+        var seen = new System.Collections.Generic.HashSet<MonsterController>();
+        Time.timeScale = 4f;
+        try
+        {
+            while (Progress.Hero.Level < 3 && Time.time - start < 420f)
+            {
+                Assert.IsFalse(Hero.Dead, "morreu so com o equipamento inicial");
+                Assert.IsTrue(kills > 0 || Time.time - start < 60f, "nenhuma vitoria em um minuto");
+                if (Progress.Hero.Level == 2 && second == 0f) second = Time.time;
+                while (Progress.Hero.Points > 0) Progress.Raise(Progress.Hero.Points % 2 == 0 ? "vigor" : "forca");
+                foreach (MonsterController m in MonsterController.All) if (m.Body.Dead && seen.Add(m)) kills++;
+                bool hunted = MonsterController.All.Any(m => !m.Body.Dead && Vector2.Distance(m.Body.Position, Hero.Position) < 3f);
+                if (Time.time > next && (hunted || Hero.Fighter.Hp > Hero.Fighter.Stats.maxHp * 0.7f))
+                {
+                    next = Time.time + 0.6f;
+                    LootDrop drop = LootDrop.All.OrderBy(l => Vector2.Distance(l.Position, Hero.Position)).FirstOrDefault();
+                    MonsterController prey = MonsterController.All.Where(m => !m.Body.Dead && m.Data.id == "mob_brotolho").OrderBy(m => Vector2.Distance(m.Body.Position, Hero.Position)).FirstOrDefault();
+                    if (!hunted && drop != null && Vector2.Distance(drop.Position, Hero.Position) < 6f) yield return Click(drop.Position);
+                    else if (prey != null) yield return Click(prey.Body.Position + Vector2.up * 0.4f);
+                }
+                input.Potion = Hero.Fighter.Hp < Hero.Fighter.Stats.maxHp * 0.35f;
+                yield return null;
+                input.Potion = false;
+            }
+        }
+        finally { Time.timeScale = 1f; }
+        Assert.AreEqual(3, Progress.Hero.Level);
+        File.WriteAllText("Temp/balanceamento_cena.md", $"nivel 1: {second - start:0} s; nivel 2: {Time.time - second:0} s; derrotas: {kills}; moedas: {Progress.Hero.Gold}; itens: {string.Join(", ", Progress.Hero.Items.Select(i => i.item + " x" + i.count))}");
+    }
+
     private IEnumerator Visit(string npc)
     {
         NpcController n = NpcController.All.First(q => q.displayName == npc);
