@@ -32,7 +32,8 @@ O avanço de `main` foi feito antes destas duas rodadas. Como foi um avanço dir
 | Quadros por segundo no executável | Cidade 58,8 a 60; campo com 17 monstros 60 |
 
 Depois da suíte completa só mudaram o isolamento dos testes e a opção `-progresso`. Com elas, foram repetidos os 58 testes de edição
-e os 9 jogados de progressão, e a build foi refeita.
+e os 9 jogados de progressão no Editor, os 33 no executável de teste (33 de 33), e a build foi refeita.
+Nessa última rodada, a pasta de progresso do jogador foi observada a cada segundo: nenhum teste gravou nela.
 
 ## Falhas encontradas e corrigidas
 
