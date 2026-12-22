@@ -33,6 +33,19 @@ namespace Solverde
             SetDirection((index + 8) % 8);
         }
 
+        /// <summary>Troca o conjunto de sprites sem perder direcao nem estado.</summary>
+        public void Swap(RuntimeAnimatorController look)
+        {
+            if (animator.runtimeAnimatorController == look) return;
+            float x = animator.GetFloat(DirX), y = animator.GetFloat(DirY);
+            bool moving = animator.GetBool(Moving), dead = animator.GetBool(Dead);
+            animator.runtimeAnimatorController = look;
+            animator.SetFloat(DirX, x);
+            animator.SetFloat(DirY, y);
+            animator.SetBool(Moving, moving);
+            if (dead) Die();
+        }
+
         private void SetDirection(int index)
         {
             animator.SetFloat(DirX, Directions[index].x);

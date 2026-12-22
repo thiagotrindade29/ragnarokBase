@@ -121,6 +121,8 @@ export const P = Object.fromEntries(Object.entries({
   green: '1b3a3f 235645 33764a 4f974f 7ab85a acd473 dcf0a4',
   gold: '4f2b3a 7d4a38 ab733a d5a042 f1cc5a fbe88e fffbd0',
   iron: '232440 383c5c 565d7c 7c879e a7b4c1 d0dbdf f6fbf8',
+  silver: '2b2c4e 4d5378 7a84a4 a7b2c6 cdd7e0 eaf1f2 ffffff',
+  royal: '161848 1f2c80 2a4bb4 3a6ede 6496ee 9cc2f6 d8ecfc',
   water: '1f4a86 2c6cac 3f92c9 5fb6de 8bd4ea bfeaf3 f4fdfc',
   white: '6d6488 938bab b7b1c8 d4d0de e8e6ec f6f5f5 ffffff',
   black: '16121f 221c2e 322a41 463c57 5f546f 7d7389 a19aa8',

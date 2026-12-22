@@ -265,6 +265,8 @@ namespace Solverde.EditorTools
             hud.SetPlayer(player.transform);
             player.AddComponent<Combatant>();
             player.AddComponent<PlayerController>().Setup(loop, hud);
+            RuntimeAnimatorController Look(string id) => cast[id].GetComponent<Animator>().runtimeAnimatorController;
+            player.AddComponent<PlayerLook>().Setup(Look("hero"), Look("guerreiro"), Look("guerreiro_escudo"));
 
             GameObject effects = Child(world, "Efeitos de combate");
             Sprite[] spark = ArtImporter.Load("Effects/hit_spark.png");

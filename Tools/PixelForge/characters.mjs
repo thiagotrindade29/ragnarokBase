@@ -21,7 +21,7 @@ export function pose(anim, i) {
   if (anim === 'attack') { const T = [[[0.5, -0.2, 0.2], [0.1, -0.6, 0.8], -0.05], [[0.45, -0.45, 0.85], [0.2, -0.85, 0.45], -0.14], [[0.35, 0.5, 0.8], [0.1, 0.55, 0.85], 0.1], [[-0.1, 1, 0.05], [-0.5, 0.85, -0.05], 0.22], [[-0.6, 0.75, -0.35], [-0.95, 0.1, -0.35], 0.2], [[0.1, 0.5, -0.7], [-0.2, 0.8, -0.5], 0.08]][i]; p.hr = T[0]; p.wd = T[1]; p.lean = T[2]; p.fr = [i > 1 ? 5 : -3, 0]; p.fl = [i > 1 ? -4 : 2, 0]; p.bob = i === 3 ? -1.5 : 0; p.hl = [0.6, -0.3, -0.5]; p.sway = i > 1 ? 4 : 0; }
   if (anim === 'hit') { p.lean = -0.2 + i * 0.08; p.hl = [0.9, 0.3, 0.1]; p.hr = [0.9, 0.3, 0.1]; p.fr = [-4, 0]; p.eye = 0; p.bob = -1; }
   if (anim === 'death') { p.pitch = [0.15, 0.55, 1.05, 1.42, 1.5][i]; p.hl = [0.9, 0.2, 0.2 + i * 0.1]; p.hr = [0.9, 0.2, 0.1]; p.eye = 0; p.wd = [0.9, 0.3, 0]; p.fl = [2, 0]; }
-  if (anim === 'skill') { const s = [0.2, 0.6, 1, 1, 1, 0.5][i]; p.hl = [0.45, 0.35, -0.8 + s * 1.7]; p.hr = [0.45, 0.35, -0.8 + s * 1.7]; p.wd = [0, 0.1, 1]; p.bob = i > 1 && i < 5 ? 1.5 + i % 2 : -1.5; p.lean = -0.05 * s; p.sway = s * 5; }
+  if (anim === 'skill') { const s = [0.2, 0.6, 1, 1, 1, 0.5][i]; p.hl = [0.45, 0.35, -0.8 + s * 1.7]; p.hr = [0.45, 0.35, -0.8 + s * 1.7]; p.wd = [0, 0.1, 1]; p.bob = i > 1 && i < 5 ? 1.5 + i % 2 : -1.5; p.lean = -0.05 * s; p.sway = s * 5; p.shine = i > 1 && i < 5; }
   return p;
 }
 
@@ -33,19 +33,21 @@ function model(c, p) { // devolve primitivas [f, material, grupo]
   for (const [s, f] of [[-1, p.fr], [1, p.fl]]) {
     const hip = [s * 3.2, 0, Z + 1], ft = [s * 3.5, f[0], 2.4 + f[1]], kn = [(hip[0] + ft[0]) / 2, (hip[1] + ft[1]) / 2 + 1.2 + f[1] * 0.4, (hip[2] + ft[2]) / 2 + 0.5];
     push(cone(hip, kn, 3.4, 3), mat(P[c.pants || 'woodDark'], 2.8), 1); push(cone(kn, ft, 3, 2.8), mat(P[c.boots || 'wood'], 2.9), 1); push(ell(add(ft, [0, 1.6, -0.3]), [3, 4.4, 2.5]), mat(P[c.boots || 'wood'], 2.8), 1);
+    if (c.knight) { push(ell(add(kn, [0, 1.6, 0]), [3.3, 2.6, 2.9]), mat(P.silver, 3.9, 3.2), 7); push(ell(add(ft, [0, -0.2, 3.4]), [3.7, 3.7, 1.1]), mat(P.gold, 3.6, 2.6), 8); }
   }
   // tronco
   const t0 = lean(16), t1 = lean(24);
-  push(cone(t0, t1, 5.4 * (c.fat || 1), 5.5), (x, y, z) => { const h = z - p.bob; if (c.armor) return [P.iron, 3.2 + (abs(h - 20) < 0.7 ? -1.3 : 0), 3.6]; if (c.apron && y > 1 && abs(x) < 4) return [P.white, 4, 2]; if (abs(h - 16) < 1.5) return [P[c.belt || 'wood'], abs(x) < 1.6 && y > 0 ? 5.5 : 2.4, 2]; if (c.vest && y > 0 && abs(x) < 2.2) return [P[c.vest], 4, 2.4]; return [A, 3, 3.4]; }, 2);
+  push(cone(t0, t1, 5.4 * (c.fat || 1), 5.5), (x, y, z) => { const h = z - p.bob; if (c.knight) { if (abs(h - 16) < 1.4) return [P.wood, abs(x) < 1.7 && y > 0 ? 5 : 2, 2]; if (y > 0 && hypot(x * 1.15, h - 21.6 + abs(x) * 0.5) < 2.1) return [P.gold, 4.6, 2]; if (h > 25.6) return [P.gold, 3.6, 2.6]; return [P.silver, 3.5 - (abs(x) < 0.5 && h < 20 ? 1 : 0), 3.8]; } if (c.armor) return [P.iron, 3.2 + (abs(h - 20) < 0.7 ? -1.3 : 0), 3.6]; if (c.apron && y > 1 && abs(x) < 4) return [P.white, 4, 2]; if (abs(h - 16) < 1.5) return [P[c.belt || 'wood'], abs(x) < 1.6 && y > 0 ? 5.5 : 2.4, 2]; if (c.vest && y > 0 && abs(x) < 2.2) return [P[c.vest], 4, 2.4]; return [A, 3, 3.4]; }, 2);
   // saia / barra da roupa
   const top = 17 + p.bob, bt = hem + p.bob * 0.4, R0 = 5.2 * (c.fat || 1), R1 = c.flare || 7, sy = -p.sway * 0.5;
   push((x, y, z) => { const h = clamp((top - z) / (top - bt), 0, 1), r = R0 + (R1 - R0) * h, a = Math.atan2(y, x), w = sin(a * 7) * 0.45 * h; return max(hypot(x - p.side, (y - sy * h) * 1.12) - r - w, z - top, bt - z) * 0.85; },
-    (x, y, z) => { const h = z - bt; if (c.apron && y > 0 && abs(x) < 5 && h > 2.5) return [P.white, 4 - (abs(abs(x) - 4.6) < 0.5 ? 1 : 0), 2]; if (h < (c.trimH || 1.7)) return [B, 3.6, 2.6]; if (c.split && y > 0 && abs(x) < 0.8) return [A, 1.4, 1]; return [A, 3 + sin(Math.atan2(y, x) * 7) * 0.5, 3.2]; }, 2, [p.side, sy / 2, (top + bt) / 2, hypot((top - bt) / 2, R1 + 2) + abs(sy)]);
+    (x, y, z) => { const h = z - bt; if (c.apron && y > 0 && abs(x) < 5 && h > 2.5) return [P.white, 4 - (abs(abs(x) - 4.6) < 0.5 ? 1 : 0), 2]; if (h < (c.trimH || 1.7)) return [B, 3.6, 2.6]; if (c.knight && abs(x) > 3.6 && h > 4) return [P.silver, 3.3 + (abs((h % 3) - 1.5) < 0.4 ? -1.1 : 0), 3.4]; if (c.split && y > 0 && abs(x) < 0.8) return [A, 1.4, 1]; return [A, 3 + sin(Math.atan2(y, x) * 7) * 0.5, 3.2]; }, 2, [p.side, sy / 2, (top + bt) / 2, hypot((top - bt) / 2, R1 + 2) + abs(sy)]);
   // bracos
   const LA = 11, hands = {};
   for (const [s, h] of [[-1, p.hr], [1, p.hl]]) {
     const sh = add(lean(24), [s * 6.2, 0, 0]), n = hypot(...h) || 1, hd = add(sh, [s * h[0] / n, h[1] / n, h[2] / n], LA), el = add([(sh[0] + hd[0]) / 2, (sh[1] + hd[1]) / 2, (sh[2] + hd[2]) / 2], [s * 1.2, -1.2, -0.4]);
     push(cone(sh, el, 3, 2.6), mat(P[c.sleeve || c.main], 3.2), 3 + s); push(cone(el, hd, 2.6, c.wide ? 4 : 2.2), mat(c.bare ? sk : P[c.sleeve2 || c.sleeve || c.main], c.bare ? 3.6 : 3.2), 3 + s); push(ell(hd, [2.5, 2.5, 2.5]), mat(c.glove ? P[c.glove] : sk, 3.7), 3 + s);
+    if (c.knight) { push(ell(add(sh, [s * 1.2, 0, 1.3]), [4.9, 4.7, 3.7]), (x, y, z) => z < sh[2] - 0.9 ? [P.gold, 3.8, 2.6] : [P.silver, 3.8, 4], 6); push(cone(add(el, [0, 0, 0.2]), add(hd, [0, 0, 1.6]), 3.1, 3.2), (x, y, z) => abs(hypot(x - hd[0], y - hd[1], z - hd[2]) - LA * 0.4) < 0.75 ? [P.gold, 3.7, 2.6] : [P.silver, 3.5, 3.6], 3 + s); }
     if (c.pads) push(ell(add(sh, [s * 0.8, 0, 1.2]), [4.2, 4, 3.2]), mat(P[c.pads], 3.4, 4), 6);
     hands[s] = hd;
   }
@@ -55,9 +57,9 @@ function model(c, p) { // devolve primitivas [f, material, grupo]
   const hx = H[0], hy = H[1], hz = H[2];
   const hairM = (x, y, z) => { const a = Math.atan2(x - hx, y - hy + 0.01), q = z - hz, w = sin(a * 8 + q * 0.16); return [hr, 2.85 + (w > 0.8 ? 0.55 : w < -0.82 ? -0.85 : 0) + (abs(q - 5.4 - w * 0.9) < 1.1 && w > -0.7 ? 1.05 : 0), 3.1]; };
   if (hs !== 'bald') {
-    const hood = ell(add(H, [0, -0.9, 1.1]), [10.7, 10.4, 10.4]), side = hs === 'short' ? -3 : -7;
+    const hood = ell(add(H, [0, -0.9, 1.1]), [10.7, 10.4, 10.4]), side = hs === 'short' || hs === 'wild' ? -3 : -7;
     push((x, y, z) => { const X = x - hx, Y = y - hy, q = z - hz, ln = 2.2 + abs(((X + 41.5 + (c.part || 0)) % 5) - 2.5) * 1.1 - abs(X) * 0.12; const face = max(min(max(1.2 - Y, abs(X) - 7.7), 1.8 - Y), q - ln), low = max(0.5 - Y, q - side), nape = q + 8 + (Y < 0 ? 1 : 0); return max(hood(x, y, z), -face, -low, -nape); }, hairM, 11, hood.b);
-    if (hs === 'short' || hs === 'spiky') for (const [x, y, z, a, b, d, r] of (hs === 'spiky' ? [[0, -2, 8, 2, -3, 6, 4.5], [-5, -3, 6, -7, -4, 2, 4], [5, -3, 6, 7, -4, 2, 4]] : [[1, -3, 8.6, 6, -5, 3.4, 3], [-3, -4, 8, -6, -6, 1.5, 3.4]]).concat([[0, -8, 1, 0, -5, -6, 5], [-7, -4, 0, -5, -4, -5, 4], [7, -4, 0, 5, -4, -5, 4], [-5, -7, 4, -4, -6, -2, 4], [5, -7, 4, 4, -6, -2, 4]])) push(cone(add(H, [x, y, z]), add(H, [x + a * 0.8, y + b * 0.8, z + d * 0.8]), r, 0.5), hairM, 11);
+    if (hs === 'short' || hs === 'spiky' || hs === 'wild') for (const [x, y, z, a, b, d, r] of (hs === 'wild' ? [[0, -2, 8.4, -3, -4, 5.5, 4.4], [4, -2, 7.4, 6, -3, 3.4, 3.8], [-5, -3, 6.4, -6, -3, 2.6, 4], [1, 4, 8, 4, 4, 2.6, 3], [7, -3, 2, 4.6, -4, -1.6, 3.8], [-7, -3, 2, -4.6, -4, -1.6, 3.8]] : hs === 'spiky' ? [[0, -2, 8, 2, -3, 6, 4.5], [-5, -3, 6, -7, -4, 2, 4], [5, -3, 6, 7, -4, 2, 4]] : [[1, -3, 8.6, 6, -5, 3.4, 3], [-3, -4, 8, -6, -6, 1.5, 3.4]]).concat([[0, -8, 1, 0, -5, -6, 5], [-7, -4, 0, -5, -4, -5, 4], [7, -4, 0, 5, -4, -5, 4], [-5, -7, 4, -4, -6, -2, 4], [5, -7, 4, 4, -6, -2, 4]])) push(cone(add(H, [x, y, z]), add(H, [x + a * 0.8, y + b * 0.8, z + d * 0.8]), r, 0.5), hairM, 11);
     const sw = p.sway;
     if (hs === 'long') push(cone(add(H, [0, -5, -2]), add(H, [0, -7 - sw, -19]), 8.2, 5.2), hairM, 11);
     if (hs === 'pony') { push(cone(add(H, [0, -9, 5]), add(H, [0, -14 - sw * 0.5, 2]), 3, 4), hairM, 11); push(cone(add(H, [0, -14 - sw * 0.5, 2]), add(H, [0, -14 - sw, -13]), 4, 1), hairM, 11); push(ell(add(H, [0, -10, 5.5]), [2.6, 2.6, 3]), mat(B, 3.6), 12); }
@@ -75,11 +77,17 @@ function model(c, p) { // devolve primitivas [f, material, grupo]
   if (hat === 'hood') { const e = ell(add(H, [0, -1.4, 1]), [12, 12, 12]); push((x, y, z) => max(e(x, y, z), -max(3 - (y - hy), hypot(x - hx, z - hz + 1) - 8.4)), mat(hc, 3.2), 13); }
   // capa, cachecol, mochila
   if (c.cape) { const sw = p.sway; push((x, y, z) => { const h = clamp((26 + p.bob - z) / 21, 0, 1); return max(abs(y + 5 + h * (2 + sw * 1.4) - x * x * 0.03) - 1.1, abs(x) - 5.5 - h * 3.5, z - 26 - p.bob, 4 - z) * 0.75; }, (x, y, z) => [P[c.cape], z < 6.2 ? 4.4 : 3 + sin(x * 1.1) * 0.6, 3], 15); }
+  // capa longa do guerreiro: presa nos ombros, abre para os lados e balanca com o passo
+  if (c.mantle) { const M = P[c.mantle], sw = p.sway; push((x, y, z) => { const h = clamp((27.5 + p.bob - z) / 24, 0, 1), X = x - p.side, w = 7.6 + h * 7.4; return max(abs(y + 4.6 + h * (3 + sw * 1.9) + sin(X * 0.75 + sw * 0.5) * 0.8 * h - X * X * 0.03) - 1.15, abs(X) - w, z - 27.5 - p.bob, 3.6 + abs(sin(X * 0.5)) * 0.9 - z) * 0.7; }, (x, y, z) => { const h = clamp((27.5 + p.bob - z) / 24, 0, 1), X = abs(x - p.side); const off = y + 4.6 + h * (3 + sw * 1.9) - X * X * 0.03, inner = off > 0.4; return X > 6.7 + h * 7.4 && off < 0.5 || z < 5.2 ? [P.gold, 3.7, 2.4] : [M, (inner ? 1.7 : 2.8) + sin((x - p.side) * 0.95) * 0.75, 3.2]; }, 15, [p.side, -8 - sw, 15, 22 + sw * 2]);
+    push((x, y, z) => hypot(hypot(x - p.side, (y - p.lean * 12)) - 5, (z - 27.4 - p.bob) * 0.8) - 2.1, mat(M, 3.7), 16); push(ell([p.side + 0.2, 6.6 + p.lean * 12, 26.6 + p.bob], [1.6, 1.4, 1.6]), mat(P.gold, 4.8, 2), 18); }
+  // escudo no antebraco esquerdo
+  if (c.shield) { const h = hands[1], q = [h[0] + 2.4, h[1] + 1.4, h[2] + 1.6], n = (v => { const l = hypot(...v); return v.map(a => a / l); })([0.72, 0.69, 0.08]), u = [n[1], -n[0], 0], w = [0, 0, 1], loc = (x, y, z) => { const a = [x - q[0], y - q[1], z - q[2]]; return [a[0] * u[0] + a[1] * u[1], a[2], a[0] * n[0] + a[1] * n[1] + a[2] * n[2]]; }, shape = (a, b) => max(abs(a) - 6.1 + max(0, -b - 1) * max(0, -b - 1) * 0.085, b - 6.6 + abs(a) * 0.12, -b - 8.4);
+    push((x, y, z) => { const [a, b, d] = loc(x, y, z); return max(shape(a, b) * 0.8, abs(d + (a * a + b * b) * 0.02) - 0.9) * 0.8; }, (x, y, z) => { const [a, b, d] = loc(x, y, z); if (shape(a, b) > -1.35) return [P.gold, 4, 2.6]; if (d < -0.5 - (a * a + b * b) * 0.02) return [P.wood, 2.6, 2.4]; return abs(a) * 1.5 + abs(b + 0.4) * 0.8 < 3.7 ? [P.gold, 5, 1.6] : [P.royal, 3, 3]; }, 19, [...q, 10.5]); }
   if (c.scarf) { const S = P[c.scarf]; push((x, y, z) => hypot(hypot(x - p.side, y - p.lean * 12) - 4.6, z - 27.5 - p.bob) - 2.4, mat(S, 3.4), 16); push(cone([2, -5, 27 + p.bob], [4, -9 - p.sway * 1.6, 17 + p.sway + p.bob], 2.2, 2.8), mat(S, 3.2), 16); }
   if (c.pack) { push(ell([0, -9, 22 + p.bob], [7.4, 5.4, 8]), (x, y, z) => [P.dirt, abs(z - 23 - p.bob) < 1 ? 1.4 : 3, 3.2], 17); push(cone([-8, -9, 31 + p.bob], [8, -9, 31 + p.bob], 2.8, 2.8), mat(P[c.pack], 3.4), 17); }
   // arma / ferramenta na mao direita
   if (c.weapon) { const n = hypot(...p.wd), d = [-p.wd[0] / n, p.wd[1] / n, p.wd[2] / n], h = hands[-1], q = c.weapon;
-    if (q === 'sword') { push(cone(add(h, d, -3), add(h, d, 3), 1.1, 1.1), mat(P.wood, 2.6), 20); push(cone(add(h, d, 5), add(h, d, 23), 1.75, 1), mat(P.iron, 4.6, 2.6), 21); const u = [d[1], -d[0], 0], m = hypot(...u) || 1, g = u.map(a => a / m); push(cone(add(add(h, d, 3.6), g, -3.6), add(add(h, d, 3.6), g, 3.6), 1.2, 1.2), mat(P.gold, 3.8), 22); }
+    if (q === 'sword') { push(cone(add(h, d, -3), add(h, d, 3), 1.1, 1.1), mat(P.wood, 2.6), 20); push(cone(add(h, d, 5), add(h, d, c.knight ? 25 : 23), c.knight ? 2 : 1.75, 1), p.shine ? mat(P.royal, 6, 1) : mat(c.knight ? P.silver : P.iron, 4.6, 2.6), 21); const u = [d[1], -d[0], 0], m = hypot(...u) || 1, g = u.map(a => a / m); push(cone(add(add(h, d, 3.6), g, -3.6), add(add(h, d, 3.6), g, 3.6), 1.2, 1.2), mat(P.gold, 3.8), 22); }
     const v = [h[0] - 0.5, h[1] + 1.6, 0];
     if (q === 'staff') { push(cone([v[0], v[1], 2], [v[0], v[1], 41], 1.2, 1.2), mat(P.wood, 3.2), 20); push(ell([v[0], v[1], 44], [3.3, 3.3, 3.3]), mat(P[c.orb || 'teal'], 4.4, 3), 21); }
     if (q === 'spear') { push(cone([v[0], v[1], 1], [v[0], v[1], 46], 1.1, 1.1), mat(P.wood, 3.2), 20); push(cone([v[0], v[1], 46], [v[0], v[1], 55], 2.4, 0.4), mat(P.iron, 4.6), 21); }
@@ -150,9 +158,13 @@ export function frame(c, anim, i, dir, fw, fh, ax, ay) {
   return im;
 }
 
+const KNIGHT = { full: 1, knight: 1, hair: 'hairBrown', style: 'wild', part: 1.4, main: 'royal', trim: 'gold', pants: 'slate', boots: 'silver', sleeve: 'slate', glove: 'silver', mantle: 'royal', weapon: 'sword', eye: 'blue', hem: 9.4, flare: 7.4, trimH: 1.3 };
 export const CAST = {
   ...MOBS,
   hero: { full: 1, hair: 'hairBrown', style: 'short', main: 'teal', trim: 'gold', vest: 'white', pants: 'dirt', boots: 'wood', glove: 'wood', scarf: 'red', pads: 'iron', cape: 0, weapon: 'sword', eye: 'teal', hem: 10, flare: 7.6 },
+  // Guerreiro: aparencia nova do jogador, em aprovacao. A versao _escudo aparece com um escudo equipado.
+  guerreiro: KNIGHT,
+  guerreiro_escudo: { ...KNIGHT, shield: 1 },
   npc_guard: { hair: 'hairBlond', main: 'blue', trim: 'gold', armor: 1, pads: 'iron', sleeve: 'iron', glove: 'iron', boots: 'iron', pants: 'slate', hat: 'helm', hatC: 'red', weapon: 'spear', cape: 'red', hem: 9 },
   npc_merchant: { hair: 'hairPink', style: 'twin', main: 'orange', trim: 'white', apron: 1, sleeve: 'white', skin: 'skin', hem: 6, flare: 8.6, weapon: 'basket', eye: 'purple', belt: 'red' },
   npc_smith: { hair: 'hairBlack', style: 'bald', beard: 6.4, skin: 'skinTan', main: 'wood', trim: 'woodDark', bare: 1, sleeve: 'white', fat: 1.2, hem: 9, flare: 8, weapon: 'hammer', belt: 'iron', hat: 'band', hatC: 'red', eye: 'wood' },

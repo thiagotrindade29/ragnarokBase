@@ -48,10 +48,10 @@ public class ProjectTests
         Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Renderer2DData>("Assets/Settings/Renderer2D.asset"));
     }
 
-    [Test]
-    public void HeroiTemAsSeisAnimacoesEmOitoDirecoes()
+    [TestCase("hero")] [TestCase("guerreiro")] [TestCase("guerreiro_escudo")]
+    public void HeroiTemAsSeisAnimacoesEmOitoDirecoes(string id)
     {
-        var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Animations/hero.controller");
+        var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Animations/" + id + ".controller");
         ChildAnimatorState[] states = controller.layers[0].stateMachine.states;
         CollectionAssert.AreEquivalent(new[] { "Idle", "Walk", "Attack", "Hit", "Death", "Skill" }, states.Select(s => s.state.name));
         foreach (ChildAnimatorState s in states)
@@ -59,8 +59,26 @@ public class ProjectTests
             var tree = (BlendTree)s.state.motion;
             Assert.AreEqual(8, tree.children.Length, s.state.name);
             Assert.IsTrue(tree.children.All(c => c.motion != null), s.state.name);
+            for (int d = 0; d < 8; d++) Assert.AreEqual(CharacterAnimator.Directions[d], tree.children[d].position, s.state.name);
+            // cada direcao usa os proprios quadros
+            var first = tree.children.Select(c => AnimationUtility.GetObjectReferenceCurve((AnimationClip)c.motion, AnimationUtility.GetObjectReferenceCurveBindings((AnimationClip)c.motion)[0])[0].value).ToArray();
+            Assert.AreEqual(8, first.Distinct().Count(), s.state.name);
         }
     }
+
+    /// <summary>Mesma celula, mesmo pivo e mesma altura do protagonista atual: a troca nao pode deslocar os pes.</summary>
+    [TestCase("guerreiro")] [TestCase("guerreiro_escudo")]
+    public void GuerreiroTemEscalaEPivoDoProtagonista(string id)
+    {
+        foreach (string anim in new[] { "idle", "walk", "attack", "hit", "death", "skill" })
+        {
+            Sprite[] now = Sheet("hero", anim), next = Sheet(id, anim);
+            Assert.AreEqual(now.Length, next.Length, anim);
+            for (int i = 0; i < now.Length; i++) { Assert.AreEqual(now[i].rect, next[i].rect, anim); Assert.AreEqual(now[i].pivot, next[i].pivot, anim); }
+        }
+    }
+
+    private static Sprite[] Sheet(string id, string anim) => AssetDatabase.LoadAllAssetsAtPath($"Assets/Sprites/Characters/{id}/{id}_{anim}.png").OfType<Sprite>().OrderBy(s => int.Parse(s.name.Substring(s.name.LastIndexOf('_') + 1))).ToArray();
 
     [TestCase("mob_brotolho")] [TestCase("mob_musgorra")] [TestCase("mob_espinhaco")]
     public void MonstroTemAnimacoesDadosEPrefab(string id)
