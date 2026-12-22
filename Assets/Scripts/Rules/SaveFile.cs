@@ -13,7 +13,7 @@ namespace Solverde.Rules
     /// </summary>
     public class SaveFile
     {
-        public const int Version = 1;
+        public const int Version = 2;
         private const string Magic = "SOLVERDE";
         public string FilePath { get; }
         public string Backup => FilePath + ".bak";
@@ -32,17 +32,24 @@ namespace Solverde.Rules
 
         /// <summary>
         /// Le o arquivo ou a copia anterior. parse deve lancar excecao ou devolver nulo se o conteudo nao servir.
-        /// Um arquivo invalido e guardado com o final .invalido, nunca apagado.
+        /// Um arquivo invalido e guardado com o final .invalido, nunca apagado. Um de versao anterior ganha uma copia
+        /// permanente com o final .v1 (ou o numero da versao) antes de ser regravado no formato novo.
         /// </summary>
         public LoadOutcome Read<T>(Func<int, string, T> parse, out T value) where T : class
         {
             value = null;
             bool main = File.Exists(FilePath), spare = File.Exists(Backup);
             if (!main && !spare) return LoadOutcome.New;
-            if (main && TryRead(FilePath, parse, out value)) return LoadOutcome.Loaded;
+            if (main && TryRead(FilePath, parse, out value, out int version)) { KeepOld(FilePath, version); return LoadOutcome.Loaded; }
             if (main) SetAside();
-            if (spare && TryRead(Backup, parse, out value)) return LoadOutcome.FromBackup;
+            if (spare && TryRead(Backup, parse, out value, out version)) { KeepOld(Backup, version); return LoadOutcome.FromBackup; }
             return LoadOutcome.Unreadable;
+        }
+
+        private void KeepOld(string path, int version)
+        {
+            string to = FilePath + ".v" + version;
+            if (version < Version && !File.Exists(to)) File.Copy(path, to);
         }
 
         private void SetAside()
@@ -51,9 +58,10 @@ namespace Solverde.Rules
             File.Move(FilePath, to); // sai do caminho para a proxima gravacao nao o transformar em .bak
         }
 
-        private static bool TryRead<T>(string path, Func<int, string, T> parse, out T value) where T : class
+        private static bool TryRead<T>(string path, Func<int, string, T> parse, out T value, out int version) where T : class
         {
             value = null;
+            version = 0;
             try
             {
                 string text = File.ReadAllText(path, Encoding.UTF8);
@@ -61,7 +69,7 @@ namespace Solverde.Rules
                 if (cut < 0) return false;
                 string[] head = text.Substring(0, cut).Split(' ');
                 string json = text.Substring(cut + 1);
-                if (head.Length != 3 || head[0] != Magic || !int.TryParse(head[1], out int version) || version < 1 || version > Version || head[2] != Checksum(json).ToString("x8")) return false;
+                if (head.Length != 3 || head[0] != Magic || !int.TryParse(head[1], out version) || version < 1 || version > Version || head[2] != Checksum(json).ToString("x8")) return false;
                 value = parse(version, json);
                 return value != null;
             }

@@ -5,7 +5,7 @@ using System.Linq;
 namespace Solverde.Rules
 {
     /// <summary>Por que um pedido foi recusado. None = aceito.</summary>
-    public enum Refusal { None, UnknownItem, NotOwned, BagFull, LevelTooLow, NotUsable, NotNeeded, NotEnoughGold, ShopRefuses, UnknownDrop }
+    public enum Refusal { None, UnknownItem, NotOwned, BagFull, LevelTooLow, NotUsable, NotNeeded, NotEnoughGold, ShopRefuses, UnknownDrop, WrongClass, NoPoints, UnknownAttribute }
 
     [Serializable]
     public class Drop { public int id; public string item; }
@@ -29,6 +29,8 @@ namespace Solverde.Rules
         Refusal Consume(string item, out int healing);
         Refusal Wear(string item);
         Refusal TakeOff(string kind);
+        /// <summary>Gasta pontos para subir um atributo em 1.</summary>
+        Refusal Raise(string attribute);
         Refusal Discard(string item, int count);
         /// <summary>Agrupa a mochila por tipo de item.</summary>
         void SortBag();
@@ -48,13 +50,26 @@ namespace Solverde.Rules
         IReadOnlyList<Stack> Items { get; }
         int Count(string item);
         Item Worn(string kind);
+        ClassDef Class { get; }
+        /// <summary>Pontos de atributo ainda nao distribuidos.</summary>
+        int Points { get; }
+        IReadOnlyList<AttributeScore> Attributes { get; }
+        /// <summary>Quantos pontos custa o proximo +1.</summary>
+        int CostOf(string attribute);
+        /// <summary>None = pode vestir agora (sem olhar se o item esta na mochila).</summary>
+        Refusal CanWear(Item item);
+        /// <summary>Como os numeros ficariam com o item vestido, ou com mais um ponto no atributo.</summary>
+        Stats Preview(Item item);
+        Stats PreviewRaise(string attribute);
     }
 
     /// <summary>Tabelas do jogo, vindas dos arquivos de dados.</summary>
     public class GameTables
     {
-        public Stats Hero;
-        public Growth Growth;
+        public IReadOnlyDictionary<string, ClassDef> Classes;
+        public string DefaultClass;
+        public AttributeDef[] Attributes;
+        public PointRules Points;
         public IReadOnlyDictionary<string, Item> Items;
         public IReadOnlyDictionary<string, Shop> Shops;
         public IReadOnlyDictionary<string, Bounty> Bounties;
@@ -75,7 +90,7 @@ namespace Solverde.Rules
 
         public ICharacterView State => who;
 
-        public LocalAuthority(GameTables tables, CharacterSave save, Func<IDice> dice) { this.tables = tables; this.dice = dice; who = new Character(tables.Hero, tables.Growth, tables.Items, save); }
+        public LocalAuthority(GameTables tables, CharacterSave save, Func<IDice> dice) { this.tables = tables; this.dice = dice; who = new Character(tables, save); }
 
         public CharacterSave Snapshot(int hp) => who.Save(hp);
 
@@ -109,12 +124,13 @@ namespace Solverde.Rules
 
         public Refusal Wear(string id) => tables.Items.TryGetValue(id, out Item item) ? who.Wear(item) : Refusal.UnknownItem;
         public Refusal TakeOff(string kind) => who.TakeOff(kind);
+        public Refusal Raise(string attribute) => who.Raise(attribute);
 
         public Refusal Discard(string id, int count) => !tables.Items.ContainsKey(id) ? Refusal.UnknownItem : who.Bag.Remove(id, count) ? Refusal.None : Refusal.NotOwned;
 
         public void SortBag()
         {
-            string[] kinds = { ItemKind.Potion, ItemKind.Weapon, ItemKind.Armor, ItemKind.Charm, ItemKind.Material };
+            string[] kinds = new[] { ItemKind.Potion }.Concat(ItemKind.Worn).Append(ItemKind.Material).ToArray();
             List<string> ids = tables.Items.Keys.ToList();
             who.Bag.Sort(id => Array.IndexOf(kinds, tables.Items[id].kind) * 1000 + ids.IndexOf(id));
         }

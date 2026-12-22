@@ -12,6 +12,7 @@ public class ProgressionRulesTests
     private class Always : IDice { private readonly float v; public Always(float value) => v = value; public float Roll() => v; }
 
     private GameTables tables;
+    private ClassDef Warrior => tables.Classes["guerreiro"];
     private string folder;
 
     [SetUp]
@@ -26,13 +27,13 @@ public class ProgressionRulesTests
     [Test]
     public void ExperienciaAcumulaESobeVariosNiveis()
     {
-        var c = new Character(tables.Hero, tables.Growth, tables.Items, new CharacterSave());
+        var c = new Character(tables, new CharacterSave());
         int need = c.ExpToNext;
         Assert.AreEqual(0, c.GainExp(need - 1));
         Assert.AreEqual(1, c.GainExp(1));
         Assert.AreEqual(2, c.Level);
         Assert.AreEqual(0, c.Exp);
-        Assert.AreEqual(2, c.GainExp(tables.Growth.ExpToNext(2) + tables.Growth.ExpToNext(3) + 5));
+        Assert.AreEqual(2, c.GainExp(Warrior.growth.ExpToNext(2) + Warrior.growth.ExpToNext(3) + 5));
         Assert.AreEqual(4, c.Level);
         Assert.AreEqual(5, c.Exp);
         Assert.AreEqual(0, c.GainExp(-50));
@@ -42,29 +43,107 @@ public class ProgressionRulesTests
     [Test]
     public void AtributosCrescemEOParamNoNivelMaximo()
     {
-        var c = new Character(tables.Hero, tables.Growth, tables.Items, new CharacterSave());
+        var c = new Character(tables, new CharacterSave());
         Stats one = c.Stats;
-        Assert.AreEqual(tables.Hero.maxHp, one.maxHp);
+        Assert.AreEqual(Warrior.stats.maxHp, one.maxHp);
         c.GainExp(int.MaxValue / 2);
         Assert.IsTrue(c.AtMaxLevel);
-        Assert.AreEqual(tables.Growth.maxLevel, c.Level);
-        Assert.AreEqual(one.maxHp + tables.Growth.maxHp * (c.Level - 1), c.Stats.maxHp);
-        Assert.AreEqual(one.attack + tables.Growth.attack * (c.Level - 1), c.Stats.attack);
+        Assert.AreEqual(Warrior.growth.maxLevel, c.Level);
+        Assert.AreEqual(one.maxHp + Warrior.growth.maxHp * (c.Level - 1), c.Stats.maxHp);
+        Assert.AreEqual(one.attack + Warrior.growth.attack * (c.Level - 1), c.Stats.attack);
         Assert.AreEqual(0, c.GainExp(9999));
         Assert.AreEqual(0, c.Exp);
     }
 
     [Test]
-    public void CurvaDeExperienciaSempreCresce() { for (int l = 1; l < tables.Growth.maxLevel; l++) Assert.Greater(tables.Growth.ExpToNext(l + 1), tables.Growth.ExpToNext(l)); }
+    public void CurvaDeExperienciaSempreCresce() { for (int l = 1; l < Warrior.growth.maxLevel; l++) Assert.Greater(Warrior.growth.ExpToNext(l + 1), Warrior.growth.ExpToNext(l)); }
 
     [Test]
     public void SubirDeNivelNaoRessuscitaENaoPassaDoMaximo()
     {
-        var f = new Fighter(tables.Hero, 50);
+        var f = new Fighter(Warrior.stats, 50);
         f.Retune(new Stats { maxHp = 200 });
         Assert.AreEqual(50, f.Hp);
         f.Retune(new Stats { maxHp = 30 });
         Assert.AreEqual(30, f.Hp);
+    }
+
+    // ---------- classes e atributos
+    [Test]
+    public void ClasseEstaCompletaNosDados()
+    {
+        Assert.AreEqual("guerreiro", tables.DefaultClass);
+        Assert.IsNotEmpty(Warrior.name);
+        CollectionAssert.AreEquivalent(tables.Attributes.Select(a => a.id), Warrior.attributes.Select(a => a.id));
+        foreach (Item i in tables.Items.Values.Where(i => i.Wearable)) CollectionAssert.Contains(Warrior.gear, i.type, i.id);
+        foreach (Item i in tables.Items.Values.Where(i => i.attributes != null)) foreach (AttributeValue a in i.attributes) Assert.IsTrue(tables.Attributes.Any(d => d.id == a.id && !d.reserved), i.id);
+    }
+
+    [Test]
+    public void ValorInicialNaoContaDuasVezes()
+    {
+        Stats s = New().State.Stats;
+        Assert.AreEqual(Warrior.stats.maxHp, s.maxHp);
+        Assert.AreEqual(Warrior.stats.attack, s.attack);
+        Assert.AreEqual(Warrior.stats.defense, s.defense);
+        Assert.AreEqual(Warrior.stats.interval, s.interval);
+    }
+
+    [TestCase("forca")] [TestCase("agilidade")] [TestCase("vigor")] [TestCase("precisao")] [TestCase("sorte")]
+    public void CadaAtributoMudaOCombate(string id)
+    {
+        LocalAuthority a = New(level: 5);
+        AttributeDef d = tables.Attributes.First(q => q.id == id);
+        Stats before = a.State.Stats, promised = a.State.PreviewRaise(id);
+        Assert.AreEqual(12, a.State.Points);
+        Assert.AreEqual(Refusal.None, a.Raise(id));
+        Assert.AreEqual(Refusal.None, a.Raise(id));
+        Assert.AreEqual(10, a.State.Points);
+        Stats now = a.State.Stats;
+        Assert.AreEqual(before.attack + (int)(2 * d.attack), now.attack);
+        Assert.AreEqual(before.maxHp + (int)(2 * d.maxHp), now.maxHp);
+        Assert.AreEqual(before.defense + (int)(2 * d.defense), now.defense);
+        Assert.AreEqual(before.accuracy + (int)(2 * d.accuracy), now.accuracy);
+        Assert.AreEqual(before.evasion + (int)(2 * d.evasion), now.evasion);
+        Assert.AreEqual(before.critical + 2 * d.critical, now.critical, 1e-4f);
+        Assert.AreEqual(before.interval / (1f + 2 * d.haste), now.interval, 1e-4f);
+        Assert.AreNotEqual(JsonUtility.ToJson(before), JsonUtility.ToJson(now), "atributo decorativo");
+        Assert.AreNotEqual(JsonUtility.ToJson(before), JsonUtility.ToJson(promised));
+        AttributeScore score = a.State.Attributes.First(s => s.Def.id == id);
+        Assert.AreEqual(2, score.Spent);
+        Assert.AreEqual(score.Base + 2, score.Total);
+    }
+
+    [Test]
+    public void CustoSobeEOsPontosAcabam()
+    {
+        LocalAuthority a = New(level: 6); // 15 pontos
+        int step = tables.Points.costStep;
+        for (int i = 0; i < step; i++) { Assert.AreEqual(1, a.State.CostOf("forca")); Assert.AreEqual(Refusal.None, a.Raise("forca")); }
+        Assert.AreEqual(2, a.State.CostOf("forca"));
+        while (a.State.Points >= 2) Assert.AreEqual(Refusal.None, a.Raise("forca"));
+        int left = a.State.Points, attack = a.State.Stats.attack;
+        Assert.AreEqual(Refusal.NoPoints, a.Raise("forca"));
+        Assert.AreEqual(left, a.State.Points);
+        Assert.AreEqual(attack, a.State.Stats.attack);
+    }
+
+    [Test]
+    public void IntelectoFicaReservadoEAtributoDesconhecidoERecusado()
+    {
+        LocalAuthority a = New(level: 5);
+        foreach (string id in new[] { "intelecto", "nada", "", null }) Assert.AreEqual(Refusal.UnknownAttribute, a.Raise(id));
+        Assert.AreEqual(12, a.State.Points);
+        Assert.IsFalse(a.State.Attributes.Any(s => s.Def.id == "intelecto"));
+    }
+
+    [Test]
+    public void VelocidadeDeAtaqueTemLimite()
+    {
+        tables.Attributes.First(a => a.id == "agilidade").haste = 5f;
+        LocalAuthority a = New(level: 5);
+        a.Raise("agilidade");
+        Assert.AreEqual(CombatRules.FastestStrike, a.State.Stats.interval);
     }
 
     // ---------- drops
@@ -291,7 +370,7 @@ public class ProgressionRulesTests
         var file = new SaveFile(Path.Combine(folder, "p.sav"));
         file.Write("{}");
         string text = File.ReadAllText(file.FilePath);
-        File.WriteAllText(file.FilePath, text.Replace("SOLVERDE 1 ", "SOLVERDE 999 "));
+        File.WriteAllText(file.FilePath, text.Replace($"SOLVERDE {SaveFile.Version} ", "SOLVERDE 999 "));
         Assert.AreEqual(LoadOutcome.Unreadable, file.Read(Parse, out CharacterSave _));
         StringAssert.Contains("SOLVERDE 999", File.ReadAllText(Directory.GetFiles(folder, "*.invalido").Single()));
     }
@@ -300,8 +379,8 @@ public class ProgressionRulesTests
     public void ValoresAbsurdosSaoCorrigidosAoCarregar()
     {
         var save = new CharacterSave { level = 9999, exp = -5, gold = -100, weapon = "folha", armor = "nao_existe", items = new List<Stack> { new Stack { item = "nao_existe", count = 5 }, new Stack { item = "folha", count = 5000 }, new Stack { item = "pocao", count = -3 } } };
-        var c = new Character(tables.Hero, tables.Growth, tables.Items, save);
-        Assert.AreEqual(tables.Growth.maxLevel, c.Level);
+        var c = new Character(tables, save);
+        Assert.AreEqual(Warrior.growth.maxLevel, c.Level);
         Assert.AreEqual(0, c.Gold);
         Assert.IsNull(c.Worn(ItemKind.Weapon));
         Assert.AreEqual(1, c.Items.Count);

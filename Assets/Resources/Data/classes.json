@@ -1,0 +1,23 @@
+{
+  "defaultClass": "guerreiro",
+  "points": { "costStep": 8 },
+  "attributes": [
+    {"id": "forca", "name": "Força", "text": "Golpes mais fortes.", "attack": 1},
+    {"id": "agilidade", "name": "Agilidade", "text": "Golpes mais rápidos e mais esquiva.", "evasion": 1, "haste": 0.015},
+    {"id": "vigor", "name": "Vigor", "text": "Mais vida e defesa.", "maxHp": 5, "defense": 0.5},
+    {"id": "precisao", "name": "Precisão", "text": "Erra menos.", "accuracy": 2},
+    {"id": "intelecto", "name": "Intelecto", "text": "Energia e magia, quando existirem.", "reserved": true},
+    {"id": "sorte", "name": "Sorte", "text": "Mais acertos críticos.", "critical": 0.01}
+  ],
+  "classes": [
+    {
+      "id": "guerreiro", "name": "Guerreiro", "text": "Espada em punho e coragem de sobra. Aguenta firme na linha de frente.",
+      "stats": { "maxHp": 120, "attack": 18, "defense": 4, "accuracy": 12, "evasion": 8, "critical": 0.1, "interval": 0.9, "range": 1.25, "regen": 0.03 },
+      "growth": { "maxLevel": 20, "maxHp": 8, "attack": 2, "defense": 0, "accuracy": 1, "evasion": 1, "firstLevelExp": 60, "curve": 1.5 },
+      "pointsPerLevel": 3,
+      "attributes": [{"id": "forca", "value": 7}, {"id": "agilidade", "value": 4}, {"id": "vigor", "value": 6}, {"id": "precisao", "value": 5}, {"id": "intelecto", "value": 1}, {"id": "sorte", "value": 3}],
+      "gear": ["espada", "escudo", "leve", "pesada", "amuleto"],
+      "skills": []
+    }
+  ]
+}

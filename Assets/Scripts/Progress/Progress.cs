@@ -103,7 +103,7 @@ namespace Solverde
             {
                 Retune();
                 PlayerController.Body.Fighter.Restore();
-                Notices.Enqueue($"Você chegou ao nível {Hero.Level}!");
+                Notices.Enqueue($"Você chegou ao nível {Hero.Level}! Você tem {Hero.Points} pontos de atributo.");
                 LeveledUp?.Invoke();
             }
             return reward;
@@ -123,6 +123,7 @@ namespace Solverde
         public static void SortBag() { Authority.SortBag(); dirty = true; }
 
         public static void Wear(Item item) { if (Accepted(Authority.Wear(item.id))) { Retune(); Notices.Enqueue("Você equipou " + item.name + "."); } }
+        public static void Raise(string attribute) { if (Accepted(Authority.Raise(attribute))) Retune(); }
         public static void TakeOff(string kind) { if (Accepted(Authority.TakeOff(kind))) Retune(); }
 
         /// <summary>A pocao mais fraca que cobre a vida perdida; se nenhuma cobre, a mais forte.</summary>
@@ -164,6 +165,8 @@ namespace Solverde
             {
                 case Refusal.BagFull: return "Não cabe na mochila.";
                 case Refusal.LevelTooLow: return "Seu nível ainda é baixo para isso.";
+                case Refusal.WrongClass: return "Sua classe não usa esse equipamento.";
+                case Refusal.NoPoints: return "Pontos de atributo insuficientes.";
                 case Refusal.NotEnoughGold: return "Moedas insuficientes.";
                 case Refusal.ShopRefuses: return "Este comerciante não faz esse negócio.";
                 case Refusal.NotOwned: return "Você não tem esse item.";

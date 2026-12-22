@@ -16,12 +16,10 @@ namespace Solverde
         public Loot[] loot;
     }
 
-    /// <summary>Atributos do heroi e dos monstros, editaveis em Resources/Data/combat.json.</summary>
+    /// <summary>Atributos dos monstros, editaveis em Resources/Data/combat.json.</summary>
     [Serializable]
     public class CombatData
     {
-        public Stats hero;
-        public Growth growth;
         public MonsterData[] monsters;
 
         public static CombatData Load() => JsonUtility.FromJson<CombatData>(Resources.Load<TextAsset>("Data/combat").text);

@@ -4,15 +4,23 @@ using System.Linq;
 
 namespace Solverde.Rules
 {
-    public static class ItemKind { public const string Material = "material", Potion = "potion", Weapon = "weapon", Armor = "armor", Charm = "charm"; }
+    public static class ItemKind { public const string Material = "material", Potion = "potion", Weapon = "weapon", Armor = "armor", Charm = "charm", Shield = "shield", Head = "head", Boots = "boots";
+        /// <summary>Lugares onde se veste uma peca, na ordem da tela.</summary>
+        public static readonly string[] Worn = { Weapon, Shield, Head, Armor, Boots, Charm }; }
 
     [Serializable]
     public class Item
     {
         public string id, name, text, kind;
+        /// <summary>Tipo de equipamento (espada, escudo, leve...). A classe diz quais aceita.</summary>
+        public string type;
+        /// <summary>2 = ocupa tambem o lugar do escudo.</summary>
+        public int hands;
+        public AttributeValue[] attributes;
         public int price, level, heal, attack, defense, maxHp, evasion;
         public float critical;
-        public bool Wearable => kind == ItemKind.Weapon || kind == ItemKind.Armor || kind == ItemKind.Charm;
+        public bool Wearable => Array.IndexOf(ItemKind.Worn, kind) >= 0;
+        public int Bonus(string attribute) => attributes == null ? 0 : attributes.Where(a => a.id == attribute).Sum(a => a.value);
     }
 
     [Serializable] public class Stack { public string item; public int count; }

@@ -13,61 +13,81 @@ namespace Solverde.Rules
         public int ExpToNext(int level) => (int)Math.Round(firstLevelExp * Math.Pow(level, curve));
     }
 
-    /// <summary>O que fica gravado do personagem.</summary>
+    /// <summary>O que fica gravado do personagem (formato 2).</summary>
     [Serializable]
     public class CharacterSave
     {
+        public string classId = "";
         public int level = 1, exp, gold, hp = -1;
-        public string weapon = "", armor = "", charm = "";
+        /// <summary>Pontos postos em cada atributo.</summary>
+        public List<AttributeValue> spent = new List<AttributeValue>();
+        /// <summary>Pontos livres no momento da gravacao, para consulta: ao carregar sao recalculados pelo nivel.</summary>
+        public int points;
+        public string weapon = "", shield = "", head = "", armor = "", boots = "", charm = "";
         public List<Stack> items = new List<Stack>();
-        /// <summary>Atributos no momento da gravacao, para consulta. Ao carregar valem os recalculados pelas tabelas atuais.</summary>
+        /// <summary>Numeros de combate no momento da gravacao, para consulta. Ao carregar valem os recalculados pelas tabelas atuais.</summary>
         public Stats attributes;
     }
 
-    /// <summary>Nivel, dinheiro, mochila e equipamento do jogador.</summary>
+    /// <summary>Classe, nivel, atributos, dinheiro, mochila e equipamento do jogador.</summary>
     public class Character : ICharacterView
     {
+        public ClassDef Class { get; }
         public int Level { get; private set; } = 1;
         public int Exp { get; private set; }
         public int Gold { get; private set; }
         public Bag Bag { get; } = new Bag();
         public IReadOnlyList<Stack> Items => Bag.Stacks;
         public int Count(string item) => Bag.Count(item);
-        /// <summary>Muda sempre que nivel ou equipamento muda.</summary>
+        /// <summary>Muda sempre que nivel, atributo ou equipamento muda.</summary>
         public Stats Stats { get; private set; }
+        public IReadOnlyList<AttributeScore> Attributes { get; private set; }
 
-        private readonly Stats basis;
-        private readonly Growth growth;
-        private readonly IReadOnlyDictionary<string, Item> items;
+        private readonly GameTables tables;
+        private readonly Dictionary<string, int> spent = new Dictionary<string, int>();
         private readonly Dictionary<string, string> worn = new Dictionary<string, string>();
 
-        public bool AtMaxLevel => Level >= growth.maxLevel;
-        public int ExpToNext => growth.ExpToNext(Level);
+        public bool AtMaxLevel => Level >= Class.growth.maxLevel;
+        public int ExpToNext => Class.growth.ExpToNext(Level);
+        public int Points => Class.PointsAt(Level) - spent.Values.Sum(tables.Points.TotalCost);
 
         /// <summary>Le o que foi gravado e descarta o que nao existe mais no jogo.</summary>
-        public Character(Stats basis, Growth growth, IReadOnlyDictionary<string, Item> items, CharacterSave save)
+        public Character(GameTables tables, CharacterSave save)
         {
-            this.basis = basis; this.growth = growth; this.items = items;
-            Level = Math.Max(1, Math.Min(growth.maxLevel, save.level));
+            this.tables = tables;
+            Class = tables.Classes.TryGetValue(save.classId ?? "", out ClassDef known) ? known : tables.Classes[tables.DefaultClass];
+            Level = Math.Max(1, Math.Min(Class.growth.maxLevel, save.level));
             Exp = AtMaxLevel ? 0 : Math.Max(0, Math.Min(ExpToNext - 1, save.exp));
             Gold = Math.Max(0, save.gold);
+            foreach (AttributeValue a in save.spent ?? new List<AttributeValue>())
+                if (a?.id != null && a.value > 0 && a.value <= Class.PointsAt(Level) && Open(a.id)) spent[a.id] = a.value;
+            if (Points < 0) spent.Clear(); // gastou mais do que o nivel permite: devolve tudo para distribuir de novo
             foreach (Stack s in save.items ?? new List<Stack>())
-                if (s?.item != null && items.ContainsKey(s.item)) Bag.Add(s.item, Math.Min(s.count, Bag.MaxStack - Bag.Count(s.item)));
-            foreach (string id in new[] { save.weapon, save.armor, save.charm })
-                if (!string.IsNullOrEmpty(id) && items.TryGetValue(id, out Item i) && i.Wearable) worn[i.kind] = id;
+                if (s?.item != null && tables.Items.ContainsKey(s.item)) Bag.Add(s.item, Math.Min(s.count, Bag.MaxStack - Bag.Count(s.item)));
+            foreach (string id in new[] { save.weapon, save.shield, save.head, save.armor, save.boots, save.charm })
+            {
+                if (string.IsNullOrEmpty(id) || !tables.Items.TryGetValue(id, out Item i) || !i.Wearable) continue;
+                // peca que a classe nao usa ou sem lugar vai para a mochila; so fica no corpo se nao couber
+                bool clash = worn.ContainsKey(i.kind) || !Class.gear.Contains(i.type) || Displaced(worn, i).Any();
+                if (clash && Bag.Add(id, 1)) continue;
+                if (!worn.ContainsKey(i.kind)) worn[i.kind] = id;
+            }
             Refresh();
         }
 
         public CharacterSave Save(int hp) => new CharacterSave
         {
-            level = Level, exp = Exp, gold = Gold, hp = hp, attributes = Stats,
-            weapon = Worn(ItemKind.Weapon)?.id ?? "", armor = Worn(ItemKind.Armor)?.id ?? "", charm = Worn(ItemKind.Charm)?.id ?? "",
+            classId = Class.id, level = Level, exp = Exp, gold = Gold, hp = hp, attributes = Stats, points = Points,
+            spent = spent.Select(s => new AttributeValue { id = s.Key, value = s.Value }).ToList(),
+            weapon = Id(ItemKind.Weapon), shield = Id(ItemKind.Shield), head = Id(ItemKind.Head), armor = Id(ItemKind.Armor), boots = Id(ItemKind.Boots), charm = Id(ItemKind.Charm),
             items = Bag.Stacks.Select(s => new Stack { item = s.item, count = s.count }).ToList()
         };
 
+        private string Id(string kind) => worn.TryGetValue(kind, out string id) ? id : "";
+
         internal void Pay(long amount) => Gold = (int)Math.Max(0, Math.Min(int.MaxValue, Gold + amount));
 
-        public Item Worn(string kind) => worn.TryGetValue(kind, out string id) ? items[id] : null;
+        public Item Worn(string kind) => worn.TryGetValue(kind, out string id) ? tables.Items[id] : null;
 
         /// <summary>Soma experiencia e devolve quantos niveis subiu.</summary>
         public int GainExp(int amount)
@@ -81,14 +101,43 @@ namespace Solverde.Rules
             return Level - before;
         }
 
-        /// <summary>Veste um item da mochila; o que estava no lugar volta para ela.</summary>
+        // ---------- atributos
+        private int Spent(string attribute) => spent.TryGetValue(attribute, out int n) ? n : 0;
+        private bool Open(string attribute) => tables.Attributes.Any(a => a.id == attribute && !a.reserved);
+        public int CostOf(string attribute) => tables.Points.Cost(Spent(attribute));
+
+        public Refusal Raise(string attribute)
+        {
+            if (attribute == null || !Open(attribute)) return Refusal.UnknownAttribute;
+            if (Points < CostOf(attribute)) return Refusal.NoPoints;
+            spent[attribute] = Spent(attribute) + 1;
+            Refresh();
+            return Refusal.None;
+        }
+
+        // ---------- equipamento
+        public Refusal CanWear(Item item) => !item.Wearable ? Refusal.NotUsable : !Class.gear.Contains(item.type) ? Refusal.WrongClass : Level < item.level ? Refusal.LevelTooLow : Refusal.None;
+
+        /// <summary>Pecas que precisam sair para esta entrar: a do mesmo lugar e, com armas de duas maos, o escudo.</summary>
+        private List<string> Displaced(Dictionary<string, string> body, Item item) => body.Where(w =>
+            w.Key == item.kind || item.kind == ItemKind.Weapon && item.hands == 2 && w.Key == ItemKind.Shield ||
+            item.kind == ItemKind.Shield && w.Key == ItemKind.Weapon && tables.Items[w.Value].hands == 2).Select(w => w.Key).ToList();
+
+        /// <summary>Veste um item da mochila; o que ele substitui volta para ela. Tudo ou nada.</summary>
         public Refusal Wear(Item item)
         {
-            if (!item.Wearable) return Refusal.NotUsable;
-            Item old = Worn(item.kind);
-            if (Level < item.level) return Refusal.LevelTooLow;
+            Refusal no = CanWear(item);
+            if (no != Refusal.None) return no;
             if (!Bag.Remove(item.id, 1)) return Refusal.NotOwned;
-            if (old != null && !Bag.Add(old.id, 1)) { Bag.Add(item.id, 1); return Refusal.BagFull; }
+            List<string> leaving = Displaced(worn, item);
+            for (int i = 0; i < leaving.Count; i++)
+            {
+                if (Bag.Add(worn[leaving[i]], 1)) continue;
+                while (--i >= 0) Bag.Remove(worn[leaving[i]], 1); // nao coube: desfaz
+                Bag.Add(item.id, 1);
+                return Refusal.BagFull;
+            }
+            foreach (string kind in leaving) worn.Remove(kind);
             worn[item.kind] = item.id;
             Refresh();
             return Refusal.None;
@@ -104,19 +153,49 @@ namespace Solverde.Rules
             return Refusal.None;
         }
 
-        private void Refresh()
+        // ---------- numeros de combate
+        public Stats Preview(Item item)
+        {
+            var body = new Dictionary<string, string>(worn);
+            foreach (string kind in Displaced(body, item)) body.Remove(kind);
+            body[item.kind] = item.id;
+            return Compute(Scores(body), body);
+        }
+
+        public Stats PreviewRaise(string attribute)
+        {
+            List<AttributeScore> scores = Scores(worn);
+            foreach (AttributeScore s in scores) if (s.Def.id == attribute) s.Spent++;
+            return Compute(scores, worn);
+        }
+
+        private void Refresh() { List<AttributeScore> scores = Scores(worn); Attributes = scores; Stats = Compute(scores, worn); }
+
+        private List<AttributeScore> Scores(Dictionary<string, string> body) => tables.Attributes.Where(a => !a.reserved).Select(a => new AttributeScore
+        {
+            Def = a, Spent = Spent(a.id), Gear = body.Values.Sum(id => tables.Items[id].Bonus(a.id)),
+            Base = Class.attributes.Where(v => v.id == a.id).Sum(v => v.value)
+        }).ToList();
+
+        /// <summary>Classe no nivel atual + pontos acima do valor inicial + numeros diretos das pecas. Cada parcela entra uma unica vez.</summary>
+        private Stats Compute(List<AttributeScore> scores, Dictionary<string, string> body)
         {
             int up = Level - 1;
-            Item[] gear = worn.Values.Select(id => items[id]).ToArray();
-            Stats = new Stats
+            Stats b = Class.stats;
+            Growth g = Class.growth;
+            Item[] gear = body.Values.Select(id => tables.Items[id]).ToArray();
+            float Points(Func<AttributeDef, float> of) => scores.Sum(s => of(s.Def) * s.Extra);
+            int Whole(Func<AttributeDef, float> of) => (int)Math.Floor(Points(of) + 0.001f);
+            return new Stats
             {
-                maxHp = basis.maxHp + growth.maxHp * up + gear.Sum(g => g.maxHp),
-                attack = basis.attack + growth.attack * up + gear.Sum(g => g.attack),
-                defense = basis.defense + growth.defense * up + gear.Sum(g => g.defense),
-                accuracy = basis.accuracy + growth.accuracy * up,
-                evasion = basis.evasion + growth.evasion * up + gear.Sum(g => g.evasion),
-                critical = basis.critical + gear.Sum(g => g.critical),
-                interval = basis.interval, range = basis.range, regen = basis.regen
+                maxHp = b.maxHp + g.maxHp * up + Whole(a => a.maxHp) + gear.Sum(i => i.maxHp),
+                attack = b.attack + g.attack * up + Whole(a => a.attack) + gear.Sum(i => i.attack),
+                defense = b.defense + g.defense * up + Whole(a => a.defense) + gear.Sum(i => i.defense),
+                accuracy = b.accuracy + g.accuracy * up + Whole(a => a.accuracy),
+                evasion = b.evasion + g.evasion * up + Whole(a => a.evasion) + gear.Sum(i => i.evasion),
+                critical = b.critical + Points(a => a.critical) + gear.Sum(i => i.critical),
+                interval = Math.Max(CombatRules.FastestStrike, b.interval / (1f + Points(a => a.haste))),
+                range = b.range, regen = b.regen
             };
         }
     }

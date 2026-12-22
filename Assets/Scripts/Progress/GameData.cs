@@ -5,10 +5,12 @@ using UnityEngine;
 
 namespace Solverde
 {
-    /// <summary>Tabelas editaveis do jogo: Resources/Data/combat.json (heroi, crescimento, monstros) e items.json (itens, lojas, inicio).</summary>
+    /// <summary>Tabelas editaveis do jogo: Resources/Data: classes.json (classes e atributos), combat.json (monstros) e items.json (itens, lojas, inicio).</summary>
     public class GameData
     {
         [Serializable] private class ItemsFile { public int startGold; public string startWeapon; public Stack[] startItems; public Item[] items; public Shop[] shops; }
+
+        [Serializable] private class ClassesFile { public string defaultClass; public PointRules points; public AttributeDef[] attributes; public ClassDef[] classes; }
 
         public GameTables Tables { get; private set; }
         /// <summary>Itens na ordem do arquivo, a mesma dos icones.</summary>
@@ -19,22 +21,31 @@ namespace Solverde
         {
             CombatData combat = CombatData.Load();
             var file = JsonUtility.FromJson<ItemsFile>(Resources.Load<TextAsset>("Data/items").text);
+            var classes = JsonUtility.FromJson<ClassesFile>(Resources.Load<TextAsset>("Data/classes").text);
             return new GameData
             {
                 file = file,
                 Items = file.items,
                 Tables = new GameTables
                 {
-                    Hero = combat.hero, Growth = combat.growth,
+                    Classes = classes.classes.ToDictionary(c => c.id), DefaultClass = classes.defaultClass, Attributes = classes.attributes, Points = classes.points,
                     Items = file.items.ToDictionary(i => i.id), Shops = file.shops.ToDictionary(s => s.npc),
                     Bounties = combat.monsters.ToDictionary(m => m.id, m => new Bounty { exp = m.exp, loot = m.loot })
                 }
             };
         }
 
-        public CharacterSave NewCharacter() => new CharacterSave { gold = file.startGold, weapon = file.startWeapon, items = file.startItems.ToList() };
+        public CharacterSave NewCharacter() => new CharacterSave { classId = Tables.DefaultClass, gold = file.startGold, weapon = file.startWeapon, items = file.startItems.ToList() };
 
-        /// <summary>Converte o conteudo gravado. Formatos antigos serao migrados aqui, versao por versao.</summary>
-        public static CharacterSave ParseSave(int version, string json) => JsonUtility.FromJson<CharacterSave>(json);
+        /// <summary>
+        /// Converte o conteudo gravado, versao por versao.
+        /// 1 -> 2: nao havia classe nem pontos. Todos eram o que hoje e o Guerreiro; os pontos do nivel atual ficam livres para distribuir.
+        /// </summary>
+        public static CharacterSave ParseSave(int version, string json)
+        {
+            CharacterSave save = JsonUtility.FromJson<CharacterSave>(json);
+            if (save != null && version < 2) { save.classId = "guerreiro"; save.spent.Clear(); }
+            return save;
+        }
     }
 }

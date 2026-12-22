@@ -37,6 +37,8 @@ namespace Solverde.Rules
     public static class CombatRules
     {
         public const float CriticalPower = 1.5f, Spread = 0.15f, CalmSeconds = 4f, PotionSeconds = 1f;
+        /// <summary>O golpe mais rapido possivel: a animacao de ataque precisa caber no intervalo.</summary>
+        public const float FastestStrike = 0.55f;
 
         public static float HitChance(Stats attacker, Stats target) => Math.Max(0.1f, Math.Min(0.98f, 0.85f + (attacker.accuracy - target.evasion) * 0.01f));
 

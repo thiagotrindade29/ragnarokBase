@@ -113,12 +113,13 @@ public class CombatRulesTests
     public void HeroiVenceDueloIndividual(string id, float minWins, float minSeconds, float maxSeconds)
     {
         CombatData data = CombatData.Load();
+        GameTables tables = GameData.Load().Tables;
         int wins = 0;
         float total = 0f;
         for (int seed = 0; seed < 400; seed++)
         {
             var dice = new Dice(seed);
-            Fighter hero = new Fighter(data.hero), mob = new Fighter(data.Monster(id).stats);
+            Fighter hero = new Fighter(tables.Classes[tables.DefaultClass].stats), mob = new Fighter(data.Monster(id).stats);
             float t = 0f;
             for (; !hero.Dead && !mob.Dead && t < 120f; t += 0.05f)
             {
