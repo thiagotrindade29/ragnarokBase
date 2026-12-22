@@ -254,6 +254,106 @@ public class ProgressionRulesTests
         Assert.AreEqual("espada_treino", a.State.Worn(ItemKind.Weapon).id);
     }
 
+    private static readonly string[] Set = { "lamina_clararrio", "guarda_folha", "elmo_vigia", "peitoral_alvorecer", "botas_trilha", "amuleto_folha" };
+
+    /// <summary>Acrescenta itens de teste as tabelas, como um editor de dados faria.</summary>
+    private void AddItems(params Item[] extra) => tables.Items = tables.Items.Values.Concat(extra).ToDictionary(i => i.id);
+
+    [Test]
+    public void ConjuntoCompletoOcupaOsSeisLugaresESomaTudo()
+    {
+        LocalAuthority a = New(level: 8, items: Set);
+        Stats before = a.State.Stats;
+        foreach (string id in Set)
+        {
+            Stats promised = a.State.Preview(tables.Items[id]);
+            Assert.AreEqual(Refusal.None, a.Wear(id), id);
+            Assert.AreEqual(JsonUtility.ToJson(promised), JsonUtility.ToJson(a.State.Stats), "a comparacao mostrada precisa ser exata: " + id);
+        }
+        CollectionAssert.AreEquivalent(Set, ItemKind.Worn.Select(k => a.State.Worn(k).id));
+        Item[] gear = Set.Select(id => tables.Items[id]).ToArray();
+        float Attr(System.Func<AttributeDef, float> of) => tables.Attributes.Sum(d => of(d) * gear.Sum(g => g.Bonus(d.id)));
+        Assert.AreEqual(before.attack + gear.Sum(g => g.attack) + (int)Attr(d => d.attack), a.State.Stats.attack);
+        Assert.AreEqual(before.maxHp + gear.Sum(g => g.maxHp) + (int)Attr(d => d.maxHp), a.State.Stats.maxHp);
+        Assert.AreEqual(before.defense + gear.Sum(g => g.defense) + (int)Attr(d => d.defense), a.State.Stats.defense);
+        foreach (string kind in ItemKind.Worn) Assert.AreEqual(Refusal.None, a.TakeOff(kind));
+        Assert.AreEqual(before.maxHp, a.State.Stats.maxHp);
+        Assert.AreEqual(1, a.State.Items.Count(s => s.item == "espada_treino"));
+    }
+
+    [Test]
+    public void ClasseErradaERecusadaSemMexerEmNada()
+    {
+        AddItems(new Item { id = "arco_teste", kind = ItemKind.Weapon, type = "arco", attack = 99 });
+        LocalAuthority a = New(level: 20, items: "arco_teste");
+        Assert.AreEqual(Refusal.WrongClass, a.State.CanWear(tables.Items["arco_teste"]));
+        Assert.AreEqual(Refusal.WrongClass, a.Wear("arco_teste"));
+        Assert.AreEqual(1, a.State.Count("arco_teste"));
+        Assert.AreEqual("espada_treino", a.State.Worn(ItemKind.Weapon).id);
+    }
+
+    [Test]
+    public void ArmaDeDuasMaosTiraOEscudoEViceVersa()
+    {
+        AddItems(new Item { id = "montante_teste", kind = ItemKind.Weapon, type = "espada", hands = 2, attack = 30 });
+        LocalAuthority a = New(level: 8, items: new[] { "montante_teste", "broquel" });
+        a.Wear("broquel");
+        Assert.AreEqual(Refusal.None, a.Wear("montante_teste"));
+        Assert.IsNull(a.State.Worn(ItemKind.Shield));
+        Assert.AreEqual(1, a.State.Count("broquel"));
+        Assert.AreEqual(1, a.State.Count("espada_treino"));
+        Assert.AreEqual(Refusal.None, a.Wear("broquel"));
+        Assert.IsNull(a.State.Worn(ItemKind.Weapon));
+        Assert.AreEqual(1, a.State.Count("montante_teste"));
+    }
+
+    [Test]
+    public void TrocaQueNaoCabeNaMochilaEDesfeita()
+    {
+        var filler = Enumerable.Range(0, Bag.Slots - 1).Select(i => new Item { id = "peso" + i, kind = ItemKind.Material, price = 1 }).ToArray();
+        AddItems(filler.Append(new Item { id = "montante_teste", kind = ItemKind.Weapon, type = "espada", hands = 2 }).ToArray());
+        var save = new CharacterSave { level = 8, weapon = "espada_treino", shield = "broquel", items = filler.Select(i => new Stack { item = i.id, count = 1 }).Append(new Stack { item = "montante_teste", count = 1 }).ToList() };
+        var a = new LocalAuthority(tables, save, () => new Always(0f));
+        string before = JsonUtility.ToJson(a.Snapshot(1)); // a arma entra, mas espada e escudo precisariam de 2 lugares e so sobra 1
+        Assert.AreEqual(Refusal.BagFull, a.Wear("montante_teste"));
+        CollectionAssert.AreEquivalent(JsonUtility.FromJson<CharacterSave>(before).items.Select(i => i.item + i.count), a.Snapshot(1).items.Select(i => i.item + i.count));
+        Assert.AreEqual("espada_treino", a.State.Worn(ItemKind.Weapon).id);
+        Assert.AreEqual("broquel", a.State.Worn(ItemKind.Shield).id);
+        Assert.AreEqual(Refusal.BagFull, a.TakeOff(ItemKind.Shield));
+    }
+
+    [Test]
+    public void OperacoesAleatoriasNaoCriamNemPerdemPecas()
+    {
+        AddItems(new Item { id = "montante_teste", kind = ItemKind.Weapon, type = "espada", hands = 2 });
+        string[] all = tables.Items.Values.Where(i => i.Wearable).Select(i => i.id).ToArray();
+        LocalAuthority a = New(level: 6, items: all);
+        var random = new System.Random(3);
+        int Total(string id) => a.State.Count(id) + ItemKind.Worn.Count(k => a.State.Worn(k)?.id == id);
+        Dictionary<string, int> start = all.ToDictionary(i => i, Total);
+        for (int n = 0; n < 5000; n++)
+        {
+            int what = random.Next(10);
+            if (what < 6) a.Wear(all[random.Next(all.Length)]); else if (what < 9) a.TakeOff(ItemKind.Worn[random.Next(6)]); else a.Wear("inexistente");
+            if (n % 500 == 0) a = new LocalAuthority(tables, JsonUtility.FromJson<CharacterSave>(JsonUtility.ToJson(a.Snapshot(5))), () => new Always(0f)); // grava e le no meio
+        }
+        foreach (string id in all) Assert.AreEqual(start[id], Total(id), id);
+    }
+
+    [Test]
+    public void TodaPecaTemRequisitoPrecoIconeEOrigem()
+    {
+        var sold = new HashSet<string>(tables.Shops.Values.SelectMany(s => s.sells).Concat(tables.Bounties.Values.SelectMany(b => b.loot.Select(l => l.item))));
+        foreach (Item i in tables.Items.Values)
+        {
+            Assert.IsTrue(sold.Contains(i.id), "sem origem: " + i.id);
+            Assert.Greater(i.price, 0, i.id);
+            Assert.IsNotEmpty(i.text, i.id);
+            Assert.IsNotNull(ItemArt.Current.Icon(i.id), i.id);
+            if (i.Wearable && i.id != "espada_treino") Assert.Greater(i.level, 1, i.id);
+        }
+    }
+
     // ---------- pocoes
     [Test]
     public void PocaoCuraConsomeETemIntervalo()
@@ -335,6 +435,91 @@ public class ProgressionRulesTests
         Assert.AreEqual(a.State.Stats.attack, s.attributes.attack, "atributos tambem vao no arquivo");
         Assert.AreEqual(a.State.Stats.attack, b.State.Stats.attack);
         Assert.IsFalse(File.Exists(file.FilePath + ".tmp"));
+    }
+
+    /// <summary>Conteudo real de um arquivo do formato 1, sem classe, pontos nem os lugares novos.</summary>
+    private const string OldJson = "{\"level\":5,\"exp\":120,\"gold\":640,\"hp\":150,\"weapon\":\"espada_ferro\",\"armor\":\"colete\",\"charm\":\"amuleto_folha\",\"items\":[{\"item\":\"folha\",\"count\":34},{\"item\":\"malha\",\"count\":1}],\"attributes\":{\"maxHp\":188,\"attack\":37,\"defense\":11,\"accuracy\":16,\"evasion\":20,\"critical\":0.10000000149011612,\"interval\":0.8999999761581421,\"range\":1.25,\"regen\":0.029999999329447746}}";
+
+    private string WriteOld(string name)
+    {
+        uint h = 2166136261;
+        foreach (byte b in System.Text.Encoding.UTF8.GetBytes(OldJson)) h = unchecked((h ^ b) * 16777619);
+        Directory.CreateDirectory(folder);
+        string path = Path.Combine(folder, name), text = $"SOLVERDE 1 {h:x8}\n{OldJson}";
+        File.WriteAllText(path, text);
+        return text;
+    }
+
+    [Test]
+    public void ArquivoDaVersao1EMigradoSemPerdas()
+    {
+        string original = WriteOld("p.sav");
+        var file = new SaveFile(Path.Combine(folder, "p.sav"));
+        Assert.AreEqual(LoadOutcome.Loaded, file.Read(Parse, out CharacterSave s));
+        var a = new LocalAuthority(tables, s, () => new Always(0f));
+        Assert.AreEqual("guerreiro", a.State.Class.id);
+        Assert.AreEqual(5, a.State.Level);
+        Assert.AreEqual(120, a.State.Exp);
+        Assert.AreEqual(640, a.State.Gold);
+        Assert.AreEqual("espada_ferro", a.State.Worn(ItemKind.Weapon).id);
+        Assert.AreEqual("colete", a.State.Worn(ItemKind.Armor).id);
+        Assert.AreEqual("amuleto_folha", a.State.Worn(ItemKind.Charm).id);
+        Assert.AreEqual(34, a.State.Count("folha"));
+        Assert.AreEqual(1, a.State.Count("malha"));
+        Assert.AreEqual(Warrior.PointsAt(5), a.State.Points, "pontos dos niveis ja conquistados");
+        for (int i = 0; i < 3; i++) file.Write(JsonUtility.ToJson(a.Snapshot(150))); // o .bak ja foi trocado
+        Assert.AreEqual(original, File.ReadAllText(file.FilePath + ".v1"), "a copia antiga permanece");
+        StringAssert.StartsWith("SOLVERDE 2 ", File.ReadAllText(file.FilePath));
+        Assert.AreEqual(LoadOutcome.Loaded, file.Read(Parse, out s));
+        Assert.AreEqual(5, s.level);
+        Assert.AreEqual(0, Directory.GetFiles(folder, "*.invalido").Length);
+    }
+
+    [Test]
+    public void CopiaDaVersao1TambemEMigrada()
+    {
+        WriteOld("p.sav.bak");
+        File.WriteAllText(Path.Combine(folder, "p.sav"), "lixo");
+        var file = new SaveFile(Path.Combine(folder, "p.sav"));
+        Assert.AreEqual(LoadOutcome.FromBackup, file.Read(Parse, out CharacterSave s));
+        Assert.AreEqual("guerreiro", s.classId);
+        Assert.IsTrue(File.Exists(file.FilePath + ".v1"));
+    }
+
+    [Test]
+    public void AtributosEOsSeisLugaresVoltamDoArquivo()
+    {
+        LocalAuthority a = New(level: 8, items: Set);
+        foreach (string id in Set) a.Wear(id);
+        for (int i = 0; i < 5; i++) { a.Raise("forca"); a.Raise("vigor"); }
+        var file = new SaveFile(Path.Combine(folder, "p.sav"));
+        file.Write(JsonUtility.ToJson(a.Snapshot(10)));
+        file.Read(Parse, out CharacterSave s);
+        Assert.AreEqual("guerreiro", s.classId);
+        Assert.AreEqual(a.State.Points, s.points);
+        var b = new LocalAuthority(tables, s, () => new Always(0f));
+        Assert.AreEqual(a.State.Points, b.State.Points);
+        Assert.AreEqual(JsonUtility.ToJson(a.State.Stats), JsonUtility.ToJson(b.State.Stats));
+        CollectionAssert.AreEqual(ItemKind.Worn.Select(k => a.State.Worn(k).id), ItemKind.Worn.Select(k => b.State.Worn(k).id));
+    }
+
+    [Test]
+    public void PontosImpossiveisVoltamParaDistribuir()
+    {
+        var c = new Character(tables, new CharacterSave { level = 3, points = 500, spent = new List<AttributeValue> { new AttributeValue { id = "forca", value = 6 }, new AttributeValue { id = "sorte", value = 5 } } });
+        Assert.AreEqual(6, c.Points);
+        Assert.AreEqual(0, c.Attributes.Sum(a => a.Spent));
+        c = new Character(tables, new CharacterSave { level = 3, spent = new List<AttributeValue> { new AttributeValue { id = "intelecto", value = 2 }, new AttributeValue { id = "forca", value = int.MaxValue }, new AttributeValue { id = "vigor", value = -4 } } });
+        Assert.AreEqual(6, c.Points);
+    }
+
+    [Test]
+    public void PecaGravadaDeOutraClasseVaiParaAMochila()
+    {
+        AddItems(new Item { id = "arco_teste", kind = ItemKind.Weapon, type = "arco" });
+        var c = new Character(tables, new CharacterSave { level = 3, weapon = "arco_teste" });
+        Assert.IsNull(c.Worn(ItemKind.Weapon));
+        Assert.AreEqual(1, c.Count("arco_teste"));
     }
 
     [Test]

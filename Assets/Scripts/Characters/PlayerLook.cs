@@ -21,7 +21,7 @@ namespace Solverde
 
         // o projeto entra em Play sem recarregar o dominio: os estaticos precisam ser zerados aqui
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void Reset() => UseWarrior = false;
+        private static void ForgetChoice() => UseWarrior = false;
 
         private void Awake() => body = GetComponent<CharacterAnimator>();
         private void Start() => Apply();

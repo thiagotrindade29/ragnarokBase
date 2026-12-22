@@ -19,15 +19,21 @@
     {"id": "colete", "name": "Colete de couro", "kind": "armor", "type": "leve", "price": 220, "text": "Leve e resistente.", "level": 2, "defense": 3, "maxHp": 12},
     {"id": "malha", "name": "Cota de malha", "kind": "armor", "type": "pesada", "price": 720, "text": "Mil anéis de aço.", "level": 5, "defense": 7, "maxHp": 35},
     {"id": "amuleto_folha", "name": "Amuleto de folha", "kind": "charm", "type": "amuleto", "price": 300, "text": "Os pés ficam mais leves.", "level": 3, "evasion": 8},
-    {"id": "amuleto_presa", "name": "Amuleto de presa", "kind": "charm", "type": "amuleto", "price": 620, "text": "Desperta o instinto de caça.", "level": 4, "critical": 0.1}
+    {"id": "amuleto_presa", "name": "Amuleto de presa", "kind": "charm", "type": "amuleto", "price": 620, "text": "Desperta o instinto de caça.", "level": 4, "critical": 0.1},
+    {"id": "broquel", "name": "Broquel de carvalho", "kind": "shield", "type": "escudo", "price": 190, "text": "Pequeno, mas já salvou muita gente.", "level": 2, "defense": 2, "attributes": [{"id": "vigor", "value": 1}]},
+    {"id": "guarda_folha", "name": "Guarda-folha", "kind": "shield", "type": "escudo", "price": 880, "text": "O brasão é a folha de Solverde.", "level": 6, "defense": 5, "attributes": [{"id": "vigor", "value": 2}]},
+    {"id": "elmo_vigia", "name": "Elmo de vigia", "kind": "head", "type": "pesada", "price": 320, "text": "Herança dos guardas do portão norte.", "level": 3, "defense": 2, "maxHp": 10},
+    {"id": "botas_trilha", "name": "Botas de trilha", "kind": "boots", "type": "leve", "price": 170, "text": "Conhecem cada pedra dos Campos do Sul.", "level": 2, "evasion": 3, "attributes": [{"id": "agilidade", "value": 1}]},
+    {"id": "lamina_clararrio", "name": "Lâmina Clararrio", "kind": "weapon", "type": "espada", "price": 1650, "text": "Temperada nas águas frias da serra.", "level": 7, "attack": 22, "attributes": [{"id": "forca", "value": 2}]},
+    {"id": "peitoral_alvorecer", "name": "Peitoral Alvorecer", "kind": "armor", "type": "pesada", "price": 1900, "text": "Reluz quando o sol nasce.", "level": 8, "defense": 10, "maxHp": 50, "attributes": [{"id": "vigor", "value": 2}]}
   ],
   "shops": [
     {"npc": "Pípia", "sells": ["fruta"], "buys": [], "rate": 0.5},
     {"npc": "Dona Lume", "sells": ["pao"], "buys": [], "rate": 0.5},
     {"npc": "Sábia Nerith", "sells": ["pocao", "pocao_grande"], "buys": [], "rate": 0.5},
-    {"npc": "Ferreiro Dorn", "sells": ["espada_treino", "espada_ferro", "espada_aco", "colete", "malha"], "buys": [], "rate": 0.5},
-    {"npc": "Tarin", "sells": ["amuleto_folha", "amuleto_presa"], "buys": [], "rate": 0.5},
-    {"npc": "Kaleb", "sells": ["pocao_grande", "amuleto_presa"], "buys": [], "rate": 0.5},
+    {"npc": "Ferreiro Dorn", "sells": ["espada_treino", "espada_ferro", "espada_aco", "broquel", "guarda_folha", "elmo_vigia", "colete", "malha"], "buys": [], "rate": 0.5},
+    {"npc": "Tarin", "sells": ["botas_trilha", "amuleto_folha", "amuleto_presa"], "buys": [], "rate": 0.5},
+    {"npc": "Kaleb", "sells": ["pocao_grande", "amuleto_presa", "lamina_clararrio", "peitoral_alvorecer"], "buys": [], "rate": 0.5},
     {"npc": "Rurik", "sells": [], "buys": ["cogumelo"], "rate": 0.75}
   ]
 }
