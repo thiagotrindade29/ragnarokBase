@@ -23,7 +23,7 @@ public class ProgressPlayTests
     public void Prepare() { TestSession.Begin(); input = new FakeInput(); GameInput.Use(input); Combatant.Dice = new Lucky(); Random.InitState(7); }
 
     [TearDown]
-    public void Restore() { GameInput.Use(null); Combatant.Dice = new Dice(1); PlayerLook.UseWarrior = false; TestSession.End(); }
+    public void Restore() { GameInput.Use(null); Combatant.Dice = new Dice(1); TestSession.End(); }
 
     private static IEnumerator Open(string scene) { yield return SceneManager.LoadSceneAsync(scene); yield return null; }
 
@@ -219,10 +219,7 @@ public class ProgressPlayTests
         yield return Open(City);
         var sprite = Hero.GetComponent<SpriteRenderer>();
         CharacterAnimator body = Hero.Mover.Animator;
-        StringAssert.StartsWith("hero_", sprite.sprite.name, "o protagonista atual continua sendo o padrao");
         input.Target = Hero.Position;
-        yield return Press("quick:character");
-        yield return Press("do:look");
         yield return null;
         StringAssert.StartsWith("guerreiro_idle", sprite.sprite.name);
         var idle = new System.Collections.Generic.HashSet<string>();
@@ -241,11 +238,7 @@ public class ProgressPlayTests
         yield return Until(() => sprite.sprite.name.StartsWith("guerreiro_escudo_idle"), 1f, "escudo no sprite");
         yield return Open(Field);
         yield return null;
-        StringAssert.StartsWith("guerreiro_escudo", Hero.GetComponent<SpriteRenderer>().sprite.name, "a escolha vale no outro mapa");
-        yield return Press("quick:character");
-        yield return Press("do:look");
-        yield return null;
-        StringAssert.StartsWith("hero_", Hero.GetComponent<SpriteRenderer>().sprite.name);
+        StringAssert.StartsWith("guerreiro_escudo", Hero.GetComponent<SpriteRenderer>().sprite.name, "o escudo aparece tambem no outro mapa");
         LogAssert.NoUnexpectedReceived();
     }
 

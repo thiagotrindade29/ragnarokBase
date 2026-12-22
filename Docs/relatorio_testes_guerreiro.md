@@ -52,3 +52,16 @@ Testes antigos foram adaptados onde o contrato mudou: os números do herói agor
 - Do nível 3 ao 10 na cena real: só simulado.
 - Mouse e teclado físicos: os testes usam entrada simulada.
 - O log da build ainda mostra `Failed to create ID3D11Fence`, um aviso da placa de vídeo que já ocorria nas etapas anteriores.
+
+## Depois da aprovação do visual
+
+O Guerreiro virou o protagonista padrão e o botão de experimentar saiu da janela do personagem.
+
+| Verificação | Resultado |
+|---|---|
+| Testes de edição | 87 de 87 |
+| Testes jogados no Editor, em três blocos | 37 de 37, Console sem erros |
+| Build refeita e aberta | Roda, sem erro novo no log |
+
+O Unity Editor caiu uma vez durante a primeira rodada, com violação de memória dentro da `Unity.dll`. A causa não foi identificada. Não se repetiu ao rodar em blocos.
+Os testes no executável Windows não foram repetidos depois desta troca.

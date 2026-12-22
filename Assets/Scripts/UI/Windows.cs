@@ -115,7 +115,7 @@ namespace Solverde
         {
             ICharacterView hero = Progress.Hero;
             float cell = slot + 14f * K, portrait = PortraitSize * zoom, w = 2f * slot + portrait + 2f * pad + 24f * K;
-            float h = 36f * K + 3f * cell + 26f * K + hero.Attributes.Count * 21f * K + 8f * K + 4f * 15f * K + 58f * K;
+            float h = 36f * K + 3f * cell + 26f * K + hero.Attributes.Count * 21f * K + 8f * K + 4f * 15f * K + 32f * K;
             Begin(new Rect(12f * K, Mathf.Min(132f * K, Screen.height - h - 12f * K), w, h), hero.Class.name);
             float x = frame.x + pad, y = frame.y + 34f * K, inner = w - 2f * pad;
             for (int i = 0; i < 3; i++) { Place(ItemKind.Worn[i], x, y + i * cell); Place(ItemKind.Worn[i + 3], x + inner - slot, y + i * cell); }
@@ -153,7 +153,6 @@ namespace Solverde
             Numbers(hero.Stats, next, x, y, inner);
             y += 4f * 15f * K + 4f * K;
             Text(new Rect(x, y, inner, 16f * K), hint, 10f, FontStyle.Normal, Muted, TextAnchor.MiddleLeft);
-            Button(new Rect(x, frame.yMax - 32f * K, inner, 22f * K), "do:look", PlayerLook.UseWarrior ? "Voltar ao visual atual" : "Experimentar o visual do Guerreiro", () => PlayerLook.UseWarrior = !PlayerLook.UseWarrior);
         }
 
         /// <summary>Numeros que a tela mostra e compara, com o sentido em que cada um melhora.</summary>

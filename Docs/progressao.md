@@ -48,11 +48,10 @@ O Guerreiro é a única classe. Uma classe nova é um bloco a mais em `classes.j
 - O custo de cada +1 começa em 1 ponto e sobe 1 a cada 8 já gastos no mesmo atributo (`costStep`).
 - Bônus temporários ainda não existem, porque o jogo não tem nenhum efeito que os dê. Também não há como refazer a distribuição.
 
-## Aparência do Guerreiro (em aprovação)
+## Aparência
 
-O protagonista atual continua sendo o padrão. O botão no fim da janela do personagem troca para o Guerreiro e volta. A escolha vale até fechar o jogo e não é gravada.
-Com o Guerreiro, um escudo equipado aparece no sprite. As outras peças aparecem só como ícone.
-Para torná-lo padrão depois de aprovado, mude `ForgetChoice` em `PlayerLook.cs` para `true` e ajuste o teste que confere o padrão atual.
+O Guerreiro é o protagonista desde a aprovação do visual, em 2026-12-22. Um escudo equipado aparece no sprite (`PlayerLook`); as outras peças aparecem só como ícone.
+A arte do protagonista anterior (`hero`) continua no projeto, sem uso no jogo.
 
 ## Organização do código
 

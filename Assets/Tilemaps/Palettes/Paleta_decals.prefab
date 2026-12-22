@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &324639440446112873
+--- !u!1 &6970428417457008236
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,9 +8,54 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 5041383475324175605}
-  - component: {fileID: 8753049729104931600}
-  - component: {fileID: 3286297201272501198}
+  - component: {fileID: 5068776857459674121}
+  - component: {fileID: 9071197100086898477}
+  m_Layer: 0
+  m_Name: Paleta_decals
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &5068776857459674121
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6970428417457008236}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 927595665474121510}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!156049354 &9071197100086898477
+Grid:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6970428417457008236}
+  m_Enabled: 1
+  m_CellSize: {x: 1, y: 1, z: 1}
+  m_CellGap: {x: 0, y: 0, z: 0}
+  m_CellLayout: 0
+  m_CellSwizzle: 0
+--- !u!1 &9176326276858166599
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 927595665474121510}
+  - component: {fileID: 7946205903802653729}
+  - component: {fileID: 5131320426318361762}
   m_Layer: 0
   m_Name: Layer1
   m_TagString: Untagged
@@ -18,28 +63,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &5041383475324175605
+--- !u!4 &927595665474121510
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 324639440446112873}
+  m_GameObject: {fileID: 9176326276858166599}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7312097575006394552}
+  m_Father: {fileID: 5068776857459674121}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1839735485 &8753049729104931600
+--- !u!1839735485 &7946205903802653729
 Tilemap:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 324639440446112873}
+  m_GameObject: {fileID: 9176326276858166599}
   m_Enabled: 1
   serializedVersion: 2
   m_TileChunks:
@@ -213,49 +258,49 @@ Tilemap:
     m_Data: {fileID: 11400000, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 3195923124192595922, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 9119557128416568187, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -1441993713855662817, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -8877496369606541144, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 7447544415891966287, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 4685592624887998886, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -4611830058514682188, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 3452304951038161689, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -6992818206755551540, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -8645251214987143391, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 431948662253358274, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -2937855030898489360, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -7613709357112811360, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 8839847198510069177, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -7613808804112660459, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 5609409711659881284, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 6163653241183184501, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 1659263148369648119, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 1193010248341405348, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 3358625951679354465, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 3384119905689148462, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -1916537962514207611, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -5128573696893442308, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 9112438677324615827, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 3553903233945800233, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 7902730046861569335, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 3578244047626934811, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 1466826288313776268, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 3684294808324995654, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 8164891986906018809, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   m_TileSpriteArray:
   - serializedVersion: 2
     m_RefCount: 1
@@ -353,14 +398,14 @@ Tilemap:
     e31: 0
     e32: 0
     e33: 1
---- !u!483693784 &3286297201272501198
+--- !u!483693784 &5131320426318361762
 TilemapRenderer:
   serializedVersion: 2
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 324639440446112873}
+  m_GameObject: {fileID: 9176326276858166599}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -409,52 +454,7 @@ TilemapRenderer:
   m_SortOrder: 0
   m_Mode: 0
   m_DetectChunkCullingBounds: 0
---- !u!1 &3477545786907471695
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 7312097575006394552}
-  - component: {fileID: 8965765149826985971}
-  m_Layer: 0
-  m_Name: Paleta_decals
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &7312097575006394552
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3477545786907471695}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 5041383475324175605}
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!156049354 &8965765149826985971
-Grid:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3477545786907471695}
-  m_Enabled: 1
-  m_CellSize: {x: 1, y: 1, z: 1}
-  m_CellGap: {x: 0, y: 0, z: 0}
-  m_CellLayout: 0
-  m_CellSwizzle: 0
---- !u!114 &-6832172930673469002
+--- !u!114 &1456376911629628187
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

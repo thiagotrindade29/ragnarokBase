@@ -66,7 +66,7 @@ public class ProjectTests
         }
     }
 
-    /// <summary>Mesma celula, mesmo pivo e mesma altura do protagonista atual: a troca nao pode deslocar os pes.</summary>
+    /// <summary>Mesma celula, mesmo pivo e mesma altura do protagonista anterior: a troca nao pode deslocar os pes.</summary>
     [TestCase("guerreiro")] [TestCase("guerreiro_escudo")]
     public void GuerreiroTemEscalaEPivoDoProtagonista(string id)
     {

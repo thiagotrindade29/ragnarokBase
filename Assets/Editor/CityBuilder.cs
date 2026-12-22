@@ -259,14 +259,14 @@ namespace Solverde.EditorTools
             loop.Setup(frames, 8f, false);
             marker.SetActive(false);
 
-            GameObject player = Place(cast["hero"], people, map.ToWorld(map.spawnX, map.spawnY));
+            GameObject player = Place(cast["guerreiro"], people, map.ToWorld(map.spawnX, map.spawnY));
             player.name = "Jogador";
             var hud = new GameObject("Interface").AddComponent<Hud>();
             hud.SetPlayer(player.transform);
             player.AddComponent<Combatant>();
             player.AddComponent<PlayerController>().Setup(loop, hud);
             RuntimeAnimatorController Look(string id) => cast[id].GetComponent<Animator>().runtimeAnimatorController;
-            player.AddComponent<PlayerLook>().Setup(Look("hero"), Look("guerreiro"), Look("guerreiro_escudo"));
+            player.AddComponent<PlayerLook>().Setup(Look("guerreiro"), Look("guerreiro_escudo"));
 
             GameObject effects = Child(world, "Efeitos de combate");
             Sprite[] spark = ArtImporter.Load("Effects/hit_spark.png");
