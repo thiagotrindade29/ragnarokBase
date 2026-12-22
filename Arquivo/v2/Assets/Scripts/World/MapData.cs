@@ -1,0 +1,40 @@
+using System;
+using UnityEngine;
+
+namespace Solverde
+{
+    // Espelham os JSONs gerados por Tools/PixelForge (coordenadas em pixels, Y para baixo).
+    [Serializable] public class MapObject { public string id; public int x, y; }
+    [Serializable] public class MapNpc { public string sprite, name, sign; public int x, y, dir; public float wander; public string[] lines; }
+    [Serializable] public class MapZone { public string id, monster; public int x, y, w, h, max; }
+
+    [Serializable]
+    public class MapData
+    {
+        public string id, name;
+        public int width, height, tile, mosaicX, mosaicY, spawnX, spawnY, collisionCell;
+        public int[] ground, dirt, flag, grass, decals;
+        public int[] ambient;
+        public float shadowAlpha, glow;
+        public MapObject[] objects;
+        public MapNpc[] npcs;
+        public MapZone[] zones;
+        public string[] collision;
+
+        public static MapData Parse(TextAsset json) => JsonUtility.FromJson<MapData>(json.text);
+        public Vector3 ToWorld(float px, float py) => new Vector3(px / tile, -py / tile, 0f);
+    }
+
+    [Serializable]
+    public class ObjectMeta
+    {
+        public string id, file, shadow;
+        public int w, h, ax, ay, frames, sw, sh, sax, say, colW, colH, lightX, lightY;
+        public bool upper, flat;
+    }
+    [Serializable] public class ObjectMetaList { public ObjectMeta[] objects; }
+
+    [Serializable] public class AnimMeta { public string name, file; public int frames; public float fps; public bool loop; }
+    [Serializable] public class CharacterMeta { public string id; public int fw, fh, ax, ay; public AnimMeta[] anims; }
+    [Serializable] public class CharacterMetaList { public CharacterMeta[] characters; }
+}

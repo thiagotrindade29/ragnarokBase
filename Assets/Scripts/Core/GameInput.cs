@@ -1,0 +1,57 @@
+using UnityEngine;
+
+namespace Solverde
+{
+    /// <summary>O que o jogo precisa saber da entrada. Testes automatizados fornecem a propria fonte.</summary>
+    public interface IInputSource
+    {
+        Vector2 Pointer { get; }
+        bool ClickDown { get; }
+        bool ClickHeld { get; }
+        bool Cancel { get; }
+        /// <summary>+1 aproxima, -1 afasta, 0 parado.</summary>
+        int Zoom { get; }
+        CharacterAction? Action { get; }
+    }
+
+    /// <summary>Ponto unico de leitura de entrada.</summary>
+    public static class GameInput
+    {
+        private static readonly IInputSource Device = new DeviceInput();
+        private static IInputSource source = Device;
+
+        public static void Use(IInputSource custom) => source = custom ?? Device;
+
+        public static Vector2 Pointer => source.Pointer;
+        public static bool ClickDown => source.ClickDown;
+        public static bool ClickHeld => source.ClickHeld;
+        public static bool Cancel => source.Cancel;
+        public static int Zoom => source.Zoom;
+        /// <summary>Teclas 1 a 4: demonstram Attack, Skill, Hit e Death.</summary>
+        public static CharacterAction? DemoAction() => source.Action;
+
+        /// <summary>O mouse so vale com o jogo em foco e o cursor sobre a imagem: rolar ou clicar em outra janela nao afeta o jogo.</summary>
+        public static bool PointerInside(Vector2 p, int width, int height, bool focused) => focused && p.x >= 0f && p.y >= 0f && p.x < width && p.y < height;
+
+        private class DeviceInput : IInputSource
+        {
+            private static bool Inside => PointerInside(Input.mousePosition, Screen.width, Screen.height, Application.isFocused);
+            public Vector2 Pointer => Input.mousePosition;
+            public bool ClickDown => Inside && Input.GetMouseButtonDown(0);
+            public bool ClickHeld => Inside && Input.GetMouseButton(0);
+            public bool Cancel => Input.GetKeyDown(KeyCode.Escape);
+            public int Zoom { get { float y = Inside ? Input.mouseScrollDelta.y : 0f; return y > 0.01f ? 1 : y < -0.01f ? -1 : 0; } }
+            public CharacterAction? Action
+            {
+                get
+                {
+                    if (Input.GetKeyDown(KeyCode.Alpha1)) return CharacterAction.Attack;
+                    if (Input.GetKeyDown(KeyCode.Alpha2)) return CharacterAction.Skill;
+                    if (Input.GetKeyDown(KeyCode.Alpha3)) return CharacterAction.Hit;
+                    if (Input.GetKeyDown(KeyCode.Alpha4)) return CharacterAction.Death;
+                    return null;
+                }
+            }
+        }
+    }
+}

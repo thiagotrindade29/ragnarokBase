@@ -1,0 +1,92 @@
+# Solverde: MMORPG 2D em HD Pixel Art
+
+A cidade inicial roda no Unity, com a direção de arte da v2 (referência visual aprovada) e a câmera mais afastada.
+Sprites, mapa, interface, nomes e emblema são originais.
+
+## Requisitos
+
+- Unity **6000.7.1f1** (6.7 LTS), com suporte a build Windows (Mono).
+- Pacotes instalados pelo próprio Unity a partir de `Packages/manifest.json`: URP 17.7, uGUI, Test Framework e Pipeline.
+
+## Abrir e jogar
+
+1. Unity Hub: Add > Add project from disk > esta pasta.
+2. Abra `Assets/Scenes/Solverde_City.unity` e aperte Play.
+
+- Clique no chão para andar (segurar também funciona) e em um NPC para conversar. Esc cancela.
+- Roda do mouse: zoom em 3 níveis. O jogo começa no mais afastado.
+- Teclas 1 a 4: ataque, habilidade, dano e queda.
+
+**Solverde > Montar cidade inicial** recria a cena do zero e apaga ajustes feitos nela à mão.
+
+## Testar
+
+No Editor: Window > General > Test Runner, abas EditMode e PlayMode. Pela linha de comando, com o Editor aberto:
+
+```
+unity command test run --mode all --async-tests true --project-path .
+unity command test status --project-path .
+```
+
+## Gerar a build Windows
+
+Menu **Solverde > Gerar build Windows**. O jogo sai em `Build/Windows/Solverde.exe`; distribua a pasta inteira, menos `Solverde_BackUpThisFolder_ButDontShipItWithYourGame`.
+
+## Câmera
+
+`WorldView` desenha o mundo com 1 texel por pixel de arte e amplia a imagem com bordas nítidas. O zoom muda só o recorte exibido, por isso não borra.
+
+| Nível | Altura visível | Orthographic Size |
+|---|---|---|
+| Afastado (padrão) | 756 px | 11,81 |
+| Intermediário | 640 px | 10 |
+| Aproximado (igual à v2) | 540 px | 8,44 |
+
+A altura se ajusta em até 6% quando isso dá escala inteira na tela, e nunca mostra além do mapa.
+
+## Direção de arte
+
+| Item | Padrão |
+|---|---|
+| Tile | 32 x 32 px, 32 pixels por unidade |
+| Tela de referência | 16:9, 756 px de arte na altura |
+| Perspectiva | Top-down 3/4, piso e fachadas alinhados ao pixel |
+| Personagem | Cerca de 50 px de altura, 8 direções |
+| Paleta | Rampas de 7 tons: sombra fria, luz quente (`Tools/PixelForge/core.mjs`) |
+| Luz | Vem do alto à esquerda; sombras caem para a direita |
+
+Ordem das direções nos spritesheets, de cima para baixo: S, SW, W, NW, N, NE, E, SE.
+
+## Camadas (Sorting Layers)
+
+Objetos planos (lago, escada) ficam em `VegetacaoBaixa`, sob os personagens. Copas e telhados ficam translúcidos quando o jogador passa atrás.
+
+`Piso` > `Caminhos` > `VegetacaoBaixa` > `Sombras` > `Mundo` > `Superiores` > `Efeitos`
+
+Objetos e personagens ficam juntos em `Mundo` de propósito: a ordem entre eles muda conforme a posição dos pés
+(`YSort`). Em camadas separadas, o personagem ficaria sempre na frente ou sempre atrás das árvores.
+Na hierarquia da cena, construções, vegetação, objetos, personagens, colisões e áreas de monstros são grupos separados.
+
+## Pastas
+
+- `Assets/Sprites`: PNGs gerados e seus metadados (`objects.json`, `characters.json`).
+- `Assets/Resources/Maps/solverde.json`: terreno, objetos, NPCs, colisão e áreas de monstros.
+- `Assets/Scenes`, `Prefabs`, `Animations`, `Tilemaps`, `Materials`, `Settings`: gerados pelo menu Solverde a partir da arte e do mapa.
+- `Assets/Scripts`: jogo. `Assets/Editor`: importação da arte, montagem da cena e build.
+- `Assets/Tests`: testes EditMode e PlayMode.
+- `Docs`: capturas. `Arquivo/v1` e `Arquivo/v2`: versões anteriores, preservadas.
+- `Preview/index.html`: visualização auxiliar no navegador. O jogo oficial é o do Unity.
+- `Tools/PixelForge`: gerador da arte e do mapa. Usa só Node, sem dependências.
+
+## Alterar arte ou mapa
+
+```
+node Tools/PixelForge/build.mjs            # toda a arte
+node Tools/PixelForge/build.mjs house_tall # só o que casar com o filtro
+node Tools/PixelForge/map.mjs              # mapa; rode depois de mudar objetos
+node Tools/PixelForge/check.mjs            # confere PNGs, quadros e mapa
+node Tools/PixelForge/render.mjs saida.png # imagem do mapa inteiro, sem navegador
+```
+
+Os sprites são desenhados a partir de formas matemáticas e gravados como PNG 2D de paleta limitada. Não há modelo 3D no jogo.
+Um PNG feito à mão pode substituir qualquer sprite se mantiver o mesmo tamanho; nesse caso, não regenere aquele item.
