@@ -84,6 +84,7 @@ Hoje quem responde é `LocalAuthority`. Em rede, o servidor pode rodar essa mesm
 - **Migração da versão 1:** nada se perde. O personagem vira Guerreiro e recebe para distribuir os pontos dos níveis que já tinha. O arquivo antigo fica guardado em `progresso.sav.v1`.
 - **Escrita atômica:** grava em um arquivo temporário e troca de uma vez. A versão anterior fica em `progresso.sav.bak`.
 - **Arquivo inválido:** é renomeado com final `.invalido`, nunca apagado, e o jogo usa a cópia. Sem cópia válida, começa um personagem novo e avisa na tela. Um arquivo de versão mais nova recebe o mesmo tratamento.
+- **Se o nome do jogo mudar:** a pasta muda junto. O jogo procura o progresso na pasta antiga, copia, confere e avisa; o original não é tocado (`SaveHome.cs`). Ver [plano_migracao_nome.md](plano_migracao_nome.md).
 - **Limite:** a verificação detecta danos, não trapaça. Um arquivo local pode ser editado de propósito; só um servidor resolve isso.
 
 Para recomeçar do zero, feche o jogo e mova `progresso.sav` e `progresso.sav.bak` para outra pasta.

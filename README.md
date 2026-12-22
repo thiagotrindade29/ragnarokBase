@@ -29,6 +29,7 @@ Sprites, mapa, interface, nomes e emblema são originais.
 | Brotolho | Campina e roça | Só briga se for atacado |
 | Musgorra | Lago | Só briga se for atacada; lenta e resistente |
 | Espinhaço | Ruínas | Ataca quem chega perto |
+| Basatú | Pedreira e rochas perto das ruínas | Guarda um território, persegue pouco e volta para casa; níveis 6 a 9 |
 
 - A vida volta sozinha depois de 4 segundos sem lutar. Quem cai acorda na praça com a vida cheia.
 - Todos os números ficam em `Assets/Resources/Data/combat.json` (vida, ataque, defesa, visão, velocidade, retorno).
@@ -38,6 +39,9 @@ Sprites, mapa, interface, nomes e emblema são originais.
 
 Níveis, classe, atributos, equipamentos, lojas e gravação estão em [Docs/progressao.md](Docs/progressao.md).
 O ritmo de jogo está em [Docs/relatorio_balanceamento.md](Docs/relatorio_balanceamento.md).
+O que vem a seguir está em [Docs/plano_sistemas.md](Docs/plano_sistemas.md).
+
+"Solverde" é o nome da cidade e, por enquanto, do projeto. O nome proposto para o jogo é Ardelume, ainda sem aprovação: [Docs/identidade_marca.md](Docs/identidade_marca.md).
 
 ## Testar
 

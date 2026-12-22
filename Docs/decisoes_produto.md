@@ -2,6 +2,23 @@
 
 A mais recente vem primeiro. Quem decide é o responsável pelo produto.
 
+## 2026-12-22: Campos do Sul até o nível 8 e proposta de novo nome
+
+**Decisão:** o mapa atende os níveis 1 a 8, com um quarto monstro, o Basatú. A curva de experiência não muda sem evidência de que é preciso.
+
+- Os valores iniciais do Basatú eram um ponto de partida e foram ajustados por simulação e teste. O motivo de cada um está no [relatório](relatorio_balanceamento.md).
+- O trabalho está no ramo `campos-nivel-8`. Merge em `main` e envio ao GitHub dependem de autorização.
+
+**Decisão:** Solverde deixa de ser tratado como nome definitivo do produto e continua como nome da cidade.
+
+- **Ardelume** é a proposta principal, com o subtítulo provisório "Crônicas do Primeiro Reino". **Ainda não foi aprovado:** faltam a aprovação final e a pesquisa de marca. Ver [identidade_marca.md](identidade_marca.md).
+- Nada é renomeado nesta etapa, nem repositório, assemblies ou namespaces. Ver [plano_migracao_nome.md](plano_migracao_nome.md).
+- Antes de qualquer troca, o jogo precisa encontrar o progresso antigo. Isso já está feito.
+
+**Decisão:** toda base de referência é registrada em [referencias.md](referencias.md) antes do uso.
+
+**Em aberto:** a ordem dos próximos sistemas, proposta em [plano_sistemas.md](plano_sistemas.md).
+
 ## 2026-12-22: Guerreiro como protagonista padrão
 
 **Decisão:** aprovado. O Guerreiro é o visual padrão de Solverde, inclusive para personagens novos.
@@ -26,4 +43,4 @@ Enquanto o alcance desta decisão não for detalhado, continuam valendo os limit
 
 **Motivos:** o rAthena usa a licença GPL v3. Copiar código ou dados dele pode obrigar Solverde a adotar a mesma licença. Nomes, personagens e arte de Ragnarok pertencem aos donos do jogo.
 
-**Em aberto:** quais sistemas entram primeiro e quão perto do original eles devem ficar.
+**Em aberto:** quais sistemas entram primeiro e quão perto do original eles devem ficar. Há uma proposta em [plano_sistemas.md](plano_sistemas.md).
