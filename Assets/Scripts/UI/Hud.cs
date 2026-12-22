@@ -94,7 +94,7 @@ namespace Solverde
                 Outlined(n.at + Vector3.up * (0.25f + 0.9f * (1f - (1f - t) * (1f - t))), 0f, n.text, n.size, c);
             }
 
-            string help = WorldMap.Current.HasMonsters ? "Clique nos monstros para atacar e nos itens para pegar.  I: mochila.  Q: poção.  Roda: zoom.  Esc: parar" : "Clique para andar ou falar.  I: mochila.  Q: poção.  Roda: zoom.  1 a 4: animações";
+            string help = WorldMap.Current.HasMonsters ? "Clique nos monstros para atacar e nos itens para pegar.  I: mochila.  C: personagem.  Q: poção.  Roda: zoom.  Esc: parar" : "Clique para andar ou falar.  I: mochila.  C: personagem.  Q: poção.  Roda: zoom.  1 a 4: animações";
             float w = Measure(help, 10.5f, FontStyle.Normal).x + 24f * k;
             Panel(new Rect(10f * k, 10f * k, w, 44f * k));
             Text(new Rect(22f * k, 14f * k, w, 20f * k), WorldMap.Current.Data.name, 15f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
@@ -128,7 +128,7 @@ namespace Solverde
             float part = (float)f.Hp / f.Stats.maxHp;
             var r = new Rect(10f * k, 59f * k, 214f * k, 64f * k);
             Panel(r);
-            Text(new Rect(r.x + 12f * k, r.y + 5f * k, 120f * k, 16f * k), "Nível " + hero.Level, 11.5f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
+            Text(new Rect(r.x + 12f * k, r.y + 5f * k, 120f * k, 16f * k), hero.Class.name + "  Nv. " + hero.Level, 11.5f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
             Purse(r.xMax - 10f * k, r.y + 5f * k);
             Meter(r, 24f, "Vida", part, part > 0.3f ? new Color32(98, 171, 77, 255) : new Color32(207, 74, 66, 255), f.Hp + " / " + f.Stats.maxHp);
             Meter(r, 42f, "Exp", hero.AtMaxLevel ? 1f : (float)hero.Exp / hero.ExpToNext, new Color32(226, 170, 62, 255), hero.AtMaxLevel ? "Máximo" : hero.Exp + " / " + hero.ExpToNext);

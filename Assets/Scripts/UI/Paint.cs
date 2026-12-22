@@ -5,7 +5,7 @@ namespace Solverde
     /// <summary>Desenho da interface no estilo do jogo (pergaminho creme, borda vinho). So vale dentro de OnGUI, no evento Repaint.</summary>
     public static class Paint
     {
-        public static readonly Color Paper = new Color32(251, 243, 223, 255), Border = new Color32(91, 58, 63, 255), Ink = new Color32(59, 42, 63, 255), Accent = new Color32(160, 58, 63, 255);
+        public static readonly Color Paper = new Color32(251, 243, 223, 255), Border = new Color32(91, 58, 63, 255), Ink = new Color32(59, 42, 63, 255), Accent = new Color32(160, 58, 63, 255), Better = new Color32(58, 122, 52, 255);
         public static readonly Color Muted = new Color32(128, 103, 124, 255), Gold = new Color32(255, 227, 154, 255);
 
         /// <summary>Tamanho de uma unidade da interface: 1 em 720 linhas.</summary>
@@ -64,10 +64,13 @@ namespace Solverde
             Icon(new Rect(right - w - 18f * K, y + 1f * K, 14f * K, 14f * K), ItemArt.Current.coin);
         }
 
-        public static void Icon(Rect r, Sprite sprite, float alpha = 1f)
+        public static void Icon(Rect r, Sprite sprite, float alpha = 1f) => Icon(r, sprite, new Rect(0f, 0f, sprite.rect.width, sprite.rect.height), alpha);
+
+        /// <summary>Desenha so um trecho do sprite, em pixels a partir do canto inferior esquerdo.</summary>
+        public static void Icon(Rect r, Sprite sprite, Rect part, float alpha = 1f)
         {
             Texture2D t = sprite.texture;
-            Rect uv = sprite.rect;
+            var uv = new Rect(sprite.rect.x + part.x, sprite.rect.y + part.y, part.width, part.height);
             Color before = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, alpha);
             GUI.DrawTextureWithTexCoords(r, t, new Rect(uv.x / t.width, uv.y / t.height, uv.width / t.width, uv.height / t.height));

@@ -23,7 +23,7 @@ public class ProgressPlayTests
     public void Prepare() { TestSession.Begin(); input = new FakeInput(); GameInput.Use(input); Combatant.Dice = new Lucky(); Random.InitState(7); }
 
     [TearDown]
-    public void Restore() { GameInput.Use(null); Combatant.Dice = new Dice(1); TestSession.End(); }
+    public void Restore() { GameInput.Use(null); Combatant.Dice = new Dice(1); PlayerLook.UseWarrior = false; TestSession.End(); }
 
     private static IEnumerator Open(string scene) { yield return SceneManager.LoadSceneAsync(scene); yield return null; }
 
@@ -160,6 +160,93 @@ public class ProgressPlayTests
         yield return Press("do:use");
         Assert.AreEqual(2, Progress.Hero.Count("fruta"));
         Assert.That(Hero.Fighter.Hp, Is.InRange(hp + 15, hp + 17));
+    }
+
+    [UnityTest]
+    public IEnumerator PontosDistribuidosPelaJanelaMudamOCombateEFicamGravados()
+    {
+        Give(0, 4, "elmo_vigia");
+        yield return Open(City);
+        Vector2 stand = Hero.Position;
+        input.Target = stand;
+        input.Character = true; yield return null; input.Character = false;
+        Assert.IsTrue(Hud.Current.Windows.CharacterOpen);
+        Assert.AreEqual(9, Progress.Hero.Points);
+        int attack = Hero.Fighter.Stats.attack, hp = Hero.Fighter.Stats.maxHp;
+        float interval = Hero.Fighter.Stats.interval;
+        yield return Press("raise:forca");
+        yield return Press("raise:forca");
+        Assert.AreEqual(attack + 2, Hero.Fighter.Stats.attack, "vale na hora, no corpo que luta");
+        yield return Press("raise:vigor");
+        Assert.AreEqual(hp + 5, Hero.Fighter.Stats.maxHp);
+        yield return Press("raise:agilidade");
+        Assert.Less(Hero.Fighter.Stats.interval, interval);
+        for (int i = 0; i < 5; i++) yield return Press("raise:sorte");
+        Assert.AreEqual(0, Progress.Hero.Points);
+        yield return new WaitForEndOfFrame();
+        Assert.IsNull(Hud.Current.Windows.Find("raise:forca"), "sem pontos nao ha botao");
+        input.Bag = true; yield return null; input.Bag = false;
+        yield return Press("bag:elmo_vigia");
+        yield return Press("do:wear");
+        Assert.AreEqual("elmo_vigia", Progress.Hero.Worn(ItemKind.Head).id);
+        Assert.AreEqual(hp + 15, Hero.Fighter.Stats.maxHp);
+        Assert.AreEqual(stand, Hero.Position);
+        Progress.Save();
+        Progress.UseFile(TestSession.SavePath);
+        yield return Open(Field);
+        Assert.AreEqual(0, Progress.Hero.Points);
+        Assert.AreEqual(attack + 2, Hero.Fighter.Stats.attack);
+        Assert.AreEqual("elmo_vigia", Progress.Hero.Worn(ItemKind.Head).id);
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [UnityTest]
+    public IEnumerator EquipamentoAcimaDoNivelERecusadoNaInterface()
+    {
+        Give(0, 1, "peitoral_alvorecer");
+        yield return Open(City);
+        yield return Press("quick:bag");
+        yield return Press("bag:peitoral_alvorecer");
+        yield return Press("do:wear");
+        Assert.IsNull(Progress.Hero.Worn(ItemKind.Armor));
+        Assert.AreEqual(3, Progress.Hero.Count("peitoral_alvorecer"));
+    }
+
+    [UnityTest]
+    public IEnumerator GuerreiroTocaTudoNasOitoDirecoesEMostraOEscudo()
+    {
+        Give(0, 2, "broquel");
+        yield return Open(City);
+        var sprite = Hero.GetComponent<SpriteRenderer>();
+        CharacterAnimator body = Hero.Mover.Animator;
+        StringAssert.StartsWith("hero_", sprite.sprite.name, "o protagonista atual continua sendo o padrao");
+        input.Target = Hero.Position;
+        yield return Press("quick:character");
+        yield return Press("do:look");
+        yield return null;
+        StringAssert.StartsWith("guerreiro_idle", sprite.sprite.name);
+        var idle = new System.Collections.Generic.HashSet<string>();
+        foreach (Vector2 d in CharacterAnimator.Directions) { body.Face(d); yield return null; yield return null; idle.Add(sprite.sprite.name); }
+        Assert.AreEqual(8, idle.Count, "oito direcoes");
+        foreach (CharacterAction a in new[] { CharacterAction.Attack, CharacterAction.Skill, CharacterAction.Hit, CharacterAction.Death })
+        {
+            body.Play(a);
+            yield return Until(() => sprite.sprite.name.StartsWith("guerreiro_" + a.ToString().ToLowerInvariant()), 1f, "animacao " + a);
+            yield return Until(() => !body.Busy, 4f, "fim de " + a);
+        }
+        body.SetMoving(true);
+        yield return Until(() => sprite.sprite.name.StartsWith("guerreiro_walk"), 1f, "andar");
+        body.SetMoving(false);
+        Progress.Wear(Progress.Data.Tables.Items["broquel"]);
+        yield return Until(() => sprite.sprite.name.StartsWith("guerreiro_escudo_idle"), 1f, "escudo no sprite");
+        yield return Open(Field);
+        yield return null;
+        StringAssert.StartsWith("guerreiro_escudo", Hero.GetComponent<SpriteRenderer>().sprite.name, "a escolha vale no outro mapa");
+        yield return Press("quick:character");
+        yield return Press("do:look");
+        yield return null;
+        StringAssert.StartsWith("hero_", Hero.GetComponent<SpriteRenderer>().sprite.name);
+        LogAssert.NoUnexpectedReceived();
     }
 
     private IEnumerator Visit(string npc)

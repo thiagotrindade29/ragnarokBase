@@ -60,6 +60,7 @@ namespace Solverde
                 return;
             }
             if (GameInput.Bag) hud.Windows.ToggleBag();
+            if (GameInput.Character) hud.Windows.ToggleCharacter();
             if (GameInput.Potion) Progress.Drink();
             if (Demonstrating()) return;
 

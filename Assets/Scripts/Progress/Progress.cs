@@ -159,7 +159,8 @@ namespace Solverde
             return false;
         }
 
-        private static string Explain(Refusal r)
+        /// <summary>Motivo de uma recusa, para mostrar ao jogador.</summary>
+        public static string Explain(Refusal r)
         {
             switch (r)
             {
