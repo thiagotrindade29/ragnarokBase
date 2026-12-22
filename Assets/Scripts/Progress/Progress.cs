@@ -29,7 +29,10 @@ namespace Solverde
         public static ICharacterView Hero => Authority.State;
         /// <summary>Vida levada entre mapas e sessoes; -1 = cheia.</summary>
         public static int Hp { get; private set; } = -1;
-/// <summary>Arquivo do jogador. "-progresso caminho" na linha de comando usa outro arquivo.</summary>
+        /// <summary>Pastas "empresa/produto" que o jogo ja usou. Ao mudar o nome do jogo, acrescente aqui o anterior.</summary>
+        private static readonly string[] FormerHomes = { "Solverde/Solverde" };
+
+        /// <summary>Arquivo do jogador. "-progresso caminho" na linha de comando usa outro arquivo.</summary>
         public static string DefaultPath
         {
             get
@@ -45,9 +48,20 @@ namespace Solverde
         private static void Restart()
         {
             data = null;
-            UseFile(DefaultPath);
+            UseFile(FindSave(out MoveOutcome moved));
+            if (moved == MoveOutcome.Copied) Notices.Enqueue("Seu progresso veio da pasta antiga do jogo. O original continua lá.");
+            if (moved == MoveOutcome.Failed) Notices.Enqueue("Não foi possível copiar o progresso antigo. O jogo continua usando o arquivo original.");
             Application.quitting -= Save;
             Application.quitting += Save;
+        }
+
+        private static string FindSave(out MoveOutcome moved)
+        {
+            moved = MoveOutcome.NotNeeded;
+            string path = DefaultPath, home = Path.GetFullPath(Application.persistentDataPath);
+            if (!string.Equals(Path.GetDirectoryName(path), home, StringComparison.OrdinalIgnoreCase)) return path; // escolhido na linha de comando
+            string root = Path.GetDirectoryName(Path.GetDirectoryName(home));
+            return SaveHome.Settle(path, Array.ConvertAll(FormerHomes, f => Path.Combine(root, f, Path.GetFileName(path))), out moved);
         }
 
         /// <summary>Troca o arquivo e esquece o que estava na memoria. Testes usam uma pasta temporaria.</summary>
