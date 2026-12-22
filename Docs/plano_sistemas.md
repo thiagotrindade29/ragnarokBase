@@ -41,7 +41,7 @@ O que eu mudaria em relação ao original, mantendo a essência:
 | Etapa | Entrega | Por que nesta posição |
 |---|---|---|
 | **1. Habilidades do Guerreiro** ([feita e aprovada](habilidades_guerreiro.md)) | Energia, cinco habilidades e barra de atalhos. O Intelecto ficou reservado para uma classe de magia | É o que mais muda a sensação de jogar. Hoje o combate é só o ataque básico |
-| **2. Refino com o Dorn** ([feita, aguarda aprovação](refino.md)) | Melhorar armas e armaduras com fragmento de basalto e núcleo mineral | Dá destino aos itens do Basatú e ao dinheiro que sobra depois do nível 7 |
+| **2. Refino com o Dorn** ([feita e aprovada](refino.md)) | Melhorar armas e armaduras com fragmento de basalto e núcleo mineral | Dá destino aos itens do Basatú e ao dinheiro que sobra depois do nível 7 |
 | **3. Teste de rede** | Dois jogadores se vendo e lutando no mesmo campo, com servidor simples | É o maior risco do projeto. Quanto mais sistemas existirem antes, mais caro fica adaptar |
 | **4. Elementos, tamanhos e cartas** | Fraquezas dos monstros e encaixes com nome e regras próprios | Faz a escolha do equipamento importar |
 | **5. Missões e segunda região** | Missões, um mapa novo e um chefe, níveis 8 a 15 | Conteúdo para os sistemas acima |
