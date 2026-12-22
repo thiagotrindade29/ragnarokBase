@@ -67,4 +67,4 @@ Enquanto o alcance desta decisão não for detalhado, continuam valendo os limit
 - Curva de experiência e monstros sem alteração.
 - Feita no ramo `habilidades-guerreiro`. Merge em `main` e envio ao GitHub dependem de nova autorização.
 
-**Em aberto:** a aprovação da etapa pelo responsável do produto.
+**Resultado:** etapa aprovada pelo responsável do produto em 2026-12-22. A aprovação não incluiu merge nem envio.
