@@ -6,7 +6,8 @@ namespace Solverde.Rules
 {
     /// <summary>Por que um pedido foi recusado. None = aceito.</summary>
     public enum Refusal { None, UnknownItem, NotOwned, BagFull, LevelTooLow, NotUsable, NotNeeded, NotEnoughGold, ShopRefuses, UnknownDrop, WrongClass, NoPoints, UnknownAttribute,
-        UnknownSkill, SkillAtMax, NeedsSkill, NoSkillPoints, SkillNotLearned, NeedsShield, SkillResting, NoEnergy }
+        UnknownSkill, SkillAtMax, NeedsSkill, NoSkillPoints, SkillNotLearned, NeedsShield, SkillResting, NoEnergy,
+        NotRefinable, RefineAtMax, NoMaterial }
 
     [Serializable]
     public class Drop { public int id; public string item; }
@@ -39,6 +40,10 @@ namespace Solverde.Rules
         void SortBag();
         Refusal Buy(string npc, string item, int count);
         Refusal Sell(string npc, string item, int count);
+        /// <summary>Tenta subir um grau de uma peca vestida ou da mochila.</summary>
+        RefineResult Refine(string npc, string item, bool wearing);
+        /// <summary>Passa o grau de uma peca para outra do mesmo lugar do corpo.</summary>
+        Refusal Inherit(string npc, string from, bool fromWorn, string to, bool toWorn);
     }
 
     /// <summary>Leitura do personagem, sem nenhum jeito de altera-lo.</summary>
@@ -68,6 +73,9 @@ namespace Solverde.Rules
         int SkillPoints { get; }
         Refusal CanLearn(string skill);
         Refusal CanUse(SkillDef skill);
+        /// <summary>None = tem a peca, o material e as moedas para tentar agora.</summary>
+        Refusal CanRefine(Item piece, bool wearing);
+        Refusal CanInherit(Item from, bool fromWorn, Item to, bool toWorn);
     }
 
     /// <summary>Tabelas do jogo, vindas dos arquivos de dados.</summary>
@@ -78,7 +86,9 @@ namespace Solverde.Rules
         public AttributeDef[] Attributes;
         public PointRules Points;
         public IReadOnlyDictionary<string, SkillDef> Skills;
+        /// <summary>Inclui uma versao por grau de refino.</summary>
         public IReadOnlyDictionary<string, Item> Items;
+        public Refining Refining;
         public IReadOnlyDictionary<string, Shop> Shops;
         public IReadOnlyDictionary<string, Bounty> Bounties;
     }
@@ -146,5 +156,7 @@ namespace Solverde.Rules
 
         public Refusal Buy(string npc, string id, int count) => !tables.Items.TryGetValue(id, out Item item) ? Refusal.UnknownItem : tables.Shops.TryGetValue(npc, out Shop s) ? s.Buy(who, item, count) : Refusal.ShopRefuses;
         public Refusal Sell(string npc, string id, int count) => !tables.Items.TryGetValue(id, out Item item) ? Refusal.UnknownItem : tables.Shops.TryGetValue(npc, out Shop s) ? s.Sell(who, item, count) : Refusal.ShopRefuses;
+        public RefineResult Refine(string npc, string id, bool wearing) => npc != tables.Refining.npc ? new RefineResult { refusal = Refusal.ShopRefuses, item = id } : !tables.Items.TryGetValue(id ?? "", out Item item) ? new RefineResult { refusal = Refusal.UnknownItem, item = id } : who.Refine(item, wearing, dice());
+        public Refusal Inherit(string npc, string from, bool fromWorn, string to, bool toWorn) => npc != tables.Refining.npc ? Refusal.ShopRefuses : !tables.Items.TryGetValue(from ?? "", out Item a) || !tables.Items.TryGetValue(to ?? "", out Item b) ? Refusal.UnknownItem : who.Inherit(a, fromWorn, b, toWorn);
     }
 }

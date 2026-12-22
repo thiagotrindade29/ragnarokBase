@@ -68,3 +68,12 @@ Enquanto o alcance desta decisão não for detalhado, continuam valendo os limit
 - Feita no ramo `habilidades-guerreiro`. Merge em `main` e envio ao GitHub dependem de nova autorização.
 
 **Resultado:** etapa aprovada pelo responsável do produto em 2026-12-22. A aprovação não incluiu merge nem envio.
+
+## 2026-12-22: início do refino com o Dorn
+
+**Decisão:** o responsável do produto mandou começar a etapa 2 do plano, o [refino de equipamentos](refino.md).
+
+- Cinco graus, os dois primeiros garantidos. A falha custa material e moedas, nunca a peça nem o grau.
+- O grau passa da peça antiga para a nova, para que refinar cedo não seja desperdício.
+- Curva de experiência, monstros e drops sem alteração.
+- Feita no ramo `refino-equipamentos`. Merge em `main` e envio ao GitHub dependem de nova autorização.

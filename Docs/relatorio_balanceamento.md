@@ -53,7 +53,7 @@ As tabelas saem dos testes em `Assets/Tests/EditMode` (`BalanceTests.cs` e `Fiel
 
 Até o nível 8: antes 21 min 56 s, agora 20 min 03 s.
 
-A renda por minuto **cai** nos níveis 5, 6, 8 e 9: o Basatú troca dinheiro por experiência. Isso segura a inflação, mas atrasa as compras caras. O refino, proposto em [plano_sistemas.md](plano_sistemas.md), daria outro uso aos minerais.
+A renda por minuto **cai** nos níveis 5, 6, 8 e 9: o Basatú troca dinheiro por experiência. Isso segura a inflação, mas atrasa as compras caras. O [refino com o Dorn](refino.md), feito depois deste relatório, dá outro uso aos minerais.
 
 ## Níveis 5 a 8, lado a lado
 

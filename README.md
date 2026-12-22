@@ -38,7 +38,7 @@ Sprites, mapa, interface, nomes e emblema são originais.
 - `Assets/Scripts/Combat` liga as regras às animações, aos cliques e às áreas de monstros.
 - Ainda não há som nem multijogador.
 
-As habilidades do Guerreiro estão em [Docs/habilidades_guerreiro.md](Docs/habilidades_guerreiro.md).
+As habilidades do Guerreiro estão em [Docs/habilidades_guerreiro.md](Docs/habilidades_guerreiro.md) e o refino de equipamentos, em [Docs/refino.md](Docs/refino.md).
 Níveis, classe, atributos, equipamentos, lojas e gravação estão em [Docs/progressao.md](Docs/progressao.md).
 O ritmo de jogo está em [Docs/relatorio_balanceamento.md](Docs/relatorio_balanceamento.md).
 O que vem a seguir está em [Docs/plano_sistemas.md](Docs/plano_sistemas.md).

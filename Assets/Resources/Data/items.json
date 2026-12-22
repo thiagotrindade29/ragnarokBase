@@ -9,25 +9,25 @@
     {"id": "cogumelo", "name": "Cogumelo laranja", "kind": "material", "price": 24, "text": "Cresce no casco das Musgorras. Rurik paga mais."},
     {"id": "espinho", "name": "Espinho rígido", "kind": "material", "price": 26, "text": "Afiado como agulha."},
     {"id": "presa", "name": "Presa de marfim", "kind": "material", "price": 110, "text": "Troféu de quem venceu um Espinhaço."},
-    {"id": "basalto", "name": "Fragmento de basalto", "kind": "material", "price": 50, "text": "Pesado e frio. O Dorn usa no fundo da forja."},
-    {"id": "nucleo", "name": "Núcleo mineral", "kind": "material", "price": 220, "text": "Raro. Pulsa devagar, como se respirasse."},
+    {"id": "basalto", "name": "Fragmento de basalto", "kind": "material", "price": 50, "text": "Pesado e frio. O Dorn usa para refinar equipamentos."},
+    {"id": "nucleo", "name": "Núcleo mineral", "kind": "material", "price": 220, "text": "Raro. Só ele leva uma peça além do +3."},
     {"id": "fruta", "name": "Frutinha", "kind": "potion", "price": 8, "text": "Doce e fresca.", "heal": 15},
     {"id": "pao", "name": "Pão de mel", "kind": "potion", "price": 15, "text": "Ainda quentinho.", "heal": 30},
     {"id": "pocao", "name": "Poção rosa", "kind": "potion", "price": 28, "text": "Fecha arranhões na hora.", "heal": 60},
     {"id": "pocao_grande", "name": "Poção rosa grande", "kind": "potion", "price": 75, "text": "Para lutas difíceis.", "heal": 160},
     {"id": "espada_treino", "name": "Espada de treino", "kind": "weapon", "type": "espada", "price": 20, "text": "A primeira de todo aventureiro."},
-    {"id": "espada_ferro", "name": "Espada de ferro", "kind": "weapon", "type": "espada", "price": 260, "text": "Forjada pelo Dorn.", "level": 2, "attack": 7},
-    {"id": "espada_aco", "name": "Espada de aço", "kind": "weapon", "type": "espada", "price": 780, "text": "Canta quando corta.", "level": 5, "attack": 16},
-    {"id": "colete", "name": "Colete de couro", "kind": "armor", "type": "leve", "price": 220, "text": "Leve e resistente.", "level": 2, "defense": 3, "maxHp": 12},
-    {"id": "malha", "name": "Cota de malha", "kind": "armor", "type": "pesada", "price": 720, "text": "Mil anéis de aço.", "level": 5, "defense": 7, "maxHp": 35},
+    {"id": "espada_ferro", "name": "Espada de ferro", "kind": "weapon", "type": "espada", "price": 260, "text": "Forjada pelo Dorn.", "level": 2, "attack": 7, "refine": {"attack": 2}},
+    {"id": "espada_aco", "name": "Espada de aço", "kind": "weapon", "type": "espada", "price": 780, "text": "Canta quando corta.", "level": 5, "attack": 16, "refine": {"attack": 3}},
+    {"id": "colete", "name": "Colete de couro", "kind": "armor", "type": "leve", "price": 220, "text": "Leve e resistente.", "level": 2, "defense": 3, "maxHp": 12, "refine": {"maxHp": 10}},
+    {"id": "malha", "name": "Cota de malha", "kind": "armor", "type": "pesada", "price": 720, "text": "Mil anéis de aço.", "level": 5, "defense": 7, "maxHp": 35, "refine": {"maxHp": 14}},
     {"id": "amuleto_folha", "name": "Amuleto de folha", "kind": "charm", "type": "amuleto", "price": 300, "text": "Os pés ficam mais leves.", "level": 3, "evasion": 8},
     {"id": "amuleto_presa", "name": "Amuleto de presa", "kind": "charm", "type": "amuleto", "price": 620, "text": "Desperta o instinto de caça.", "level": 4, "critical": 0.1},
-    {"id": "broquel", "name": "Broquel de carvalho", "kind": "shield", "type": "escudo", "price": 190, "text": "Pequeno, mas já salvou muita gente.", "level": 2, "defense": 2, "attributes": [{"id": "vigor", "value": 1}]},
-    {"id": "guarda_folha", "name": "Guarda-folha", "kind": "shield", "type": "escudo", "price": 880, "text": "O brasão é a folha de Solverde.", "level": 6, "defense": 5, "attributes": [{"id": "vigor", "value": 2}]},
-    {"id": "elmo_vigia", "name": "Elmo de vigia", "kind": "head", "type": "pesada", "price": 320, "text": "Herança dos guardas do portão norte.", "level": 3, "defense": 2, "maxHp": 10},
-    {"id": "botas_trilha", "name": "Botas de trilha", "kind": "boots", "type": "leve", "price": 170, "text": "Conhecem cada pedra dos Campos do Sul.", "level": 2, "evasion": 3, "attributes": [{"id": "agilidade", "value": 1}]},
-    {"id": "lamina_clararrio", "name": "Lâmina Clararrio", "kind": "weapon", "type": "espada", "price": 1650, "text": "Temperada nas águas frias da serra.", "level": 7, "attack": 22, "attributes": [{"id": "forca", "value": 2}]},
-    {"id": "peitoral_alvorecer", "name": "Peitoral Alvorecer", "kind": "armor", "type": "pesada", "price": 1900, "text": "Reluz quando o sol nasce.", "level": 8, "defense": 10, "maxHp": 50, "attributes": [{"id": "vigor", "value": 2}]}
+    {"id": "broquel", "name": "Broquel de carvalho", "kind": "shield", "type": "escudo", "price": 190, "text": "Pequeno, mas já salvou muita gente.", "level": 2, "defense": 2, "attributes": [{"id": "vigor", "value": 1}], "refine": {"maxHp": 6}},
+    {"id": "guarda_folha", "name": "Guarda-folha", "kind": "shield", "type": "escudo", "price": 880, "text": "O brasão é a folha de Solverde.", "level": 6, "defense": 5, "attributes": [{"id": "vigor", "value": 2}], "refine": {"maxHp": 9}},
+    {"id": "elmo_vigia", "name": "Elmo de vigia", "kind": "head", "type": "pesada", "price": 320, "text": "Herança dos guardas do portão norte.", "level": 3, "defense": 2, "maxHp": 10, "refine": {"maxHp": 7}},
+    {"id": "botas_trilha", "name": "Botas de trilha", "kind": "boots", "type": "leve", "price": 170, "text": "Conhecem cada pedra dos Campos do Sul.", "level": 2, "evasion": 3, "attributes": [{"id": "agilidade", "value": 1}], "refine": {"evasion": 1}},
+    {"id": "lamina_clararrio", "name": "Lâmina Clararrio", "kind": "weapon", "type": "espada", "price": 1650, "text": "Temperada nas águas frias da serra.", "level": 7, "attack": 22, "attributes": [{"id": "forca", "value": 2}], "refine": {"attack": 4}},
+    {"id": "peitoral_alvorecer", "name": "Peitoral Alvorecer", "kind": "armor", "type": "pesada", "price": 1900, "text": "Reluz quando o sol nasce.", "level": 8, "defense": 10, "maxHp": 50, "attributes": [{"id": "vigor", "value": 2}], "refine": {"maxHp": 18}}
   ],
   "shops": [
     {"npc": "Pípia", "sells": ["fruta"], "buys": [], "rate": 0.5},
@@ -37,5 +37,16 @@
     {"npc": "Tarin", "sells": ["botas_trilha", "amuleto_folha", "amuleto_presa"], "buys": [], "rate": 0.5},
     {"npc": "Kaleb", "sells": ["pocao_grande", "amuleto_presa", "lamina_clararrio", "peitoral_alvorecer"], "buys": [], "rate": 0.5},
     {"npc": "Rurik", "sells": [], "buys": ["cogumelo"], "rate": 0.75}
-  ]
+  ],
+  "refining": {
+    "npc": "Ferreiro Dorn",
+    "inheritRate": 0.05,
+    "steps": [
+      {"gold": 10, "chance": 1, "needs": [{"item": "basalto", "count": 1}]},
+      {"gold": 20, "chance": 1, "needs": [{"item": "basalto", "count": 2}]},
+      {"gold": 50, "chance": 0.8, "needs": [{"item": "basalto", "count": 3}]},
+      {"gold": 120, "chance": 0.6, "needs": [{"item": "basalto", "count": 4}, {"item": "nucleo", "count": 1}]},
+      {"gold": 250, "chance": 0.45, "needs": [{"item": "basalto", "count": 5}, {"item": "nucleo", "count": 1}]}
+    ]
+  }
 }

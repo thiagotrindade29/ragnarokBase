@@ -189,7 +189,7 @@ Sem o Basatú, o mesmo trecho levava 18 min 00 s.
 | Manter curva, atributos e os 92 de exp do Basatú | Não | — |
 | Mostrar o nível de cada monstro, com cor conforme o perigo | Só a tela | Sim |
 | Não juntar dois Basatús no mesmo lugar | Não | — |
-| Dar uso ao basalto e ao núcleo, pelo refino | Sim | Sim; etapa 2 do plano |
+| Dar uso ao basalto e ao núcleo, pelo refino | Sim | Feito, ver [refino.md](refino.md) |
 | Criar perigo com reações do monstro, não com mais vida | Sim | Sim; depois das habilidades |
 | Rever a defesa fixa antes do nível 12 | Sim | Sim; com novas simulações |
 

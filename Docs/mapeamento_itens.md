@@ -27,7 +27,7 @@ Na `re`, 69% dos itens têm um script de efeito; na `pre-re`, 58%. Entre armas, 
 | Encaixes | Lugares para cartas | — | Etapa 4 |
 | Classe, sexo e nível exigidos | Quem pode usar | Nível e classe | Existe; sexo não será usado |
 | Lugar no corpo | Onde se veste | Seis lugares | Existe |
-| Nível da arma, permite refino | Regras de melhoria | — | Etapa 2 |
+| Nível da arma, permite refino | Regras de melhoria | Ganho por grau em cada peça | Feito, ver [refino.md](refino.md) |
 | Aparência | Imagem no personagem | Só o escudo aparece | No [backlog](backlog.md) |
 | Restrições de troca | O que não pode ser vendido ou trocado | — | Só com a parte em rede |
 | Espera entre usos | Evitar uso seguido | Um segundo nas poções | Existe |
@@ -37,12 +37,14 @@ Na `re`, 69% dos itens têm um script de efeito; na `pre-re`, 58%. Entre armas, 
 
 A ideia da referência: o equipamento sobe de grau, cada grau custa dinheiro e material, os primeiros são garantidos e os demais têm chance de falha.
 
-| Aspecto | Referência | Proposta para o Ardelume, a confirmar |
+Os números finais estão em [refino.md](refino.md).
+
+| Aspecto | Referência | Ardelume |
 |---|---|---|
-| Quantidade de graus | 10 na `pre-re`, 20 na `re` | Poucos; de 3 a 5 bastam até o nível 10 |
-| Parte garantida | De 3 a 7 graus, conforme a peça | Todos os primeiros |
+| Quantidade de graus | 10 na `pre-re`, 20 na `re` | 5 |
+| Parte garantida | De 3 a 7 graus, conforme a peça | Os 2 primeiros |
 | Falha | A peça pode quebrar | Perde o material, **nunca a peça** |
-| Material | Minérios por nível de arma | Fragmento de basalto e núcleo mineral, que hoje só servem para vender |
+| Material | Minérios por nível de arma | Fragmento de basalto e, a partir do +4, núcleo mineral |
 
 ## Cartas e conjuntos
 

@@ -5,10 +5,10 @@ using UnityEngine;
 
 namespace Solverde
 {
-    /// <summary>Tabelas editaveis do jogo: Resources/Data: classes.json (classes e atributos), skills.json (habilidades), combat.json (monstros) e items.json (itens, lojas, inicio).</summary>
+    /// <summary>Tabelas editaveis do jogo: Resources/Data: classes.json (classes e atributos), skills.json (habilidades), combat.json (monstros) e items.json (itens, lojas, refino, inicio).</summary>
     public class GameData
     {
-        [Serializable] private class ItemsFile { public int startGold; public string startWeapon; public Stack[] startItems; public Item[] items; public Shop[] shops; }
+        [Serializable] private class ItemsFile { public int startGold; public string startWeapon; public Stack[] startItems; public Item[] items; public Shop[] shops; public Refining refining; }
 
         [Serializable] private class ClassesFile { public string defaultClass; public PointRules points; public AttributeDef[] attributes; public ClassDef[] classes; }
 
@@ -35,7 +35,7 @@ namespace Solverde
                 Tables = new GameTables
                 {
                     Classes = classes.classes.ToDictionary(c => c.id), DefaultClass = classes.defaultClass, Attributes = classes.attributes, Points = classes.points, Skills = skills.ToDictionary(s => s.id),
-                    Items = file.items.ToDictionary(i => i.id), Shops = file.shops.ToDictionary(s => s.npc),
+                    Items = file.refining.Expand(file.items).ToDictionary(i => i.id), Refining = file.refining, Shops = file.shops.ToDictionary(s => s.npc),
                     Bounties = combat.monsters.ToDictionary(m => m.id, m => new Bounty { exp = m.exp, loot = m.loot })
                 }
             };

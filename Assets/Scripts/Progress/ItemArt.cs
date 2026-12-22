@@ -1,4 +1,5 @@
 using System;
+using Solverde.Rules;
 using UnityEngine;
 
 namespace Solverde
@@ -13,6 +14,6 @@ namespace Solverde
 
         private static ItemArt current;
         public static ItemArt Current => current != null ? current : current = Resources.Load<ItemArt>("Data/ItemArt");
-        public Sprite Icon(string id) => icons[Array.IndexOf(ids, id)];
+        public Sprite Icon(string id) => icons[Array.IndexOf(ids, Refining.Origin(id))];
     }
 }

@@ -357,6 +357,64 @@ public class ProgressPlayTests
         LogAssert.NoUnexpectedReceived();
     }
 
+    /// <summary>A bancada inteira: refinar, falhar, passar o grau, vender com confirmacao e continuar depois de fechar.</summary>
+    [UnityTest]
+    public IEnumerator DornRefinaPelaInterface()
+    {
+        var save = new CharacterSave { gold = 900, level = 7, weapon = "espada_ferro", items = new[] { ("espada_aco", 1), ("basalto", 30), ("nucleo", 2) }.Select(i => new Stack { item = i.Item1, count = i.Item2 }).ToList() };
+        new SaveFile(TestSession.SavePath).Write(JsonUtility.ToJson(save));
+        Progress.UseFile(TestSession.SavePath);
+        yield return Open(City);
+        yield return Visit("Ferreiro Dorn");
+        Vector2 stand = Hero.Position;
+        int attack = Hero.Fighter.Stats.attack;
+        yield return Press("do:forge");
+        Assert.IsTrue(Hud.Current.Windows.Forging);
+        yield return Press("worn:weapon");
+        Combatant.Dice = new Fixed(0f);
+        yield return Press("do:refine");
+        yield return Press("do:refine");
+        Assert.AreEqual("espada_ferro+2", Progress.Hero.Worn(ItemKind.Weapon).id);
+        Assert.Greater(Hero.Fighter.Stats.attack, attack, "o combate ja usa a peca refinada");
+        int gold = Progress.Hero.Gold;
+        Combatant.Dice = new Fixed(0.99f);
+        yield return Press("do:refine");
+        Assert.AreEqual("espada_ferro+2", Progress.Hero.Worn(ItemKind.Weapon).id, "a falha nao quebra nem rebaixa");
+        Assert.Less(Progress.Hero.Gold, gold);
+        yield return Press("bag:espada_aco");
+        yield return Press("do:inherit");
+        Assert.AreEqual(1, Progress.Hero.Count("espada_aco+2"));
+        Assert.AreEqual("espada_ferro", Progress.Hero.Worn(ItemKind.Weapon).id);
+        yield return Press("do:forge");
+        Assert.IsFalse(Hud.Current.Windows.Forging);
+        yield return Press("bag:espada_aco+2");
+        yield return Press("do:sell");
+        Assert.AreEqual(1, Progress.Hero.Count("espada_aco+2"), "peca refinada pede confirmacao");
+        Assert.AreEqual(stand, Hero.Position, "a bancada nao move o personagem");
+        yield return Press("close");
+        Progress.Wear(Progress.Data.Tables.Items["espada_aco+2"]);
+        attack = Hero.Fighter.Stats.attack;
+        Progress.Save();
+        Progress.UseFile(TestSession.SavePath);
+        yield return Open(Field);
+        Assert.AreEqual("espada_aco+2", Progress.Hero.Worn(ItemKind.Weapon).id);
+        Assert.AreEqual(attack, Hero.Fighter.Stats.attack);
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    private class Fixed : IDice { private readonly float value; public Fixed(float v) => value = v; public float Roll() => value; }
+
+    [UnityTest]
+    public IEnumerator SoODornTemBancadaDeRefino()
+    {
+        yield return Open(City);
+        yield return Visit("Rurik");
+        yield return new WaitForEndOfFrame();
+        yield return null;
+        yield return new WaitForEndOfFrame();
+        Assert.IsNull(Hud.Current.Windows.Find("do:forge"));
+    }
+
     [UnityTest]
     public IEnumerator RurikSoCompraCogumelos()
     {

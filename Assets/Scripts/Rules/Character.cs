@@ -23,6 +23,8 @@ namespace Solverde.Rules
         public float energy = -1f;
         /// <summary>Grau de cada habilidade aprendida.</summary>
         public List<AttributeValue> skills = new List<AttributeValue>();
+        /// <summary>Grau de refino das pecas vestidas, por lugar. Os campos de cada lugar guardam a peca comum.</summary>
+        public List<AttributeValue> grades = new List<AttributeValue>();
         /// <summary>Pontos postos em cada atributo.</summary>
         public List<AttributeValue> spent = new List<AttributeValue>();
         /// <summary>Pontos livres no momento da gravacao, para consulta: ao carregar sao recalculados pelo nivel.</summary>
@@ -72,9 +74,13 @@ namespace Solverde.Rules
             Skills = new SkillBook((Class.skills ?? Array.Empty<string>()).Select(id => tables.Skills[id]).ToArray());
             Skills.Relearn(save.skills, Level, Class.SkillPointsAt(Level));
             foreach (Stack s in save.items ?? new List<Stack>())
-                if (s?.item != null && tables.Items.ContainsKey(s.item)) Bag.Add(s.item, Math.Min(s.count, Bag.MaxStack - Bag.Count(s.item)));
-            foreach (string id in new[] { save.weapon, save.shield, save.head, save.armor, save.boots, save.charm })
             {
+                string id = s?.item == null ? "" : Known(s.item, s.grade);
+                if (tables.Items.ContainsKey(id)) Bag.Add(id, Math.Min(s.count, Bag.MaxStack - Bag.Count(id)));
+            }
+            foreach ((string kind, string plain) in new[] { (ItemKind.Weapon, save.weapon), (ItemKind.Shield, save.shield), (ItemKind.Head, save.head), (ItemKind.Armor, save.armor), (ItemKind.Boots, save.boots), (ItemKind.Charm, save.charm) })
+            {
+                string id = string.IsNullOrEmpty(plain) ? "" : Known(plain, (save.grades ?? new List<AttributeValue>()).Where(g => g?.id == kind).Select(g => g.value).FirstOrDefault());
                 if (string.IsNullOrEmpty(id) || !tables.Items.TryGetValue(id, out Item i) || !i.Wearable) continue;
                 // peca que a classe nao usa ou sem lugar vai para a mochila; so fica no corpo se nao couber
                 bool clash = worn.ContainsKey(i.kind) || !Class.gear.Contains(i.type) || Displaced(worn, i).Any();
@@ -89,10 +95,18 @@ namespace Solverde.Rules
             classId = Class.id, level = Level, exp = Exp, gold = Gold, hp = hp, energy = energy, attributes = Stats, points = Points, skills = Skills.Saved.ToList(),
             spent = spent.Select(s => new AttributeValue { id = s.Key, value = s.Value }).ToList(),
             weapon = Id(ItemKind.Weapon), shield = Id(ItemKind.Shield), head = Id(ItemKind.Head), armor = Id(ItemKind.Armor), boots = Id(ItemKind.Boots), charm = Id(ItemKind.Charm),
-            items = Bag.Stacks.Select(s => new Stack { item = s.item, count = s.count }).ToList()
+            grades = worn.Where(w => Refining.Grade(w.Value) > 0).Select(w => new AttributeValue { id = w.Key, value = Refining.Grade(w.Value) }).ToList(),
+            items = Bag.Stacks.Select(s => new Stack { item = Refining.Origin(s.item), count = s.count, grade = Refining.Grade(s.item) }).ToList()
         };
 
-        private string Id(string kind) => worn.TryGetValue(kind, out string id) ? id : "";
+        private string Id(string kind) => worn.TryGetValue(kind, out string id) ? Refining.Origin(id) : "";
+
+        /// <summary>A peca no grau gravado ou, se ele nao existe mais, no maior grau que existe.</summary>
+        private string Known(string plain, int grade)
+        {
+            for (grade = Math.Min(grade, tables.Refining.steps.Length); grade > 0; grade--) if (tables.Items.ContainsKey(Refining.Id(plain, grade))) return Refining.Id(plain, grade);
+            return plain;
+        }
 
         internal void Pay(long amount) => Gold = (int)Math.Max(0, Math.Min(int.MaxValue, Gold + amount));
 
@@ -173,6 +187,64 @@ namespace Solverde.Rules
             if (old == null) return Refusal.NotOwned;
             if (!Bag.Add(old.id, 1)) return Refusal.BagFull;
             worn.Remove(kind);
+            Refresh();
+            return Refusal.None;
+        }
+
+        // ---------- refino
+        public Refusal CanRefine(Item piece, bool wearing)
+        {
+            RefineStep step = tables.Refining.Next(piece);
+            if (step == null) return piece.Grade > 0 ? Refusal.RefineAtMax : Refusal.NotRefinable;
+            if (!Has(piece, wearing)) return Refusal.NotOwned;
+            if (step.needs.Any(n => Count(n.item) < n.count)) return Refusal.NoMaterial;
+            if (Gold < step.gold) return Refusal.NotEnoughGold;
+            // a peca melhorada precisa de lugar proprio quando sobra outra igual a antiga
+            string next = Refining.Id(piece.Origin, piece.Grade + 1);
+            return wearing || Count(piece.id) == 1 && Count(next) == 0 || Bag.Fits(next, 1) ? Refusal.None : Refusal.BagFull;
+        }
+
+        /// <summary>Paga e tenta. Se falhar, a peca continua no mesmo grau.</summary>
+        internal RefineResult Refine(Item piece, bool wearing, IDice dice)
+        {
+            var result = new RefineResult { refusal = CanRefine(piece, wearing), item = piece.id };
+            if (result.refusal != Refusal.None) return result;
+            RefineStep step = tables.Refining.Next(piece);
+            Pay(-step.gold);
+            foreach (Stack n in step.needs) Bag.Remove(n.item, n.count);
+            if (!(result.success = dice.Roll() < step.chance)) return result;
+            Become(piece, wearing, result.item = Refining.Id(piece.Origin, piece.Grade + 1));
+            Refresh();
+            return result;
+        }
+
+        /// <summary>Troca uma peca, no corpo ou na mochila, por outra versao dela. Falso = nao coube e nada mudou.</summary>
+        private bool Become(Item piece, bool wearing, string id)
+        {
+            if (wearing) { worn[piece.kind] = id; return true; }
+            Bag.Remove(piece.id, 1);
+            if (Bag.Add(id, 1)) return true;
+            Bag.Add(piece.id, 1);
+            return false;
+        }
+
+        public Refusal CanInherit(Item from, bool fromWorn, Item to, bool toWorn)
+        {
+            if (from.kind != to.kind || from.Origin == to.Origin || to.refine == null || !to.refine.Any || from.Grade <= to.Grade) return Refusal.NotRefinable;
+            if (fromWorn && toWorn || !Has(from, fromWorn) || !Has(to, toWorn)) return Refusal.NotOwned;
+            return Gold < tables.Refining.InheritCost(to) ? Refusal.NotEnoughGold : Refusal.None;
+        }
+
+        private bool Has(Item piece, bool wearing) => wearing ? Worn(piece.kind) == piece : Count(piece.id) > 0;
+
+        /// <summary>A peca "to" recebe o grau de "from", que volta a ser comum. Tudo ou nada.</summary>
+        internal Refusal Inherit(Item from, bool fromWorn, Item to, bool toWorn)
+        {
+            Refusal no = CanInherit(from, fromWorn, to, toWorn);
+            if (no != Refusal.None) return no;
+            if (!Become(from, fromWorn, from.Origin)) return Refusal.BagFull;
+            if (!Become(to, toWorn, Refining.Id(to.Origin, from.Grade))) { Become(tables.Items[from.Origin], fromWorn, from.id); return Refusal.BagFull; }
+            Pay(-tables.Refining.InheritCost(to));
             Refresh();
             return Refusal.None;
         }

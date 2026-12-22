@@ -77,12 +77,13 @@ public partial class BalanceTests
         public int[] potions = new int[11];
         public List<string> bought = new List<string>(); public int gearDrops, totalKills;
         public Stats[] stats = new Stats[11];
+        public int[] tries = new int[11], fails = new int[11], paid = new int[11], shards = new int[11]; public string[] grades = new string[11];
     }
 
     /// <summary>So ha companhia onde a area tem mais de um monstro agressivo; cada Basatu guarda um territorio sozinho.</summary>
     private bool Crowds(MonsterData m) => m.aggressive && zones.Any(z => z.monster == m.id && z.max > 1);
 
-    private Career Play(string[] build, int seed, string[] learn = null)
+    private Career Play(string[] build, int seed, string[] learn = null, string[] refine = null, int routine = 0)
     {
         var dice = new Dice(seed);
         var a = new LocalAuthority(tables, new CharacterSave { weapon = "espada_treino", items = new List<Stack> { new Stack { item = "fruta", count = 3 } } }, () => dice);
@@ -104,6 +105,7 @@ public partial class BalanceTests
                 body.Retune(a.State.Stats);
                 c.reached[level] = time;
                 c.stats[level] = a.State.Stats;
+                c.grades[level] = Grades(a);
                 // presas por rendimento, entre as que nao custam mais de 65% da vida
                 ranking = monsters.Select(m => (m, d: Fight(a.State.Stats, m, 7, 1, who), crowd: Fight(a.State.Stats, m, 7, Crowds(m) ? 2 : 1, who))).Where(x => x.crowd.wins > 0.97f && x.crowd.taken < a.State.Stats.maxHp * 0.65f)
                     .OrderByDescending(x => x.m.exp / (x.d.seconds + Walk + Loot + Math.Max(0f, x.d.taken / a.State.Stats.maxHp - 0.15f) / a.State.Stats.regen)).Select(x => x.m).DefaultIfEmpty(monsters[0]).ToArray();
@@ -135,20 +137,24 @@ public partial class BalanceTests
             foreach (Stack s in a.State.Items.ToArray()) if (tables.Items[s.item].Wearable && Worth(a, tables.Items[s.item])) a.Wear(s.item);
             body.Retune(a.State.Stats);
             // volta a cidade quando ja da para melhorar algo, ou para esvaziar a mochila
-            int purse = a.State.Gold + a.State.Items.Where(s => Sellable(s.item)).Sum(s => s.count * Best(s.item).Offer(tables.Items[s.item]));
-            if (sinceTown < 12 || !(Upgrade(a, purse) != null || sinceTown >= 60)) continue;
+            int purse = a.State.Gold + a.State.Items.Where(s => Sellable(s.item) && !Kept(s.item, refine)).Sum(s => s.count * Best(s.item).Offer(tables.Items[s.item]));
+            // routine > 0: volta sempre depois de tantas vitorias, para comparar estilos com as mesmas viagens
+            if (routine > 0 ? sinceTown < routine : sinceTown < 12 || !(Upgrade(a, purse) != null || sinceTown >= 60)) continue;
             sinceTown = 0; time += Trip;
             int before = a.State.Gold;
-            foreach (Stack s in a.State.Items.ToArray()) if (Sellable(s.item)) a.Sell(Best(s.item).npc, s.item, s.count);
+            foreach (Stack s in a.State.Items.Where(s => Sellable(s.item) && !Kept(s.item, refine)).ToArray()) a.Sell(Best(s.item).npc, s.item, s.count);
+            if (refine != null && refine[0] == Thrifty) Invest(a, refine, c, level);
             c.earned[level] += a.State.Gold - before;
             for (Item up; (up = Upgrade(a, a.State.Gold)) != null;)
             {
                 Assert.AreEqual(Refusal.None, a.Buy(tables.Shops.Values.First(s => s.sells.Contains(up.id)).npc, up.id, 1));
                 string old = a.State.Worn(up.kind)?.id;
                 Assert.AreEqual(Refusal.None, a.Wear(up.id));
+                if (old != null && Refining.Grade(old) > 0 && a.Inherit("Ferreiro Dorn", old, false, up.id, true) == Refusal.None) old = Refining.Origin(old);
                 if (old != null) a.Sell("Ferreiro Dorn", old, 1);
                 c.bought.Add($"{up.name} (nv {a.State.Level})");
             }
+            Forge(a, refine, c, level);
             while (a.State.Count("pocao") < 3 && a.Buy("Sábia Nerith", "pocao", 1) == Refusal.None) { }
             body.Retune(a.State.Stats); body.Restore();
         }

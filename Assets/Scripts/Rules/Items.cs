@@ -19,11 +19,28 @@ namespace Solverde.Rules
         public AttributeValue[] attributes;
         public int price, level, heal, attack, defense, maxHp, evasion;
         public float critical;
+        public RefineGain refine;
+        /// <summary>Id da peca comum e grau de refino desta versao.</summary>
+        public string Origin => Refining.Origin(id);
+        public int Grade => Refining.Grade(id);
         public bool Wearable => Array.IndexOf(ItemKind.Worn, kind) >= 0;
         public int Bonus(string attribute) => attributes == null ? 0 : attributes.Where(a => a.id == attribute).Sum(a => a.value);
+
+        internal Item AtGrade(int grade)
+        {
+            var up = (Item)MemberwiseClone();
+            up.id = Refining.Id(id, grade);
+            up.name = name + " +" + grade;
+            up.attack += refine.attack * grade;
+            up.maxHp += refine.maxHp * grade;
+            up.evasion += refine.evasion * grade;
+            return up;
+        }
     }
 
-    [Serializable] public class Stack { public string item; public int count; }
+    [Serializable] public class Stack { public string item; public int count;
+        /// <summary>So no arquivo: grau de refino. Uma versao do jogo sem refino ignora o campo e le a peca comum.</summary>
+        public int grade; }
 
     [Serializable]
     public class Loot
@@ -45,7 +62,7 @@ namespace Solverde.Rules
         /// <summary>Parte do preco paga ao jogador. Sempre menor que 1.</summary>
         public float rate;
 
-        public bool Wants(Item item) => buys.Length == 0 || buys.Contains(item.id);
+        public bool Wants(Item item) => buys.Length == 0 || buys.Contains(item.Origin);
         public int Offer(Item item) => Math.Max(1, (int)(item.price * rate));
 
         public Refusal Buy(Character who, Item item, int count)

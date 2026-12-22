@@ -69,7 +69,7 @@ Todo efeito passaria pela `LocalAuthority`, como já acontece com compra e venda
 
 | Ideia | NPC de Solverde | Depende de |
 |---|---|---|
-| Refino | Ferreiro Dorn | Etapa 2 do [plano](plano_sistemas.md) |
+| Refino | Ferreiro Dorn | Feito, ver [refino.md](refino.md) |
 | Caçada nos Campos do Sul, com o Basatú como fecho | Guarda Bram | Missões |
 | Armazém | A definir | Gravação |
 | Falas que mudam com o nível | Todos | Condições |

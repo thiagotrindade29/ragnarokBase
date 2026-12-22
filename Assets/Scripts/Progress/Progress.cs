@@ -136,6 +136,26 @@ namespace Solverde
         public static void Buy(Shop shop, Item item, int count) { if (Accepted(Authority.Buy(shop.npc, item.id, count))) Notices.Enqueue($"Comprou {count} x {item.name} por {item.price * count}."); }
         public static void Sell(Shop shop, Item item, int count) { if (Accepted(Authority.Sell(shop.npc, item.id, count))) Notices.Enqueue($"Vendeu {count} x {item.name} por {shop.Offer(item) * count}."); }
 
+        /// <summary>Tenta refinar com quem faz o servico. Grava logo, para o resultado valer mesmo se o jogo fechar.</summary>
+        public static RefineResult Refine(Item piece, bool wearing)
+        {
+            RefineResult r = Authority.Refine(Data.Tables.Refining.npc, piece.id, wearing);
+            if (!Accepted(r.refusal)) return r;
+            sinceSave = SaveInterval;
+            if (wearing) Retune();
+            Notices.Enqueue(r.success ? $"O Dorn refinou: {Data.Tables.Items[r.item].name}!" : $"O refino falhou. {piece.name} continua inteira.");
+            return r;
+        }
+
+        public static bool Inherit(Item from, bool fromWorn, Item to, bool toWorn)
+        {
+            if (!Accepted(Authority.Inherit(Data.Tables.Refining.npc, from.id, fromWorn, to.id, toWorn))) return false;
+            sinceSave = SaveInterval;
+            Retune();
+            Notices.Enqueue($"O grau +{from.Grade} passou para {Data.Tables.Items[to.Origin].name}.");
+            return true;
+        }
+
         public static void Discard(Item item, int count) { if (Accepted(Authority.Discard(item.id, count))) Notices.Enqueue($"Descartou {count} x {item.name}."); }
         public static void SortBag() { Authority.SortBag(); dirty = true; }
 
@@ -200,6 +220,9 @@ namespace Solverde
                 case Refusal.NoEnergy: return "Energia insuficiente.";
                 case Refusal.NotEnoughGold: return "Moedas insuficientes.";
                 case Refusal.ShopRefuses: return "Este comerciante não faz esse negócio.";
+                case Refusal.NotRefinable: return "Essa peça não pode ser refinada.";
+                case Refusal.RefineAtMax: return "Essa peça já está no grau máximo.";
+                case Refusal.NoMaterial: return "Faltam minerais para esse refino.";
                 case Refusal.NotOwned: return "Você não tem esse item.";
                 case Refusal.UnknownDrop: return "O item não está mais aqui.";
                 default: return "Não é possível usar esse item.";

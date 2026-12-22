@@ -346,7 +346,7 @@ public class ProgressionRulesTests
         var sold = new HashSet<string>(tables.Shops.Values.SelectMany(s => s.sells).Concat(tables.Bounties.Values.SelectMany(b => b.loot.Select(l => l.item))));
         foreach (Item i in tables.Items.Values)
         {
-            Assert.IsTrue(sold.Contains(i.id), "sem origem: " + i.id);
+            Assert.IsTrue(sold.Contains(i.Origin), "sem origem: " + i.Origin);
             Assert.Greater(i.price, 0, i.id);
             Assert.IsNotEmpty(i.text, i.id);
             Assert.IsNotNull(ItemArt.Current.Icon(i.id), i.id);

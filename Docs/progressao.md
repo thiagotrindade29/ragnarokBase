@@ -16,7 +16,7 @@
 | Pípia | Frutinha |
 | Dona Lume | Pão de mel |
 | Sábia Nerith | Poção rosa, poção rosa grande |
-| Ferreiro Dorn | Espadas até o nível 5, escudos, elmo de vigia, colete de couro, cota de malha |
+| Ferreiro Dorn | Espadas até o nível 5, escudos, elmo de vigia, colete de couro, cota de malha. Também [refina peças](refino.md) |
 | Tarin | Botas de trilha, amuletos |
 | Kaleb | Poção rosa grande, amuleto de presa, Lâmina Clararrio, Peitoral Alvorecer |
 | Rurik | Nada; compra cogumelos |

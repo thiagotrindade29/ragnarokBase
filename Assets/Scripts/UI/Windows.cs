@@ -29,6 +29,10 @@ namespace Solverde
         public bool BagOpen { get; private set; }
         public Shop Shop { get; private set; }
         public bool Shopping => Shop != null;
+        /// <summary>A loja mostra a bancada de refino em vez dos produtos.</summary>
+        public bool Forging { get; private set; }
+        private float forgedAt = -9f; // hora da ultima tentativa, para o brilho do resultado
+        private bool forgedWell;
         public bool CharacterOpen { get; private set; }
         public bool SkillsOpen { get; private set; }
         public bool Open => BagOpen || CharacterOpen || SkillsOpen || Shopping;
@@ -37,8 +41,9 @@ namespace Solverde
         public void ToggleCharacter() { CharacterOpen = !CharacterOpen; SkillsOpen = false; selected = discarding = null; }
         /// <summary>Ocupa o mesmo canto da janela do personagem: abrir uma fecha a outra.</summary>
         public void ToggleSkills() { SkillsOpen = !SkillsOpen; CharacterOpen = false; selected = discarding = null; }
-        public void OpenShop(Shop shop) { BagOpen = CharacterOpen = SkillsOpen = false; Shop = shop; selected = null; }
-        public void Close() { BagOpen = CharacterOpen = SkillsOpen = false; Shop = null; selected = discarding = null; }
+        public void OpenShop(Shop shop) { BagOpen = CharacterOpen = SkillsOpen = Forging = false; Shop = shop; selected = discarding = null; }
+        public void ToggleForge() { Forging = !Forging; selected = discarding = null; forgedAt = -9f; }
+        public void Close() { BagOpen = CharacterOpen = SkillsOpen = Forging = false; Shop = null; selected = discarding = null; }
 
         private static Vector2 Flip(Vector2 p) => new Vector2(p.x, Screen.height - p.y);
         /// <summary>O ponto da tela esta sobre a interface?</summary>
@@ -333,8 +338,13 @@ namespace Solverde
         private void Store()
         {
             float list = 236f * K, w = list + Columns * slot + 3f * pad, h = 36f * K + 20f * K + Mathf.Max(4, Shop.sells.Length) * slot + 92f * K;
-            Begin(new Rect((Screen.width - w) / 2f, Mathf.Max(12f * K, (Screen.height - h) / 2f), w, h), Shop.npc);
+            float top = Mathf.Max(12f * K, (Screen.height - h) / 2f);
+            // a bancada comeca no mesmo lugar da loja, para o botao de trocar nao sair debaixo do cursor
+            if (Forging) h = 122f * K + (1 + Mathf.Max(3, Mathf.CeilToInt(Refinable().Length / (float)ForgeColumns))) * slot;
+            Begin(new Rect((Screen.width - w) / 2f, top, w, h), Shop.npc);
+            if (Shop.npc == Progress.Data.Tables.Refining.npc) Button(new Rect(frame.xMax - 226f * K, frame.y + 8f * K, 100f * K, 20f * K), "do:forge", Forging ? "Ver a loja" : "Refinar peças", ToggleForge);
             float x = frame.x + pad, y = frame.y + 36f * K, right = x + list + pad;
+            if (Forging) { Forge(x, y, list, right); return; }
             Text(new Rect(x, y, list, 16f * K), Shop.sells.Length > 0 ? "À venda" : "Só compra de você", 10.5f, FontStyle.Bold, Muted, TextAnchor.MiddleLeft);
             Text(new Rect(right, y, list, 16f * K), "Sua mochila", 10.5f, FontStyle.Bold, Muted, TextAnchor.MiddleLeft);
             y += 20f * K;
@@ -349,7 +359,7 @@ namespace Solverde
                 Text(new Rect(row.x + slot + 8f * K, row.y + slot / 2f - 17f * K, list, 17f * K), item.name, 11.5f, FontStyle.Bold, selected == key ? Accent : Ink, TextAnchor.MiddleLeft);
                 Price(new Vector2(row.x + slot + 8f * K, row.y + slot / 2f + 1f * K), item.price, item.price > Progress.Hero.Gold);
             }
-            Grid(right, y, item => !Shop.Wants(item), item => Progress.Sell(Shop, item, 1));
+            Grid(right, y, item => !Shop.Wants(item), item => SellOne("bag:" + item.id, item));
             StoreFooter();
         }
 
@@ -371,8 +381,124 @@ namespace Solverde
                 if (!item.Wearable) Button(Slot(0), "do:buy5", "Comprar 5", () => Progress.Buy(Shop, item, 5));
                 return;
             }
-            Button(Slot(have > 1 ? 1 : 0), "do:sell", "Vender 1", () => Progress.Sell(Shop, item, 1));
-            if (have > 1) Button(Slot(0), "do:sellall", "Vender " + have, () => Progress.Sell(Shop, item, Progress.Hero.Count(item.id)));
+            Button(Slot(have > 1 ? 1 : 0), "do:sell", discarding == key ? "Vender mesmo?" : "Vender 1", () => SellOne(key, item));
+            if (have > 1 && item.Grade == 0) Button(Slot(0), "do:sellall", "Vender " + have, () => Progress.Sell(Shop, item, Progress.Hero.Count(item.id)));
+        }
+
+        /// <summary>Vende uma unidade. Peca refinada pede confirmacao: o grau vai embora junto.</summary>
+        private void SellOne(string key, Item item)
+        {
+            if (item.Grade > 0 && discarding != key) { selected = discarding = key; return; }
+            discarding = null;
+            Progress.Sell(Shop, item, 1);
+        }
+
+        // ---------- refino
+        private const int ForgeColumns = 5;
+        private static Item[] Refinable() => Progress.Hero.Items.Select(s => Progress.Data.Tables.Items[s.item]).Where(i => i.refine != null && i.refine.Any).ToArray();
+
+        /// <summary>Bancada do Dorn: pecas a esquerda; a direita, o que a escolhida ganha, quanto custa e a chance.</summary>
+        private void Forge(float x, float y, float list, float right)
+        {
+            GameTables tables = Progress.Data.Tables;
+            ICharacterView hero = Progress.Hero;
+            float side = Mathf.Min(slot, list / ForgeColumns), wide = frame.xMax - pad - right;
+            Item[] bag = Refinable();
+            string[] body = ItemKind.Worn.Where(k => k != ItemKind.Charm).ToArray();
+            Text(new Rect(x, y, list, 16f * K), "Em uso", 10.5f, FontStyle.Bold, Muted, TextAnchor.MiddleLeft);
+            for (int i = 0; i < body.Length; i++)
+            {
+                string key = "worn:" + body[i];
+                Item worn = hero.Worn(body[i]);
+                Cell(new Rect(x + i * side, y + 20f * K, side, side), key, worn, 1, selected == key, () => Choose(key), worn != null && (worn.refine == null || !worn.refine.Any));
+            }
+            float below = y + 28f * K + side;
+            Text(new Rect(x, below, list, 16f * K), bag.Length > 0 ? "Na mochila" : "Nenhuma outra peça na mochila", 10.5f, FontStyle.Bold, Muted, TextAnchor.MiddleLeft);
+            for (int i = 0; i < bag.Length; i++)
+            {
+                string key = "bag:" + bag[i].id;
+                Cell(new Rect(x + i % ForgeColumns * side, below + 20f * K + i / ForgeColumns * side, side, side), key, bag[i], hero.Count(bag[i].id), selected == key, () => Choose(key));
+            }
+
+            Text(new Rect(x, frame.yMax - 28f * K, frame.width, 16f * K), "Se o refino falhar, você perde os minerais e as moedas. A peça nunca quebra nem perde grau.", 10.5f, FontStyle.Normal, Muted, TextAnchor.MiddleLeft);
+
+            Item piece = Resolve(selected);
+            if (piece == null) { Text(new Rect(right, y, wide, 16f * K), "Escolha uma peça para refinar.", 12f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft); return; }
+            bool wearing = selected.StartsWith("worn:");
+            RefineStep step = tables.Refining.Next(piece);
+            Item next = step == null ? null : tables.Items[Refining.Id(piece.Origin, piece.Grade + 1)];
+            var icon = new Rect(right, y, slot, slot);
+            Cell(icon, null, piece, 1, false, null);
+            float glow = 1f - (Time.unscaledTime - forgedAt) / 0.8f;
+            if (glow > 0f) { Color c = forgedWell ? new Color(1f, 0.86f, 0.36f, glow * 0.75f) : new Color(0.35f, 0.32f, 0.4f, glow * 0.6f); GUI.DrawTexture(icon, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, c, 0f, 4f * K); }
+            float tx = right + slot + 8f * K;
+            Text(new Rect(tx, y, wide, 18f * K), piece.name, 12.5f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
+            Text(new Rect(tx, y + 18f * K, wide, 16f * K), Effects(piece), 10.5f, FontStyle.Normal, Ink, TextAnchor.MiddleLeft);
+            y += slot + 10f * K;
+            if (next == null) Text(new Rect(right, y, wide, 18f * K), Progress.Explain(piece.Grade > 0 ? Refusal.RefineAtMax : Refusal.NotRefinable), 11f, FontStyle.Bold, Muted, TextAnchor.MiddleLeft);
+            else
+            {
+                Text(new Rect(right, y, wide, 16f * K), "Próximo grau: +" + next.Grade, 11.5f, FontStyle.Bold, Ink, TextAnchor.MiddleLeft);
+                Text(new Rect(right, y + 16f * K, wide, 16f * K), Gains(piece, next), 11f, FontStyle.Bold, Better, TextAnchor.MiddleLeft);
+                y += 38f * K;
+                float cx = right;
+                foreach (Stack n in step.needs)
+                {
+                    int have = hero.Count(n.item);
+                    float size = 24f * zoom;
+                    Icon(new Rect(Mathf.Round(cx), Mathf.Round(y), size, size), ItemArt.Current.Icon(n.item));
+                    string amount = have + " / " + n.count;
+                    Text(new Rect(cx + size + 4f * K, y, 80f * K, size), amount, 11.5f, FontStyle.Bold, have < n.count ? Accent : Ink, TextAnchor.MiddleLeft);
+                    cx += size + 18f * K + Measure(amount, 11.5f, FontStyle.Bold).x;
+                }
+                Price(new Vector2(cx, y + 12f * zoom - 8f * K), step.gold, step.gold > hero.Gold);
+                y += 24f * zoom + 8f * K;
+                int chance = Mathf.RoundToInt(step.chance * 100f);
+                Text(new Rect(right, y, wide, 24f * K), chance >= 100 ? "Sucesso garantido" : "Chance: " + chance + "%", 11.5f, FontStyle.Bold, chance >= 100 ? Better : Ink, TextAnchor.MiddleLeft);
+                Refusal no = hero.CanRefine(piece, wearing);
+                if (no == Refusal.None) Button(new Rect(right + wide - 100f * K, y, 100f * K, 24f * K), "do:refine", "Refinar", () => Hammer(piece, wearing));
+                else Text(new Rect(right, y, wide, 24f * K), Progress.Explain(no), 10.5f, FontStyle.Bold, Accent, TextAnchor.MiddleRight);
+                y += 38f * K;
+            }
+            Heritage(piece, wearing, right, y, wide);
+        }
+
+        /// <summary>Oferece passar para esta peca o maior grau que outra do mesmo lugar tiver.</summary>
+        private void Heritage(Item piece, bool wearing, float x, float y, float width)
+        {
+            ICharacterView hero = Progress.Hero;
+            Item worn = wearing ? null : hero.Worn(piece.kind);
+            Item from = hero.Items.Select(s => Progress.Data.Tables.Items[s.item]).Where(i => i.kind == piece.kind).Append(worn).Where(i => i != null && i.Grade > piece.Grade && i.Origin != piece.Origin).OrderByDescending(i => i.Grade).FirstOrDefault();
+            if (from == null || piece.refine == null || !piece.refine.Any) return;
+            bool fromWorn = from == worn;
+            int cost = Progress.Data.Tables.Refining.InheritCost(piece);
+            Text(new Rect(x, y, width, 16f * K), $"Passar o +{from.Grade} de {Progress.Data.Tables.Items[from.Origin].name} para esta peça", 10.5f, FontStyle.Bold, Ink, TextAnchor.MiddleLeft);
+            Price(new Vector2(x, y + 21f * K), cost, cost > hero.Gold);
+            Button(new Rect(x + width - 100f * K, y + 18f * K, 100f * K, 24f * K), "do:inherit", "Passar grau", () =>
+            {
+                if (!Progress.Inherit(from, fromWorn, piece, wearing)) return;
+                if (!wearing) selected = "bag:" + Refining.Id(piece.Origin, from.Grade);
+                forgedAt = Time.unscaledTime; forgedWell = true;
+            });
+        }
+
+        private void Choose(string key) { selected = key; forgedAt = -9f; }
+
+        private void Hammer(Item piece, bool wearing)
+        {
+            RefineResult r = Progress.Refine(piece, wearing);
+            if (r.refusal != Refusal.None) return;
+            forgedAt = Time.unscaledTime;
+            forgedWell = r.success;
+            if (!wearing) selected = "bag:" + r.item;
+        }
+
+        private static string Gains(Item now, Item next)
+        {
+            var parts = new List<string>();
+            void Add(string name, int a, int b) { if (a != b) parts.Add($"{name} +{a}  >  +{b}"); }
+            Add("Ataque", now.attack, next.attack); Add("Vida", now.maxHp, next.maxHp); Add("Esquiva", now.evasion, next.evasion);
+            return string.Join("   ", parts);
         }
 
         private static void Price(Vector2 at, int price, bool tooMuch)
@@ -456,6 +582,7 @@ namespace Solverde
             float size = 24f * zoom;
             var icon = new Rect(Mathf.Round(r.center.x - size / 2f), Mathf.Round(r.center.y - size / 2f), size, size);
             Icon(icon, ItemArt.Current.Icon(item.id), faded ? 0.3f : 1f);
+            if (item.Grade > 0) Outlined(new Vector2(r.x + 13f * K, r.y + 2f * K), "+" + item.Grade, 11f, new Color32(255, 244, 196, 255), TextAnchor.UpperCenter);
             if (count > 1) Outlined(new Vector2(r.xMax - 12f * K, r.yMax - 16f * K), count.ToString(), 10f, Color.white, TextAnchor.UpperCenter);
             if (act != null) spots.Add(new Spot { id = id, rect = r, act = act });
         }

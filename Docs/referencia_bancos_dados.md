@@ -171,7 +171,7 @@ Descrição em palavras próprias, para comparar ideias. Nada aqui é código da
 |---|---|---|---|
 | Nível visível nos monstros | A referência se organiza em torno dele; ajuda a escolher a caça | Nada | Próxima etapa curta |
 | Habilidades do Guerreiro | A maior diferença entre os dois jogos hoje | Energia | Etapa 1 do plano |
-| Refino com o Dorn | Dá uso ao basalto e ao núcleo mineral | Nada | Etapa 2 |
+| Refino com o Dorn | Dá uso ao basalto e ao núcleo mineral | Nada | [Feito](refino.md) |
 | Monstro que reage: chama ajuda, muda de alvo, age com pouca vida | Dá personalidade sem aumentar números | Habilidades | Depois da etapa 1 |
 | Caça a uma quantidade de monstros, pedida por um NPC | Destino para quem já tem o equipamento | Registro de missões | Etapa 5 |
 | Defesa em parte percentual | Mantém os combates vivos em níveis altos | Novas simulações | Antes do nível 12 |
