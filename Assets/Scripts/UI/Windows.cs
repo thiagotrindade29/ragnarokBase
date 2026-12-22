@@ -8,7 +8,7 @@ using static Solverde.Paint;
 namespace Solverde
 {
     /// <summary>
-    /// Mochila e botoes rapidos. Desenha o estado do personagem e transforma cliques em pedidos ao Progress.
+    /// Mochila, loja e botoes rapidos. Desenha o estado do personagem e transforma cliques em pedidos ao Progress.
     /// Cada desenho registra as areas clicaveis; o clique usa as do ultimo quadro.
     /// </summary>
     public class Windows
@@ -21,15 +21,18 @@ namespace Solverde
         private readonly List<Spot> spots = new List<Spot>();
         private Rect frame;
         private Vector2 pointer;
-        private string selected;
+        private string selected, discarding; // discarding: item que espera a confirmacao do descarte
         private int zoom; // ampliacao inteira dos icones
         private float slot, pad;
 
         public bool BagOpen { get; private set; }
-        public bool Open => BagOpen;
+        public Shop Shop { get; private set; }
+        public bool Shopping => Shop != null;
+        public bool Open => BagOpen || Shopping;
 
-        public void ToggleBag() { BagOpen = !BagOpen; selected = null; }
-        public void Close() { BagOpen = false; selected = null; }
+        public void ToggleBag() { BagOpen = !BagOpen; selected = discarding = null; }
+        public void OpenShop(Shop shop) { BagOpen = false; Shop = shop; selected = null; }
+        public void Close() { BagOpen = false; Shop = null; selected = discarding = null; }
 
         private static Vector2 Flip(Vector2 p) => new Vector2(p.x, Screen.height - p.y);
         /// <summary>O ponto da tela esta sobre a interface?</summary>
@@ -52,8 +55,9 @@ namespace Solverde
             zoom = Mathf.Max(1, Mathf.RoundToInt(1.7f * K));
             slot = 24f * zoom + 8f * K;
             pad = 14f * K;
-            if (quickButtons) Quick();
-            if (BagOpen) Bag();
+            if (quickButtons && !Shopping) Quick();
+            if (Shopping) Store();
+            else if (BagOpen) Bag();
         }
 
         // ---------- botoes rapidos
@@ -74,6 +78,7 @@ namespace Solverde
             frame = new Rect(Screen.width - w - 12f * K, Mathf.Max(12f * K, (Screen.height - h) / 2f - 10f * K), w, h);
             Panel(frame);
             Header("Mochila");
+            Button(new Rect(frame.x + pad + 76f * K, frame.y + 9f * K, 72f * K, 19f * K), "do:sort", "Organizar", Progress.SortBag);
             float y = frame.y + 36f * K;
             string[] kinds = { ItemKind.Weapon, ItemKind.Armor, ItemKind.Charm }, names = { "Arma", "Corpo", "Amuleto" };
             for (int i = 0; i < 3; i++)
@@ -105,15 +110,77 @@ namespace Solverde
             Describe(item, frame.x + pad, y);
             if (key != selected) return;
             var r = new Rect(frame.xMax - pad - 84f * K, frame.yMax - 34f * K, 84f * K, 24f * K);
+            if (key.StartsWith("bag:"))
+            {
+                int have = Progress.Hero.Count(item.id);
+                bool sure = discarding == key, alone = item.kind == ItemKind.Material;
+                var d = new Rect(alone ? r.x - 26f * K : r.x - 116f * K, r.y, 110f * K, r.height);
+                Button(d, "do:discard", sure ? "Descartar " + have + "?" : "Descartar", () => { if (sure) { Progress.Discard(item, Progress.Hero.Count(item.id)); discarding = null; } else discarding = key; });
+            }
             if (key.StartsWith("worn:")) Button(r, "do:off", "Retirar", () => Progress.TakeOff(item.kind));
             else if (item.kind == ItemKind.Potion) Button(r, "do:use", "Usar", () => Progress.Drink(item));
             else if (item.Wearable) Button(r, "do:wear", "Equipar", () => Progress.Wear(item));
+        }
+
+        // ---------- loja
+        private void Store()
+        {
+            float list = 236f * K, w = list + Columns * slot + 3f * pad, h = 36f * K + 20f * K + Mathf.Max(4, Shop.sells.Length) * slot + 92f * K;
+            frame = new Rect((Screen.width - w) / 2f, Mathf.Max(12f * K, (Screen.height - h) / 2f), w, h);
+            Panel(frame);
+            Header(Shop.npc);
+            float x = frame.x + pad, y = frame.y + 36f * K, right = x + list + pad;
+            Text(new Rect(x, y, list, 16f * K), Shop.sells.Length > 0 ? "À venda" : "Só compra de você", 10.5f, FontStyle.Bold, Muted, TextAnchor.MiddleLeft);
+            Text(new Rect(right, y, list, 16f * K), "Sua mochila", 10.5f, FontStyle.Bold, Muted, TextAnchor.MiddleLeft);
+            y += 20f * K;
+            for (int i = 0; i < Shop.sells.Length; i++)
+            {
+                Item item = Progress.Data.Tables.Items[Shop.sells[i]];
+                string key = "ware:" + item.id;
+                var row = new Rect(x, y + i * slot, list, slot);
+                Action act = () => Pick(key, () => Progress.Buy(Shop, item, 1));
+                Cell(new Rect(row.x, row.y, slot, slot), key, item, 1, selected == key, act);
+                spots.Add(new Spot { id = key, rect = row, act = act });
+                Text(new Rect(row.x + slot + 8f * K, row.y + slot / 2f - 17f * K, list, 17f * K), item.name, 11.5f, FontStyle.Bold, selected == key ? Accent : Ink, TextAnchor.MiddleLeft);
+                Price(new Vector2(row.x + slot + 8f * K, row.y + slot / 2f + 1f * K), item.price, item.price > Progress.Hero.Gold);
+            }
+            Grid(right, y, item => !Shop.Wants(item), item => Progress.Sell(Shop, item, 1));
+            StoreFooter();
+        }
+
+        private void StoreFooter()
+        {
+            Item item = Shown(out string key);
+            float y = frame.yMax - 74f * K, x = frame.x + pad;
+            if (item == null) { Text(new Rect(x, y, frame.width, 18f * K), "Clique em um item para comprar ou vender.", 10.5f, FontStyle.Normal, Muted, TextAnchor.MiddleLeft); return; }
+            Describe(item, x, y);
+            bool ware = key.StartsWith("ware:");
+            if (!ware && !Shop.Wants(item)) { Text(new Rect(frame.x, y, frame.width - pad, 18f * K), "Não compra este item", 10.5f, FontStyle.Normal, Muted, TextAnchor.MiddleRight); return; }
+            int each = ware ? item.price : Shop.Offer(item), have = Progress.Hero.Count(item.id);
+            Text(new Rect(frame.x, y, frame.width - pad, 18f * K), (ware ? "Preço: " : "Paga: ") + each + (ware ? "" : " cada"), 11.5f, FontStyle.Bold, Ink, TextAnchor.MiddleRight);
+            if (key != selected) return;
+            Rect Slot(int i) => new Rect(frame.xMax - pad - (i + 1) * 104f * K + 4f * K, frame.yMax - 34f * K, 100f * K, 24f * K);
+            if (ware)
+            {
+                Button(Slot(item.Wearable ? 0 : 1), "do:buy", "Comprar 1", () => Progress.Buy(Shop, item, 1));
+                if (!item.Wearable) Button(Slot(0), "do:buy5", "Comprar 5", () => Progress.Buy(Shop, item, 5));
+                return;
+            }
+            Button(Slot(have > 1 ? 1 : 0), "do:sell", "Vender 1", () => Progress.Sell(Shop, item, 1));
+            if (have > 1) Button(Slot(0), "do:sellall", "Vender " + have, () => Progress.Sell(Shop, item, Progress.Hero.Count(item.id)));
+        }
+
+        private static void Price(Vector2 at, int price, bool tooMuch)
+        {
+            Icon(new Rect(at.x, at.y + 1f * K, 13f * K, 13f * K), ItemArt.Current.coin);
+            Text(new Rect(at.x + 17f * K, at.y, 100f * K, 16f * K), price.ToString(), 11f, FontStyle.Bold, tooMuch ? Accent : Ink, TextAnchor.MiddleLeft);
         }
 
         // ---------- partes comuns
         private void Header(string title)
         {
             Text(new Rect(frame.x + pad, frame.y + 9f * K, frame.width, 20f * K), title, 14f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
+            Purse(frame.xMax - 44f * K, frame.y + 11f * K);
             Button(new Rect(frame.xMax - 32f * K, frame.y + 8f * K, 22f * K, 20f * K), "close", "X", Close);
         }
 
@@ -131,7 +198,7 @@ namespace Solverde
         }
 
         /// <summary>O primeiro clique seleciona; clicar de novo no mesmo item faz a acao principal.</summary>
-        private void Pick(string key, Action again) { if (selected == key) again(); else selected = key; }
+        private void Pick(string key, Action again) { discarding = null; if (selected == key) again(); else selected = key; }
 
         /// <summary>Item em destaque no rodape: o que esta sob o cursor ou, sem nenhum, o selecionado.</summary>
         private Item Shown(out string key)
@@ -145,6 +212,7 @@ namespace Solverde
             if (key == null) return null;
             string id = key.Substring(key.IndexOf(':') + 1);
             if (key.StartsWith("worn:")) return Progress.Hero.Worn(id);
+            if (key.StartsWith("ware:")) return Progress.Data.Tables.Items[id];
             return key.StartsWith("bag:") && Progress.Hero.Count(id) > 0 ? Progress.Data.Tables.Items[id] : null;
         }
 

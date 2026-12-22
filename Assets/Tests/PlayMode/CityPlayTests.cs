@@ -187,6 +187,8 @@ public class CityPlayTests
             yield return Until(() => hud.IsTalking, 4f);
             for (int i = 0; i < n.lines.Length; i++) { Assert.IsTrue(hud.IsTalking, n.displayName); input.ClickDown = true; yield return null; input.ClickDown = false; yield return null; }
             Assert.IsFalse(hud.IsTalking, "dialogo nao fechou: " + n.displayName);
+            Assert.AreEqual(Progress.Data.Tables.Shops.ContainsKey(n.displayName), hud.Windows.Shopping, "loja de " + n.displayName);
+            hud.Windows.Close();
         }
     }
 

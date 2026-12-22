@@ -107,6 +107,12 @@ namespace Solverde
             return true;
         }
 
+        public static void Buy(Shop shop, Item item, int count) { if (Accepted(Authority.Buy(shop.npc, item.id, count))) Notices.Enqueue($"Comprou {count} x {item.name} por {item.price * count}."); }
+        public static void Sell(Shop shop, Item item, int count) { if (Accepted(Authority.Sell(shop.npc, item.id, count))) Notices.Enqueue($"Vendeu {count} x {item.name} por {shop.Offer(item) * count}."); }
+
+        public static void Discard(Item item, int count) { if (Accepted(Authority.Discard(item.id, count))) Notices.Enqueue($"Descartou {count} x {item.name}."); }
+        public static void SortBag() { Authority.SortBag(); dirty = true; }
+
         public static void Wear(Item item) { if (Accepted(Authority.Wear(item.id))) { Retune(); Notices.Enqueue("Você equipou " + item.name + "."); } }
         public static void TakeOff(string kind) { if (Accepted(Authority.TakeOff(kind))) Retune(); }
 

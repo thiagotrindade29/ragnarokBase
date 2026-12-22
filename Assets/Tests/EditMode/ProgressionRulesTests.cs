@@ -135,6 +135,18 @@ public class ProgressionRulesTests
         Assert.AreEqual(Refusal.BagFull, a.PickUp(extra), "o item nao pode sumir");
     }
 
+    [Test]
+    public void OrganizarEDescartarNaoPerdemOutrosItens()
+    {
+        LocalAuthority a = New(items: new[] { "folha", "espada_ferro", "pocao", "malha" });
+        a.SortBag();
+        CollectionAssert.AreEqual(new[] { "pocao", "espada_ferro", "malha", "folha" }, a.State.Items.Select(s => s.item));
+        Assert.AreEqual(Refusal.NotOwned, a.Discard("folha", 2));
+        Assert.AreEqual(Refusal.NotOwned, a.Discard("folha", -1));
+        Assert.AreEqual(Refusal.None, a.Discard("folha", 1));
+        Assert.AreEqual(3, a.State.Items.Count);
+    }
+
     // ---------- equipamento
     [Test]
     public void EquiparTrocaPecaEMudaAtributos()

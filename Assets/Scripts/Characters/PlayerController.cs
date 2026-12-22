@@ -53,6 +53,12 @@ namespace Solverde
                 else if (GameInput.ClickDown) hud.Advance();
                 return;
             }
+            if (hud.Windows.Shopping)
+            {
+                if (GameInput.Cancel) hud.Windows.Close();
+                else if (GameInput.ClickDown) hud.Windows.Click(GameInput.Pointer);
+                return;
+            }
             if (GameInput.Bag) hud.Windows.ToggleBag();
             if (GameInput.Potion) Progress.Drink();
             if (Demonstrating()) return;

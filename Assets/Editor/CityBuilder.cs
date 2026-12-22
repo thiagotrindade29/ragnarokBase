@@ -198,6 +198,8 @@ namespace Solverde.EditorTools
             if (art == null) { art = ScriptableObject.CreateInstance<ItemArt>(); AssetDatabase.CreateAsset(art, path); }
             art.ids = GameData.Load().Items.Select(i => i.id).ToArray();
             art.icons = ArtImporter.Load("Items/items.png");
+            ArtImporter.Slice("Items/halo.png", 0, 0, new Vector2(0.5f, 0.5f));
+            art.halo = ArtImporter.Load("Items/halo.png")[0];
             art.coin = ArtImporter.Load("Items/coin.png")[0];
             art.material = ProjectSetup.Material("SpriteLit", "Universal Render Pipeline/2D/Sprite-Lit-Default");
             if (art.ids.Length != art.icons.Length) throw new System.InvalidOperationException("Icones desatualizados. Rode: node Tools/PixelForge/items.mjs");

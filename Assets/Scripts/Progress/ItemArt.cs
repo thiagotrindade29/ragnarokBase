@@ -8,7 +8,7 @@ namespace Solverde
     {
         public string[] ids;
         public Sprite[] icons;
-        public Sprite coin;
+        public Sprite coin, halo;
         public Material material;
 
         private static ItemArt current;

@@ -29,6 +29,9 @@ namespace Solverde.Rules
         Refusal Consume(string item, out int healing);
         Refusal Wear(string item);
         Refusal TakeOff(string kind);
+        Refusal Discard(string item, int count);
+        /// <summary>Agrupa a mochila por tipo de item.</summary>
+        void SortBag();
         Refusal Buy(string npc, string item, int count);
         Refusal Sell(string npc, string item, int count);
     }
@@ -106,6 +109,15 @@ namespace Solverde.Rules
 
         public Refusal Wear(string id) => tables.Items.TryGetValue(id, out Item item) ? who.Wear(item) : Refusal.UnknownItem;
         public Refusal TakeOff(string kind) => who.TakeOff(kind);
+
+        public Refusal Discard(string id, int count) => !tables.Items.ContainsKey(id) ? Refusal.UnknownItem : who.Bag.Remove(id, count) ? Refusal.None : Refusal.NotOwned;
+
+        public void SortBag()
+        {
+            string[] kinds = { ItemKind.Potion, ItemKind.Weapon, ItemKind.Armor, ItemKind.Charm, ItemKind.Material };
+            List<string> ids = tables.Items.Keys.ToList();
+            who.Bag.Sort(id => Array.IndexOf(kinds, tables.Items[id].kind) * 1000 + ids.IndexOf(id));
+        }
 
         public Refusal Buy(string npc, string id, int count) => !tables.Items.TryGetValue(id, out Item item) ? Refusal.UnknownItem : tables.Shops.TryGetValue(npc, out Shop s) ? s.Buy(who, item, count) : Refusal.ShopRefuses;
         public Refusal Sell(string npc, string id, int count) => !tables.Items.TryGetValue(id, out Item item) ? Refusal.UnknownItem : tables.Shops.TryGetValue(npc, out Shop s) ? s.Sell(who, item, count) : Refusal.ShopRefuses;

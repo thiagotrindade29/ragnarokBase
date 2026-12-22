@@ -17,7 +17,7 @@ namespace Solverde
         private int id;
         private float age;
         private Vector2 from;
-        private SpriteRenderer sprite;
+        private SpriteRenderer sprite, halo;
 
         private void OnEnable() => all.Add(this);
         private void OnDisable() => all.Remove(this);
@@ -40,6 +40,12 @@ namespace Solverde
                 drop.sprite.sharedMaterial = ItemArt.Current.material;
                 drop.sprite.sortingLayerName = Layers.World;
                 drop.sprite.sortingOrder = YSort.OrderFor(to.y);
+                drop.halo = new GameObject("Halo").AddComponent<SpriteRenderer>();
+                drop.halo.transform.SetParent(go.transform, false);
+                drop.halo.sprite = ItemArt.Current.halo;
+                drop.halo.sharedMaterial = ItemArt.Current.material;
+                drop.halo.sortingLayerName = Layers.Shadows;
+                drop.halo.enabled = false;
             }
         }
 
@@ -48,6 +54,8 @@ namespace Solverde
             age += Time.deltaTime;
             float t = Mathf.Clamp01(age / HopTime);
             transform.position = Vector2.Lerp(from, Position, t) + Vector2.up * (HopHeight * 4f * t * (1f - t));
+            halo.enabled = t >= 1f;
+            halo.color = new Color(1f, 1f, 1f, 0.75f + 0.25f * Mathf.Sin(age * 4f));
             sprite.enabled = age < Lifetime - Warning || Mathf.Repeat(age, 0.4f) < 0.26f;
             if (age < Lifetime) return;
             Progress.Authority.Expire(id);

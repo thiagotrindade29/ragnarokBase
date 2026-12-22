@@ -78,6 +78,9 @@ namespace Solverde.Rules
             return true;
         }
 
+        /// <summary>Ordena pela posicao dada a cada item.</summary>
+        public void Sort(Func<string, int> order) { var sorted = stacks.OrderBy(s => order(s.item)).ToList(); stacks.Clear(); stacks.AddRange(sorted); }
+
         public bool Remove(string item, int count)
         {
             Stack s = stacks.Find(q => q.item == item);

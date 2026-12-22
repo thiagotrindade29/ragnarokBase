@@ -124,6 +124,12 @@ public class ProgressPlayTests
         yield return Press("bag:malha");
         yield return Press("bag:malha"); // segundo clique no mesmo item
         Assert.AreEqual(hp + 35, Hero.Fighter.Stats.maxHp);
+        yield return Press("bag:folha");
+        yield return Press("do:discard");
+        Assert.AreEqual(3, Progress.Hero.Count("folha"), "descartar pede confirmacao");
+        yield return Press("do:discard");
+        Assert.AreEqual(0, Progress.Hero.Count("folha"));
+        yield return Press("do:sort");
         yield return Press("worn:armor");
         yield return Press("do:off");
         Assert.AreEqual(hp, Hero.Fighter.Stats.maxHp);
@@ -154,6 +160,75 @@ public class ProgressPlayTests
         yield return Press("do:use");
         Assert.AreEqual(2, Progress.Hero.Count("fruta"));
         Assert.That(Hero.Fighter.Hp, Is.InRange(hp + 15, hp + 17));
+    }
+
+    private IEnumerator Visit(string npc)
+    {
+        NpcController n = NpcController.All.First(q => q.displayName == npc);
+        n.wanderRadius = 0f;
+        n.GetComponent<PathMover>().Stop();
+        Hero.Mover.MoveTo((Vector2)n.transform.position + Vector2.down * 0.8f);
+        Vector2 near = Hero.Mover.Destination;
+        Hero.Mover.Stop();
+        Hero.transform.position = near;
+        yield return new WaitForSeconds(1.2f);
+        yield return Click((Vector2)n.transform.position + Vector2.up * 0.6f);
+        yield return Until(() => Hud.Current.IsTalking, 4f, "falar com " + npc);
+        for (int i = 0; i < n.lines.Length; i++) { input.ClickDown = true; yield return null; input.ClickDown = false; yield return null; }
+        Assert.IsTrue(Hud.Current.Windows.Shopping, "loja de " + npc);
+    }
+
+    /// <summary>O ciclo inteiro: cacar, vender, comprar, equipar, fechar e continuar.</summary>
+    [UnityTest]
+    public IEnumerator CacarVenderComprarEquiparEContinuarDepoisDeFechar()
+    {
+        Give(200, 2, "folha", "nabo");
+        yield return Open(City);
+        yield return Visit("Ferreiro Dorn");
+        Vector2 stand = Hero.Position;
+        yield return Press("ware:espada_ferro");
+        yield return Press("do:buy");
+        Assert.AreEqual(0, Progress.Hero.Count("espada_ferro"), "200 moedas nao bastam");
+        yield return Press("bag:folha");
+        yield return Press("do:sell");
+        Assert.AreEqual(205, Progress.Hero.Gold);
+        yield return Press("bag:nabo");
+        yield return Press("do:sellall");
+        Assert.AreEqual(310, Progress.Hero.Gold);
+        yield return Press("ware:espada_ferro");
+        yield return Press("do:buy");
+        Assert.AreEqual(50, Progress.Hero.Gold);
+        Assert.AreEqual(1, Progress.Hero.Count("espada_ferro"));
+        Assert.AreEqual(stand, Hero.Position, "a loja nao move o personagem");
+        yield return Press("close");
+        Assert.IsFalse(Hud.Current.Windows.Open);
+        yield return Press("quick:bag");
+        yield return Press("bag:espada_ferro");
+        yield return Press("do:wear");
+        int attack = Hero.Fighter.Stats.attack;
+        Progress.Save();
+        Progress.UseFile(TestSession.SavePath);
+        yield return Open(Field);
+        Assert.AreEqual(50, Progress.Hero.Gold);
+        Assert.AreEqual("espada_ferro", Progress.Hero.Worn(ItemKind.Weapon).id);
+        Assert.AreEqual(2, Progress.Hero.Count("folha"));
+        Assert.AreEqual(attack, Hero.Fighter.Stats.attack);
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [UnityTest]
+    public IEnumerator RurikSoCompraCogumelos()
+    {
+        Give(0, 1, "folha", "cogumelo");
+        yield return Open(City);
+        yield return Visit("Rurik");
+        yield return Press("bag:folha");
+        yield return Press("bag:folha");
+        Assert.AreEqual(3, Progress.Hero.Count("folha"));
+        Assert.AreEqual(0, Progress.Hero.Gold);
+        yield return Press("bag:cogumelo");
+        yield return Press("do:sellall");
+        Assert.AreEqual(54, Progress.Hero.Gold);
     }
 
     [UnityTest]

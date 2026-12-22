@@ -36,7 +36,14 @@ namespace Solverde
         public void SetPlayer(Transform t) => player = t;
 
         public void Open(NpcController npc, Vector2 from) { if (npc.lines == null || npc.lines.Length == 0) return; speaker = npc; line = 0; npc.BeginTalk(from); }
-        public void Advance() { if (++line >= speaker.lines.Length) CloseDialogue(); }
+        /// <summary>Proxima fala; depois da ultima, um comerciante abre a loja.</summary>
+        public void Advance()
+        {
+            if (++line < speaker.lines.Length) return;
+            string npc = speaker.displayName;
+            CloseDialogue();
+            if (Progress.Data.Tables.Shops.TryGetValue(npc, out Shop shop)) Windows.OpenShop(shop);
+        }
         public void CloseDialogue() { if (speaker != null) speaker.EndTalk(); speaker = null; }
 
         private void Awake() { Current = this; veil = 1f; }
@@ -122,6 +129,7 @@ namespace Solverde
             var r = new Rect(10f * k, 59f * k, 214f * k, 64f * k);
             Panel(r);
             Text(new Rect(r.x + 12f * k, r.y + 5f * k, 120f * k, 16f * k), "Nível " + hero.Level, 11.5f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
+            Purse(r.xMax - 10f * k, r.y + 5f * k);
             Meter(r, 24f, "Vida", part, part > 0.3f ? new Color32(98, 171, 77, 255) : new Color32(207, 74, 66, 255), f.Hp + " / " + f.Stats.maxHp);
             Meter(r, 42f, "Exp", hero.AtMaxLevel ? 1f : (float)hero.Exp / hero.ExpToNext, new Color32(226, 170, 62, 255), hero.AtMaxLevel ? "Máximo" : hero.Exp + " / " + hero.ExpToNext);
         }
@@ -150,7 +158,7 @@ namespace Solverde
             Panel(new Rect(x, y, w, h));
             Text(new Rect(x + 18f * k, y + 12f * k, w, 20f * k), speaker.displayName, 14f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
             Text(new Rect(x + 18f * k, y + 38f * k, w, 20f * k), speaker.lines[line], 14f, FontStyle.Normal, Ink, TextAnchor.MiddleLeft);
-            Text(new Rect(x + 18f * k, y + 64f * k, w, 18f * k), line < speaker.lines.Length - 1 ? "Clique para continuar" : "Clique para fechar", 10.5f, FontStyle.Normal, Muted, TextAnchor.MiddleLeft);
+            Text(new Rect(x + 18f * k, y + 64f * k, w, 18f * k), line < speaker.lines.Length - 1 ? "Clique para continuar" : Progress.Data.Tables.Shops.ContainsKey(speaker.displayName) ? "Clique para negociar" : "Clique para fechar", 10.5f, FontStyle.Normal, Muted, TextAnchor.MiddleLeft);
         }
 
         private static void Name(Vector3 world, string text, Color color) => Outlined(world, 3f * K, text, 10f, color);

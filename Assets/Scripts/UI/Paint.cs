@@ -55,6 +55,15 @@ namespace Solverde
             GUI.DrawTexture(new Rect(r.x + b, r.y + b, r.width - 2f * b, r.height - 2f * b), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, fill, 0f, (round - 1f) * K);
         }
 
+        /// <summary>Moedas do jogador, alinhadas pela direita.</summary>
+        public static void Purse(float right, float y)
+        {
+            string gold = Progress.Hero.Gold.ToString();
+            float w = Measure(gold, 11.5f, FontStyle.Bold).x;
+            Text(new Rect(right - w, y, w, 16f * K), gold, 11.5f, FontStyle.Bold, Ink, TextAnchor.MiddleLeft);
+            Icon(new Rect(right - w - 18f * K, y + 1f * K, 14f * K, 14f * K), ItemArt.Current.coin);
+        }
+
         public static void Icon(Rect r, Sprite sprite, float alpha = 1f)
         {
             Texture2D t = sprite.texture;
