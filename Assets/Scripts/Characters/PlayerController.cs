@@ -36,6 +36,7 @@ namespace Solverde
             Body.Setup("Aventureiro", 1.6f * CharacterAnimator.Scale, new Fighter(Progress.Hero.Stats, Progress.Hp, Progress.Energy));
             Body.Rivals = reach => MonsterController.All.Where(m => !m.Body.Dead && !m.Body.Sheltered && Vector2.Distance(m.Body.Position, Body.Position) <= reach).Select(m => m.Body);
             gameObject.AddComponent<SkillEffects>();
+            gameObject.AddComponent<MobEffects>();
             SceneTravel.Arrive(transform, GetComponent<CharacterAnimator>());
         }
 

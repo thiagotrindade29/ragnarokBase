@@ -54,8 +54,12 @@ namespace Solverde.Rules
     {
         public readonly string Id;
         public readonly float Total, Guard, Weaken;
+        /// <summary>Veneno (parte da vida a cada Every segundos) e pressa nos golpes.</summary>
+        public readonly float Drain, Every, Haste;
         public float Left { get; internal set; }
+        internal float Next;
         public Effect(string id, SkillRank r) { Id = id; Total = Left = r.seconds; Guard = r.guard; Weaken = r.weaken; }
+        public Effect(MobSkill s) { Id = s.id; Total = Left = s.seconds; Drain = s.poison; Every = Next = s.every; Haste = s.haste; }
     }
 
     /// <summary>Habilidades aprendidas por um personagem.</summary>

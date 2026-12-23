@@ -53,6 +53,8 @@ Quem tem cada comportamento:
 
 ## O chefe
 
+> Depois deste relatório o Ramalto ganhou magias e os golpes comuns ficaram mais leves. Os números de vitória abaixo são da versão sem magias; os atuais estão em [magias do chefe](relatorio_magias_do_chefe.md).
+
 O Ramalto agora é único e volta 30 minutos depois de cair, mesmo se o jogador sair e entrar no mapa. Fechar o jogo zera essa conta. Continua manso até ser atacado.
 
 | | Antes | Chefe |

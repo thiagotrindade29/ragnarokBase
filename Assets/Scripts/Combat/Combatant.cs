@@ -10,12 +10,16 @@ namespace Solverde
     [RequireComponent(typeof(PathMover))]
     public class Combatant : MonoBehaviour
     {
-        private const float Windup = 0.25f, StrikeTime = 0.5f, CastTime = 0.62f, Reach = 1.35f; // o impacto cai no 4o quadro do ataque
+        private const float Windup = 0.25f, StrikeTime = 0.5f, CastTime = 0.62f, Reach = 1.35f, Recover = 0.35f; // o impacto cai no 4o quadro do ataque
 
         /// <summary>Alguem foi golpeado (acerto ou erro). A interface e os efeitos escutam aqui.</summary>
         public static event Action<Combatant, HitResult> AnyStruck;
         /// <summary>Uma habilidade fez efeito: quem usou, qual e o alvo (nulo se nao tem).</summary>
         public static event Action<Combatant, SkillDef, Combatant> AnyCast;
+        /// <summary>Um monstro comecou a preparar uma habilidade, ou ela acabou de sair: quem, qual e o centro no chao.</summary>
+        public static event Action<Combatant, MobSkill, Vector2> AnyChannel, AnyBlast;
+        /// <summary>O veneno tirou vida de alguem.</summary>
+        public static event Action<Combatant, int> AnyBled;
         /// <summary>Dados usados no combate. Testes trocam por valores fixos.</summary>
         public static IDice Dice { get; set; } = new Dice(Environment.TickCount);
 
@@ -42,11 +46,16 @@ namespace Solverde
         /// <summary>Inimigos vivos a uma distancia. Quem controla o personagem define.</summary>
         public Func<float, IEnumerable<Combatant>> Rivals { get; set; }
 
+        /// <summary>Habilidade em preparo e quanto dela ja passou, de 0 a 1.</summary>
+        public MobSkill Channeling { get; private set; }
+        public float ChannelPart => Channeling == null ? 0f : Mathf.Clamp01(1f - (impactAt - Time.time) / Channeling.cast);
+        private bool swung;
+
         private Action impact; // o que acontece no momento do impacto
         private float impactAt, actingUntil, shelteredUntil, spinFrom = -1f;
         private Vector2 facing;
 
-        public void Setup(string displayName, float height, Fighter fighter) { DisplayName = displayName; Height = height; Fighter = fighter; Mover = GetComponent<PathMover>(); }
+        public void Setup(string displayName, float height, Fighter fighter) { DisplayName = displayName; Height = height; Fighter = fighter; Mover = GetComponent<PathMover>(); fighter.Bled += lost => AnyBled?.Invoke(this, lost); }
 
         public void Shelter(float seconds) => shelteredUntil = Time.time + seconds;
 
@@ -64,6 +73,35 @@ namespace Solverde
             Act(skill.Offensive ? CharacterAction.Attack : CharacterAction.Skill, target != null ? target.Position - Position : Vector2.zero, CastTime, () => Land(skill, rank, target));
             if (skill.use == SkillUse.Spin) spinFrom = Time.time;
             return true;
+        }
+
+        /// <summary>Prepara uma habilidade de monstro: fica parado ate ela sair. O lugar e escolhido agora, entao da para sair dele.</summary>
+        public void Channel(MobSkill skill, Combatant target)
+        {
+            Vector2 spot = skill.Aimed ? target.Position : Position;
+            Mover.Stop();
+            Mover.Animator.Face(target.Position - Position);
+            Channeling = skill;
+            swung = false;
+            impactAt = Time.time + skill.cast;
+            actingUntil = impactAt + Recover;
+            impact = () => Release(skill, spot);
+            AnyChannel?.Invoke(this, skill, spot);
+        }
+
+        private void Release(MobSkill skill, Vector2 spot)
+        {
+            Channeling = null;
+            AnyBlast?.Invoke(this, skill, spot);
+            if (skill.haste > 0f) Fighter.Apply(new Effect(skill));
+            if (!skill.Area) return;
+            foreach (Combatant c in Rivals(float.MaxValue).ToArray())
+            {
+                Vector2 d = c.Position - spot;
+                if (!Ground.Inside(d.x, d.y, skill.radius)) continue;
+                if (skill.power > 0f) c.Receive(this, Fighter.Blast(c.Fighter, Dice, skill.power));
+                if (skill.poison > 0f) c.Fighter.Apply(new Effect(skill));
+            }
         }
 
         private void Act(CharacterAction action, Vector2 toward, float seconds, Action onImpact)
@@ -100,6 +138,7 @@ namespace Solverde
         {
             Fighter.Tick(Time.deltaTime);
             if (spinFrom >= 0f) Whirl();
+            if (Channeling != null && !swung && Time.time >= impactAt - Windup) { swung = true; Mover.Animator.Play(CharacterAction.Attack); }
             if (impact == null || Time.time < impactAt) return;
             Action now = impact;
             impact = null;
@@ -123,6 +162,7 @@ namespace Solverde
             if (hit.Killed)
             {
                 impact = null;
+                Channeling = null;
                 Mover.Stop();
                 Mover.Animator.Die();
                 Died?.Invoke();

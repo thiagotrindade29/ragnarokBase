@@ -8,10 +8,22 @@ namespace Solverde
     {
         public string[] ids;
         public Sprite[] icons, slash, spin, ward, shout;
+        /// <summary>Habilidades dos monstros, na ordem de Resources/Data/combat.json.</summary>
+        public MobSkillArt[] mobs;
         public Material material;
 
         private static SkillArt current;
         public static SkillArt Current => current != null ? current : current = Resources.Load<SkillArt>("Data/SkillArt");
-        public Sprite Icon(string id) => icons[Array.IndexOf(ids, id)];
+        public Sprite Icon(string id) { int i = Array.IndexOf(ids, id); return i >= 0 ? icons[i] : Mob(id).icon; }
+        public MobSkillArt Mob(string id) => Array.Find(mobs, m => m.id == id);
+    }
+
+    /// <summary>Icone, aviso no chao e as duas metades do efeito: atras e na frente dos corpos.</summary>
+    [Serializable]
+    public class MobSkillArt
+    {
+        public string id;
+        public Sprite icon;
+        public Sprite[] warning, back, front;
     }
 }

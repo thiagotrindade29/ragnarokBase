@@ -19,6 +19,7 @@ namespace Solverde
         public Stats stats;
         public int exp;
         public Loot[] loot;
+        public MobSkill[] skills;
 
         [NonSerialized] private MonsterTraits? combined;
         public MonsterTraits Traits => combined ??= traits == null ? MonsterTraits.None : traits.Aggregate(MonsterTraits.None, (sum, t) => sum | (MonsterTraits)Enum.Parse(typeof(MonsterTraits), t, true));

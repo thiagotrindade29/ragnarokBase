@@ -225,6 +225,9 @@ namespace Solverde.EditorTools
             ArtImporter.Slice("Skills/spin.png", 136, 112, center);
             ArtImporter.Slice("Skills/ward.png", 80, 90, center);
             ArtImporter.Slice("Skills/shout.png", 288, 232, center);
+            var mobs = CombatData.Load().monsters.Where(m => m.skills != null).SelectMany(m => m.skills).ToArray();
+            ArtImporter.Slice("Skills/mob_icons.png", 24, 24, center);
+            foreach (var s in mobs) ArtImporter.SliceGrid($"Skills/mob_{s.id}.png", 8, 3, center);
             var art = AssetDatabase.LoadAssetAtPath<SkillArt>(path);
             if (art == null) { art = ScriptableObject.CreateInstance<SkillArt>(); AssetDatabase.CreateAsset(art, path); }
             art.ids = GameData.Load().Skills.Select(s => s.id).ToArray();
@@ -233,6 +236,8 @@ namespace Solverde.EditorTools
             art.spin = ArtImporter.Load("Skills/spin.png");
             art.ward = ArtImporter.Load("Skills/ward.png");
             art.shout = ArtImporter.Load("Skills/shout.png");
+            Sprite[] faces = ArtImporter.Load("Skills/mob_icons.png");
+            art.mobs = mobs.Select((s, i) => { Sprite[] all = ArtImporter.Load($"Skills/mob_{s.id}.png"); return new MobSkillArt { id = s.id, icon = faces[i], warning = all.Take(8).ToArray(), back = all.Skip(8).Take(8).ToArray(), front = all.Skip(16).ToArray() }; }).ToArray();
             art.material = ProjectSetup.Material("SpriteUnlit", "Universal Render Pipeline/2D/Sprite-Unlit-Default");
             if (art.ids.Length != art.icons.Length) throw new System.InvalidOperationException("Icones desatualizados. Rode: node Tools/PixelForge/skills.mjs");
             EditorUtility.SetDirty(art);

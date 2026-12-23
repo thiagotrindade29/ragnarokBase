@@ -8,7 +8,13 @@
       "stats": { "maxHp": 84, "attack": 18, "defense": 3, "accuracy": 14, "evasion": 9, "critical": 0.08, "interval": 1.4, "range": 1.35, "regen": 0 } },
     { "id": "mob_basatu", "exp": 92, "loot": [{"item": "basalto", "chance": 0.8}, {"item": "nucleo", "chance": 0.08}, {"item": "pocao", "chance": 0.06}], "name": "Basatú", "traits": ["aggressive"], "sight": 2.6, "leash": 5.5, "speed": 1.5, "height": 1.5, "respawn": 22,
       "stats": { "maxHp": 185, "attack": 28, "defense": 10, "accuracy": 18, "evasion": 6, "critical": 0.05, "interval": 1.8, "range": 1.45, "regen": 0 } },
-    { "id": "mob_ramalto", "exp": 900, "loot": [{"item": "broto", "chance": 1}, {"item": "broto", "chance": 1}, {"item": "broto", "chance": 0.6}, {"item": "pocao_grande", "chance": 0.8}], "name": "Ramalto", "traits": ["detector"], "boss": true, "sight": 6, "leash": 13, "speed": 2.6, "height": 2.05, "respawn": 1800,
-      "stats": { "maxHp": 2800, "attack": 60, "defense": 11, "accuracy": 28, "evasion": 12, "critical": 0.08, "interval": 1.6, "range": 1.45, "regen": 0 } }
+    { "id": "mob_ramalto", "exp": 900, "loot": [{"item": "broto", "chance": 1}, {"item": "broto", "chance": 1}, {"item": "broto", "chance": 0.6}, {"item": "pocao_grande", "chance": 0.8}], "name": "Ramalto", "traits": ["detector"], "boss": true,
+      "skills": [
+        { "id": "raizes", "name": "Pisada de Raízes", "chance": 0.35, "cast": 1.5, "cooldown": 12, "radius": 2.6, "power": 3 },
+        { "id": "esporos", "name": "Nuvem de Esporos", "chance": 0.35, "cast": 1.2, "cooldown": 14, "radius": 1.6, "reach": 6, "poison": 0.04, "every": 2, "seconds": 8 },
+        { "id": "furia", "name": "Fúria da Mata", "hpBelow": 0.5, "maxUses": 1, "cast": 1, "seconds": 600, "haste": 0.2 }
+      ],
+      "sight": 6, "leash": 13, "speed": 2.6, "height": 2.05, "respawn": 1800,
+      "stats": { "maxHp": 2800, "attack": 50, "defense": 11, "accuracy": 28, "evasion": 12, "critical": 0.08, "interval": 1.6, "range": 1.45, "regen": 0 } }
   ]
 }

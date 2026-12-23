@@ -77,7 +77,59 @@ for (let k = 0; k < 7; k++) paint(shout, k * 288, 288, 232, (u, v, x, y) => {
   return null; });
 out(shout, 'shout.png');
 
+// ---------- habilidades de monstros (Resources/Data/combat.json): icones e uma folha por habilidade
+// linha 0: aviso no chao, que enche ate a hora do efeito; linhas 1 e 2: o efeito, metade de tras e metade da frente do corpo
+const MOB_ICONS = {
+  raizes: (u, v) => { for (const [x, h, s] of [[-6, 5, -.25], [0, 9, .12], [6, 6, .3]]) { const y = 8 - v, w = 2.6 * (1 - y / (h * 1.7)), c = x + s * y; if (y >= 0 && w > .4 && abs(u - c) < w) return [tone(P.wood, 4.4 - (u - c) * .9)]; }
+    return v > 6.6 && v < 9.4 && abs(u) < 9.6 ? [tone(P.dirt, 3 - (v - 7))] : null; },
+  esporos: (u, v) => { for (const [x, y, r] of [[-3.6, 2.4, 5], [4, 3.4, 4.2], [.8, -3.6, 4.6]]) { const d = hypot(u - x, v - y); if (d < r) return [tone(P.purple, 5.2 - d * .45 - (v - y) * .22)]; }
+    return hash(floor(u / 2), floor(v / 2), 3) > .9 && hypot(u, v) < 10 ? [P.green[5]] : null; },
+  furia: (u, v) => { const y = 9 - v, w = 7 * sin(min(1, y / 18 + .22) * PI) * (1 - y / 26) + sin(y * .9 + u * .3) * 1.1; if (y < 0 || y > 18 || abs(u) > w) return null; return [abs(u) < w * .42 && y < 10 ? tone(P.glow, 5 - y * .25) : tone(P.red, 4.6 - abs(u) * .2 - y * .04)]; }
+};
+const BURST = {
+  // raizes: estacas de madeira rompem o chao em dois aneis e recolhem
+  raizes: (rx, ry) => { const stakes = []; for (const [ring, n] of [[.45, 9], [.84, 15]]) for (let i = 0; i < n; i++) { const a = (i + ring) / n * TAU; stakes.push({ x: cos(a) * rx * ring, y: sin(a) * ry * ring, h: 20 + hash(i, n) * 13, lean: cos(a) * .3, late: ring > .6 ? .8 : 0 }); }
+    return (k, half) => { const rise = s => { const t = k - s.late; return t < 0 ? 0 : t < 1.2 ? .55 + t * .4 : t < 4 ? 1 : max(0, 1 - (t - 4) / 2.6); }, mine = stakes.filter(s => (s.y < 0) === !half).sort((a, b) => b.y - a.y);
+      return (u, v, x, y) => { for (const s of mine) { const g = rise(s), up = s.y - v, h = s.h * g, w = 5 * (1 - up / max(1, h)) * min(1, g + .2), c = s.x + s.lean * up + sin(up * .35) * .8;
+          if (up >= 0 && up < h && abs(u - c) < w + 1) return abs(u - c) > w ? [P.woodDark[0]] : [tone(P.wood, 4.2 - (u - c) * .8 + (up > h - 5 ? 1 : 0))];
+          if (g > 0 && k < 6 && abs(up + 1) < 3 && abs(u - s.x) < 7 && hash(x, y, k) < .55 - k * .05) return [tone(P.dirt, 2 + hash(x, y, 5) * 3)]; }
+        const q = v * rx / ry, r = hypot(u, q); if ((v < 0) !== !half) return null;
+        return k < 4 && abs(r - rx * (.3 + k * .22)) < 4 - k * .7 && hash(x, y, k + 9) < .7 ? [tone(P.dirt, 5 - k * .6), 210] : null; }; }; },
+  // esporos: bolhas arroxeadas incham, sobem e se desfazem
+  esporos: (rx, ry) => { const puffs = Array.from({ length: 13 }, (_, i) => { const a = i * 2.4, r = Math.sqrt((i + .4) / 13) * .82; return { x: cos(a) * rx * r, y: sin(a) * ry * r, s: 9 + hash(i, 4) * 6, late: hash(i, 8) * 1.6 }; });
+    return (k, half) => (u, v, x, y) => { let best = null;
+      for (const p of puffs) { if ((p.y < 0) !== !half) continue; const t = k - p.late; if (t < 0) continue; const s = p.s * min(1, .5 + t * .25), d = hypot(u - p.x, v - (p.y - 4 - t * 2.6)); if (d < s && !(k > 3 && hash(x >> 1, y >> 1, k) < (k - 3) * .22)) best = [tone(P.purple, 5.6 - d / s * 2 - (v - p.y + 4 + t * 2.6) / s * 1.2), 225]; }
+      if (best) return best;
+      return hash(x >> 1, y >> 1, 40 + k) > .985 && hypot(u / rx, (v + k * 3) / ry) < 1 && (v < 0) === !half ? [P.green[5]] : null; }; },
+  // furia: labaredas sobem em volta do corpo e folhas giram para fora
+  furia: (rx, ry) => (k, half) => (u, v, x, y) => {
+    for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, bx = cos(a) * rx * .8, by = sin(a) * ry * .8; if ((by < 0) !== !half) continue; const up = by - v, h = (30 + hash(i, 2) * 20) * sin(min(1, (k + 1) / 7) * PI), p = up / max(1, h), w = 6.6 * sin(min(1, p * .75 + .25) * PI) ** .7; const d = abs(u - bx - sin(up * .22 + k * 1.3 + i) * 2.4 * p); if (up >= 0 && p < 1 && d < w) return [d > w - 1.3 ? P.red[2] : d < w * .45 && p < .45 ? tone(P.glow, 5 - p * 4) : p < .6 ? P.orange[3] : P.red[3]]; }
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + k * .35, r = .35 + k * .09, lx = cos(a) * rx * r, ly = sin(a) * ry * r - k * 3; if ((sin(a) < 0) !== !half) continue; if (abs(u - lx) + abs(v - ly) * 1.6 < 3.4) return [tone(P.autumn, 3 + i % 3)]; }
+    return null; }
+};
+const FRAMES = 8, FLAT = .8, warnTone = { raizes: P.red, esporos: P.purple };
+const mobSkills = JSON.parse(fs.readFileSync(path.join(ROOT, 'Assets/Resources/Data/combat.json'), 'utf8')).monsters.flatMap(m => m.skills ?? []);
+let mobIcons = new Img(24 * mobSkills.length, 24); mobSkills.forEach((s, i) => paint(mobIcons, i * 24, 24, 24, MOB_ICONS[s.id])); mobIcons = outline(mobIcons);
+out(mobIcons, 'mob_icons.png');
+const mobSheets = mobSkills.map(s => {
+  const rx = (s.radius || 1.7) * 32, ry = rx * FLAT, w = 2 * Math.ceil(rx) + 24, h = 2 * Math.ceil(ry) + 76, im = new Img(w * FRAMES, h * 3), row = new Img(w, h);
+  for (let k = 0; k < FRAMES; k++) {
+    if (s.radius) paint(im, k * w, w, h, (u, v, x, y) => { const r = hypot(u, v / FLAT), a = atan2(v / FLAT, u), ramp = warnTone[s.id], full = (k + 1) / FRAMES * rx;
+      if (r > rx) return null;
+      if (r > rx - 3) return [r > rx - 1.4 ? ramp[2] : ramp[5]];
+      if (r > rx - 7 && wrap(a * 1 + k * .12) % (TAU / 24) < TAU / 48) return [ramp[4], 220];
+      if (abs(r - full) < 1.3) return [ramp[6], 230];
+      return r < full ? [ramp[3], (x + y) % 2 ? 200 : 165] : [ramp[3], 105]; });
+    const half = BURST[s.id](rx, ry);
+    for (const f of [0, 1]) { row.d.fill(0); paint(row, 0, w, h, half(k, f)); im.blit(row, k * w, h * (f + 1)); }
+  }
+  return { w, h, im: out(im, `mob_${s.id}.png`) };
+});
+
 if (process.argv[2]?.endsWith('.png')) {
   const o = new Img(820, 420); o.blit(icons.scale(2), 4, 4); o.blit(slash, 250, 4); o.blit(spin, 0, 84); o.blit(ward, 0, 200, 0, 0, 480, 90); [1, 3, 5].forEach((k, i) => o.blit(shout.crop(k * 288, 0, 288, 232), 384 + i * 140 - 40, 190));
   o.bg([116, 150, 96]).scale(2).save(process.argv[2]);
+  const m = new Img(1000, 700); m.blit(mobIcons.scale(2), 4, 4); let top = 56;
+  for (const { w, h, im } of mobSheets) { [1, 6].forEach((k, i) => m.blit(im.crop(k * w, 0, w, h), i * w, top)); [1, 3, 5].forEach((k, i) => { for (const r of [1, 2]) m.blit(im.crop(k * w, r * h, w, h), (i + 2) * w, top); }); top += h + 2; }
+  m.bg([116, 150, 96]).save(process.argv[2].replace('.png', '_mob.png'));
 }

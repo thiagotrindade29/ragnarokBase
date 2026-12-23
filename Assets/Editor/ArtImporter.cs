@@ -70,6 +70,14 @@ namespace Solverde.EditorTools
             importer.SaveAndReimport();
         }
 
+        /// <summary>Fatia uma folha pelo numero de colunas e linhas.</summary>
+        public static void SliceGrid(string file, int columns, int rows, Vector2 pivot)
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(Root + file);
+            importer.GetSourceTextureWidthAndHeight(out int width, out int height);
+            Slice(file, width / columns, height / rows, pivot);
+        }
+
         private static GUID StableId(string key) // mesmo sprite, mesmo ID a cada importacao
         {
             using (MD5 md5 = MD5.Create())

@@ -25,10 +25,11 @@ namespace Solverde
         private readonly List<LootDrop> bag = new List<LootDrop>();
         private MonsterMind mind;
         private Threat<Combatant> threat;
+        private MobSkillBook book;
         private LootDrop prize;
         private Vector2 home;
         private float repath, seek, deadFor, born = -1f;
-        private bool lost, strolling;
+        private bool lost, strolling, enraged;
         private SpriteRenderer[] sprites;
 
         private void OnEnable() => all.Add(this);
@@ -41,9 +42,11 @@ namespace Solverde
             home = transform.position;
             mind = new MonsterMind(data.Traits, data.sight, data.leash, new Dice(Random.Range(1, int.MaxValue)));
             threat = new Threat<Combatant>(data.stats.maxHp * ThreatFloor);
+            book = new MobSkillBook(data.skills, new Dice(Random.Range(1, int.MaxValue)));
             sprites = GetComponentsInChildren<SpriteRenderer>();
             Body = GetComponent<Combatant>();
             Body.Setup(data.name, data.height * CharacterAnimator.Scale, new Fighter(data.stats));
+            Body.Rivals = reach => PlayerController.Body.Dead || Vector2.Distance(PlayerController.Body.Position, Body.Position) > reach ? System.Array.Empty<Combatant>() : new[] { PlayerController.Body };
             Body.Attacked += Wounded;
             Body.Taunted += by => { threat.Taunt(by); mind.Provoke(); };
             Body.Died += Fall;
@@ -63,7 +66,9 @@ namespace Solverde
                 if (t < 1f) return;
                 born = -1f;
             }
-            SpreadOut();
+            book.Tick(Time.deltaTime);
+            Flush();
+            if (Body.Channeling == null) SpreadOut();
             if (Body.IsActing) return;
             // quem ele observa: o alvo atual ou, sossegado, o jogador mais proximo (por enquanto existe um so)
             Combatant foe = threat.Target != null ? threat.Target : PlayerController.Body;
@@ -71,8 +76,13 @@ namespace Solverde
             MonsterState before = mind.State, now = mind.Decide(Time.deltaTime, new Senses { distance = toFoe.magnitude, range = Data.stats.range, fromHome = Vector2.Distance(Body.Position, home), alive = !foe.Dead, hidden = foe.Hidden, unreachable = lost });
             if (now == MonsterState.Chase || now == MonsterState.Attack) { threat.Notice(foe); prize = null; strolling = false; }
             if (now == MonsterState.Return && before != now) { threat.Forget(); lost = false; repath = 0f; }
-            if (before == MonsterState.Return && mind.Calm) Body.Fighter.Restore();
+            if (before == MonsterState.Return && mind.Calm) { Body.Fighter.Restore(); Body.Fighter.Cleanse(); book.Reset(); }
             repath -= Time.deltaTime;
+            if (now == MonsterState.Chase || now == MonsterState.Attack)
+            {
+                MobSkill skill = book.Choose(Time.deltaTime, (float)Body.Fighter.Hp / Body.Fighter.Stats.maxHp, toFoe.magnitude);
+                if (skill != null) { Body.Channel(skill, foe); return; }
+            }
             switch (now)
             {
                 case MonsterState.Idle:
@@ -175,6 +185,19 @@ namespace Solverde
             LootDrop.Scatter(reward.drops, Body.Position);
             if (reward.exp > 0) Hud.Current.Float(Body.Position + Vector2.up * (Body.Height + 0.35f), "+" + reward.exp + " exp", new Color32(255, 227, 154, 255), 12f);
             if (Data.boss) Progress.Notices.Enqueue($"Você derrotou o {Data.name}, chefe dos {WorldMap.Current.Data.name}!");
+        }
+
+        /// <summary>Enfurecido, o corpo fica avermelhado.</summary>
+        private void Flush()
+        {
+            bool now = false;
+            foreach (Effect e in Body.Fighter.Effects) now |= e.Haste > 0f;
+            if (now == enraged) return;
+            enraged = now;
+            SpriteRenderer body = GetComponent<SpriteRenderer>();
+            Color c = now ? new Color(1f, 0.72f, 0.66f) : Color.white;
+            c.a = body.color.a;
+            body.color = c;
         }
 
         private void Fade(float alpha) { foreach (SpriteRenderer s in sprites) { Color c = s.color; c.a = alpha; s.color = c; } }

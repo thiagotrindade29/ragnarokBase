@@ -66,6 +66,8 @@ namespace Solverde.Rules
 
         public float Energy { get; private set; }
         public IReadOnlyList<Effect> Effects => effects;
+        /// <summary>O veneno tirou esta vida agora.</summary>
+        public event Action<int> Bled;
         private readonly List<Effect> effects = new List<Effect>();
         private readonly Dictionary<string, float> resting = new Dictionary<string, float>(); // segundos ate cada habilidade voltar
 
@@ -84,6 +86,7 @@ namespace Solverde.Rules
             calm += seconds;
             Energy = Math.Min(Stats.maxEnergy, Energy + Stats.energyRegen * seconds);
             if (resting.Count > 0) foreach (string id in resting.Keys.ToArray()) if ((resting[id] -= seconds) <= 0f) resting.Remove(id);
+            for (int i = effects.Count - 1; i >= 0; i--) if (effects[i].Drain > 0f) Bleed(effects[i], seconds);
             for (int i = effects.Count - 1; i >= 0; i--) if ((effects[i].Left -= seconds) <= 0f) effects.RemoveAt(i);
             if (calm < CombatRules.CalmSeconds || Hp >= Stats.maxHp || Stats.regen <= 0f) { healing = 0f; return; }
             healing += Stats.maxHp * Stats.regen * seconds;
@@ -92,11 +95,23 @@ namespace Solverde.Rules
             Hp = Math.Min(Stats.maxHp, Hp + whole);
         }
 
+        /// <summary>O veneno enfraquece, mas nunca derruba: para em 1 de vida.</summary>
+        private void Bleed(Effect e, float seconds)
+        {
+            if ((e.Next -= seconds) > 1e-3f) return;
+            e.Next += e.Every;
+            calm = 0f;
+            int lost = Math.Min(Hp - 1, Math.Max(1, (int)Math.Round(Stats.maxHp * e.Drain)));
+            if (lost <= 0) return;
+            Hp -= lost;
+            Bled?.Invoke(lost);
+        }
+
         /// <summary>Inicia o golpe: gasta o intervalo de ataque. O dano sai em <see cref="Strike"/>, no momento do impacto.</summary>
         public bool TryBegin()
         {
             if (!Ready) return false;
-            cooldown = Stats.interval;
+            cooldown = Stats.interval / (1f + effects.Sum(e => e.Haste));
             calm = 0f;
             return true;
         }
@@ -122,6 +137,22 @@ namespace Solverde.Rules
         /// <summary>Encerra um efeito antes da hora, como a Guarda de quem tirou o escudo.</summary>
         public void End(string effect) => effects.RemoveAll(e => e.Id == effect);
 
+        /// <summary>Tira todos os efeitos, bons e ruins.</summary>
+        public void Cleanse() => effects.Clear();
+
+        /// <summary>Quanto do dano passa pelos brados que ele ouviu e pelas posturas do alvo.</summary>
+        private float Through(Fighter target) => effects.Aggregate(1f, (p, e) => p * (1f - e.Weaken)) * target.effects.Aggregate(1f, (p, e) => p * (1f - e.Guard));
+
+        /// <summary>Magia de area: nao erra nem da critico, mas a defesa, a guarda e o brado valem.</summary>
+        public HitResult Blast(Fighter target, IDice dice, float power)
+        {
+            if (Dead || target.Dead) return default;
+            target.calm = 0f;
+            int damage = CombatRules.Damage(Stats, target.Stats, false, dice.Roll(), power, Through(target));
+            target.Hp = Math.Max(0, target.Hp - damage);
+            return new HitResult(true, false, damage, target.Dead);
+        }
+
         /// <summary>Um golpe comum (power 1) ou de habilidade.</summary>
         public HitResult Strike(Fighter target, IDice dice, float power = 1f)
         {
@@ -129,7 +160,7 @@ namespace Solverde.Rules
             target.calm = 0f;
             bool critical = dice.Roll() < Stats.critical;
             if (!critical && dice.Roll() >= CombatRules.HitChance(Stats, target.Stats)) return default;
-            int damage = CombatRules.Damage(Stats, target.Stats, critical, dice.Roll(), power, effects.Aggregate(1f, (p, e) => p * (1f - e.Weaken)) * target.effects.Aggregate(1f, (p, e) => p * (1f - e.Guard)));
+            int damage = CombatRules.Damage(Stats, target.Stats, critical, dice.Roll(), power, Through(target));
             target.Hp = Math.Max(0, target.Hp - damage);
             return new HitResult(true, critical, damage, target.Dead);
         }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Solverde.Rules;
 using UnityEngine;
 using static Solverde.Paint;
@@ -50,8 +51,8 @@ namespace Solverde
         public void CloseDialogue() { if (speaker != null) speaker.EndTalk(); speaker = null; }
 
         private void Awake() { Current = this; veil = 1f; }
-        private void OnEnable() { Combatant.AnyStruck += AddNumber; Combatant.AnyCast += Announce; }
-        private void OnDisable() { Combatant.AnyStruck -= AddNumber; Combatant.AnyCast -= Announce; }
+        private void OnEnable() { Combatant.AnyStruck += AddNumber; Combatant.AnyCast += Announce; Combatant.AnyBled += AddPoison; }
+        private void OnDisable() { Combatant.AnyStruck -= AddNumber; Combatant.AnyCast -= Announce; Combatant.AnyBled -= AddPoison; }
         private void Announce(Combatant who, SkillDef skill, Combatant target) => Float(who.Position + Vector2.up * (who.Height + 0.3f), skill.name + "!", Gold, 13f);
 
         /// <summary>Escurece a tela e entao executa a acao. A cena seguinte clareia sozinha.</summary>
@@ -73,6 +74,9 @@ namespace Solverde
             Float(victim.Position + Vector2.up * victim.Height, hit.Landed ? hit.Damage.ToString() : "Errou", color, hit.Critical ? 21f : hit.Landed ? 16f : 12f);
         }
 
+        private void AddPoison(Combatant victim, int lost) => Float(victim.Position + Vector2.up * victim.Height, lost.ToString(), Venom, 14f);
+        private static readonly Color Venom = new Color32(207, 150, 235, 255);
+
         /// <summary>Texto que sobe e some sobre um ponto do mundo.</summary>
         public void Float(Vector2 at, string text, Color color, float size) => numbers.Add(new Number { at = at, text = text, color = color, size = size });
 
@@ -84,6 +88,7 @@ namespace Solverde
 
             Signs();
             foreach (MonsterController m in MonsterController.All) Monster(m);
+            foreach (MonsterController m in MonsterController.All) Channel(m.Body);
             if (player != null) Name(player.position, playerName, Color.white);
             if (HoveredLoot != null) Name(HoveredLoot.Position, HoveredLoot.Item.name, Color.white);
             if (Hovered != null) Name(Hovered.transform.position, Hovered.displayName, new Color32(255, 227, 154, 255));
@@ -120,8 +125,18 @@ namespace Solverde
             if (m.Body.Dead || !hovered && f.Hp >= f.Stats.maxHp && f.Effects.Count == 0) return;
             Vector2 p = ToGui(m.transform.position);
             Bar(new Rect(p.x - 24f * k, p.y + 5f * k, 48f * k, 6f * k), (float)f.Hp / f.Stats.maxHp, new Color32(207, 74, 66, 255));
-            foreach (Effect e in f.Effects) Icon(new Rect(p.x + 27f * k, p.y + 1f * k, 14f * k, 14f * k), SkillArt.Current.Icon(e.Id));
+            for (int i = 0; i < f.Effects.Count; i++) Icon(new Rect(p.x + (27f + 16f * i) * k, p.y + 1f * k, 14f * k, 14f * k), SkillArt.Current.Icon(f.Effects[i].Id));
             if (hovered) Outlined(m.transform.position, 12f * k, m.Body.DisplayName + (m.Bag.Count > 0 ? $" (carrega {m.Bag.Count})" : ""), 10f, m.Data.Has(MonsterTraits.Aggressive) ? new Color32(255, 160, 130, 255) : new Color32(255, 227, 154, 255));
+        }
+
+        /// <summary>Nome da habilidade e barra de preparo sobre a cabeca do monstro.</summary>
+        private void Channel(Combatant who)
+        {
+            if (who.Channeling == null || who.Dead) return;
+            float k = K;
+            Vector2 p = ToGui(who.Position + Vector2.up * (who.Height + 0.25f));
+            Outlined(new Vector2(p.x, p.y - 22f * k), who.Channeling.name + "!", 13f, new Color32(255, 150, 120, 255), TextAnchor.UpperCenter);
+            Bar(new Rect(p.x - 40f * k, p.y - 3f * k, 80f * k, 7f * k), who.ChannelPart, new Color32(241, 204, 90, 255));
         }
 
         /// <summary>Barra larga do chefe, enquanto ele luta ou esta sob o cursor.</summary>
@@ -147,7 +162,15 @@ namespace Solverde
             Panel(r);
             Text(new Rect(r.x + 12f * k, r.y + 5f * k, 120f * k, 16f * k), hero.Class.name + "  Nv. " + hero.Level, 11.5f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
             Purse(r.xMax - 10f * k, r.y + 5f * k);
-            Meter(r, 24f, "Vida", part, part > 0.3f ? new Color32(98, 171, 77, 255) : new Color32(207, 74, 66, 255), f.Hp + " / " + f.Stats.maxHp);
+            Effect venom = f.Effects.FirstOrDefault(e => e.Drain > 0f);
+            if (venom != null)
+            {
+                var tag = new Rect(r.x, r.yMax + 6f * k, 126f * k, 24f * k);
+                Panel(tag);
+                Icon(new Rect(tag.x + 9f * k, tag.y + 4f * k, 16f * k, 16f * k), SkillArt.Current.Icon(venom.Id));
+                Text(new Rect(tag.x + 30f * k, tag.y, tag.width, tag.height), "Envenenado  " + Mathf.CeilToInt(venom.Left) + " s", 10.5f, FontStyle.Bold, Ink, TextAnchor.MiddleLeft);
+            }
+            Meter(r, 24f, "Vida", part, venom != null ? new Color32(150, 92, 190, 255) : part > 0.3f ? new Color32(98, 171, 77, 255) : new Color32(207, 74, 66, 255), f.Hp + " / " + f.Stats.maxHp);
             Meter(r, 42f, "Energia", f.Stats.maxEnergy > 0 ? f.Energy / f.Stats.maxEnergy : 0f, new Color32(74, 128, 214, 255), (int)f.Energy + " / " + f.Stats.maxEnergy);
             Meter(r, 60f, "Exp", hero.AtMaxLevel ? 1f : (float)hero.Exp / hero.ExpToNext, new Color32(226, 170, 62, 255), hero.AtMaxLevel ? "Máximo" : hero.Exp + " / " + hero.ExpToNext);
         }

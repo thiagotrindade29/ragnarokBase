@@ -99,42 +99,89 @@ public partial class BalanceTests
         Assert.AreEqual(0, table[$"7 inicial {Basatu} 1 False"].falls, "um contra um precisa ser possivel ate com a espada de treino");
     }
 
-    /// <summary>Uma luta inteira contra o chefe, bebendo ate flasks pocoes quando a vida passa da metade.</summary>
-    private (bool won, float seconds, int used) Challenge(Stats hero, int flasks, string potion, int seed)
+    /// <summary>
+    /// Uma luta inteira contra o chefe, bebendo ate flasks pocoes quando a vida passa da metade.
+    /// dodge e a chance de sair da area marcada a tempo: escapa do efeito, mas para de bater durante o aviso e mais um instante para voltar.
+    /// dodge negativo = chefe sem habilidades, como era antes. who = o heroi tambem usa as habilidades dele.
+    /// </summary>
+    private (bool won, float seconds, int used) Challenge(Stats hero, int flasks, string potion, int seed, float dodge, ICharacterView who = null)
     {
+        const float Return = 0.5f, Recover = 0.35f;
         var dice = new Dice(seed);
         var a = new Fighter(hero);
-        var foes = new List<Fighter> { new Fighter(boss.stats) };
-        float t = 0f;
+        var foe = new Fighter(boss.stats);
+        var foes = new List<Fighter> { foe };
+        var book = new MobSkillBook(dodge < 0f ? null : boss.skills, dice);
+        MobSkill casting = null;
+        float t = 0f, castLeft = 0f, busy = 0f, away = 0f;
         int used = 0;
-        while (!a.Dead && foes.Count > 0)
+        for (; !a.Dead && !foe.Dead; t += Step)
         {
-            t += Exchange(a, foes, dice);
+            if (away <= 0f && !(who != null && a.Ready && Cast(a, foes, dice, who)) && a.TryBegin()) a.Strike(foe, dice);
+            away -= Step;
+            book.Tick(Step);
+            if (casting != null)
+            {
+                if ((castLeft -= Step) <= 0f)
+                {
+                    if (casting.haste > 0f) foe.Apply(new Effect(casting));
+                    if (casting.Area && away <= 0f)
+                    {
+                        if (casting.power > 0f) foe.Blast(a, dice, casting.power);
+                        if (casting.poison > 0f) a.Apply(new Effect(casting));
+                    }
+                    casting = null;
+                    busy = Recover;
+                }
+            }
+            else if ((busy -= Step) <= 0f && !foe.Dead)
+            {
+                casting = book.Choose(Step, (float)foe.Hp / foe.Stats.maxHp, 1.4f);
+                if (casting != null) { castLeft = casting.cast; if (casting.Area && dice.Roll() < dodge) away = casting.cast + Return; }
+                else if (away <= 0f && foe.TryBegin()) foe.Strike(a, dice);
+            }
+            a.Tick(Step);
+            foe.Tick(Step);
             if (used < flasks && a.CanHeal && a.Hp < hero.maxHp * 0.5f && a.Heal(tables.Items[potion].heal) > 0) used++;
         }
         return (!a.Dead, t, used);
     }
 
-    /// <summary>O chefe tem que ser um desafio do nivel 9 em diante, com preparo, e nunca virar rotina de experiencia.</summary>
+    private ICharacterView Trained(Stats s, int level, string style)
+    {
+        var a = new LocalAuthority(tables, new CharacterSave { level = level, shield = "broquel" }, () => new Dice(1));
+        Study(a, Styles[style].ToList());
+        s.regen = a.State.Stats.regen; s.energyRegen = a.State.Stats.energyRegen;
+        return a.State;
+    }
+
+    /// <summary>O chefe tem que ser um desafio do nivel 9 em diante, com preparo, e nunca virar rotina de experiencia. Desviar tem que valer a pena.</summary>
     [Test]
     public void RamaltoEChefeParaONivel9ComPocoes()
     {
         Career career = Play(Builds["Equilibrado"], 1);
-        var text = new StringBuilder("| Nível | Equipamento | Sem poção | 10 poções rosas | 10 poções grandes | Duração | Poções grandes usadas |\n|---|---|---|---|---|---|---|\n");
+        var text = new StringBuilder("| Nível | Equipamento | Os mesmos golpes, sem magias | Fica parado | Desvia 60% | Desvia sempre | Desvia 60% e usa habilidades | Sem poção, desvia 60% | Duração (60%) | Poções (parado / 60% / sempre) |\n|---|---|---|---|---|---|---|---|---|---|\n");
         var wins = new Dictionary<string, float>();
+        const string Big = "pocao_grande";
         foreach (int l in new[] { 7, 8, 9, 10 })
             foreach (string gear in new[] { "comprado", "melhor" })
             {
-                Stats s = Dressed(career, l, gear);
-                var runs = new[] { (0, "pocao"), (10, "pocao"), (10, "pocao_grande") }.Select(k => Enumerable.Range(1, 200).Select(i => Challenge(s, k.Item1, k.Item2, i)).ToArray()).ToArray();
+                Stats s = Dressed(career, l, gear), trained = Copy(s);
+                ICharacterView who = Trained(trained, l, "Equilibrado");
+                (bool won, float seconds, int used)[] Runs(Stats h, int flasks, float dodge, ICharacterView w = null) => Enumerable.Range(1, 200).Select(i => Challenge(h, flasks, Big, i, dodge, w)).ToArray();
+                var runs = new[] { Runs(s, 10, -1f), Runs(s, 10, 0f), Runs(s, 10, 0.6f), Runs(s, 10, 1f), Runs(trained, 10, 0.6f, who), Runs(s, 0, 0.6f) };
                 float[] rate = runs.Select(r => r.Count(x => x.won) / 200f).ToArray();
-                for (int i = 0; i < 3; i++) wins[$"{l} {gear} {i}"] = rate[i];
-                text.AppendLine($"| {l} | {gear} | {N(100 * rate[0])}% | {N(100 * rate[1])}% | {N(100 * rate[2])}% | {N(runs[2].Average(x => x.seconds))} s | {N(runs[2].Average(x => x.used), 1)} |");
+                for (int i = 0; i < rate.Length; i++) wins[$"{l} {gear} {i}"] = rate[i];
+                text.AppendLine($"| {l} | {gear} | " + string.Join(" | ", rate.Select(r => N(100 * r) + "%")) + $" | {N(runs[2].Average(x => x.seconds))} s | {N(runs[1].Average(x => x.used), 1)} / {N(runs[2].Average(x => x.used), 1)} / {N(runs[3].Average(x => x.used), 1)} |");
             }
         Write("chefe", text);
-        Assert.Less(wins["9 melhor 0"], 0.2f, "sem preparo ninguem vence o chefe");
+        Assert.Less(wins["9 melhor 5"], 0.2f, "sem preparo ninguem vence o chefe");
         Assert.Less(wins["7 comprado 2"], 0.5f, "cedo demais no nivel 7");
-        Assert.Greater(wins["9 melhor 2"], 0.9f, "no nivel 9, bem equipado e com pocoes, da para vencer sozinho");
+        Assert.Greater(wins["9 comprado 2"], 0.85f, "no nivel 9, com pocoes e desviando como uma pessoa, da para vencer sozinho");
+        Assert.Greater(wins["9 comprado 2"], wins["9 comprado 1"] + 0.1f, "desviar tem que valer a pena");
+        Stats weak = Dressed(career, 8, "comprado");
+        int worst = CombatRules.Damage(boss.stats, weak, false, 1f, boss.skills.Max(k => k.power));
+        Assert.Less(worst, weak.maxHp * 0.7f, "nenhuma magia derruba de uma vez quem esta no nivel 8");
         float perMinute = boss.exp / (boss.respawn / 60f), hunt = HuntFor(Dressed(career, 9, "comprado"), monsters.First(m => m.id == Basatu), 1, false, 11).exp;
         Assert.Less(perMinute, hunt * 0.15f, "esperar o chefe nao pode render mais que cacar");
         Assert.IsFalse(boss.loot.Any(d => tables.Items[d.item].Wearable), "item raro so por missao");
