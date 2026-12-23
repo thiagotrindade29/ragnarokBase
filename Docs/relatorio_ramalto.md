@@ -43,7 +43,7 @@ Guerreiro equilibrado, 30 carreiras do nível 1 ao 10, com e sem o Ramalto no ma
 - **Regras e projeto:** todos os testes do projeto e das regras passaram. Três falharam na primeira rodada: dois ainda contavam 4 espécies de monstro, e o do Basatú passou a comparar só a época dele, porque o Ramalto ganhou uma comparação própria.
 - **Jogados:** não ataca quem passa, revida quando provocado, morre, deixa os itens e eles podem ser pegos. Os testes do Basatú e do campo também passaram.
 - **Console:** nenhum erro.
-- **`Ardelume.exe`:** gerado e aberto na cidade com uma cópia do progresso do responsável; nível, ouro e refino vieram iguais. O Ramalto foi visto rodando no Unity, não no executável.
+- **`Ardelume.exe`:** gerado e aberto na cidade com uma cópia do progresso do responsável; nível, ouro e refino vieram iguais. Na primeira abertura depois de gerado, a tela ainda estava vazia aos 10 segundos; na segunda, a cidade já aparecia aos 7. O Ramalto foi visto rodando no Unity, não no executável.
 
 A suíte completa fica para antes de juntar na `main`.
 
