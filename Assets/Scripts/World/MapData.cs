@@ -14,7 +14,7 @@ namespace Solverde
     {
         public string id, name, scene;
         public int width, height, tile, mosaicX, mosaicY, spawnX, spawnY, collisionCell;
-        public int[] ground, dirt, flag, curb, grass, sun, decals;
+        public int[] ground, dirt, flag, curb, water, grass, sun, decals;
         public int[] ambient;
         public float shadowAlpha, glow;
         public MapObject[] objects;
@@ -24,6 +24,7 @@ namespace Solverde
         public string[] collision;
 
         public static MapData Parse(TextAsset json) => JsonUtility.FromJson<MapData>(json.text);
+        public bool HasWater => water != null && water.Length > 0;
         public Vector3 ToWorld(float px, float py) => new Vector3(px / tile, -py / tile, 0f);
     }
 

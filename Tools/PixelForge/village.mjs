@@ -49,6 +49,9 @@ function turn(c, s) {
   return { ...c, parts, v: { l: Math.ceil(ex), r: Math.ceil(ex), up: Math.ceil(c.v.zmax - my + 14), down: Math.ceil(My + 24), zmax: c.v.zmax, back: Math.ceil(-my + 60) }, col: null, poly: cor.flatMap(p => [Math.round(p[0]), Math.round(p[1] - Y0)]), post: c.post && (im => c.post(im, (x, y, z) => { const q = rot(x, y); return [Math.round(im.ax + q[0]), Math.round(im.ay + q[1] - Y0 - z)]; })) };
 }
 
+// pecas de montagem usadas tambem por bairros.mjs
+export const kit = { mossy, thatchM, lean, leanTiles, awning, post, house, tiles, dormer, cone, boxed, big, vine, blooms, deco, wrap };
+
 export function village({ chimney, step, signBoard, ic, barrel, crate }) {
   const W = (x, z, w = 18, h = 24, o = {}) => ({ x, z, w, h, ...o }), D = (x, w = 28, h = 52, ramp) => ({ x, w, h, ramp });
   return {

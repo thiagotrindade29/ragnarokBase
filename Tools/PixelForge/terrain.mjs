@@ -133,6 +133,26 @@ export function transitions(tex, ramp, tuft) {
   return out;
 }
 
+// rio: 16 formas de terra firme x 16 fases, em 4 quadros empilhados. Fora da agua o tile e transparente; a grama cobre a borda com o mesmo recorte
+export const WATER_FRAMES = 4;
+export function water() {
+  const N = 128, TAU = Math.PI * 2, out = new Img(16 * TILE, 16 * TILE * WATER_FRAMES);
+  for (let t = 0; t < WATER_FRAMES; t++) {
+    const k = t / WATER_FRAMES * TAU, im = eachTile(16, (s, X, Y, x, y) => {
+      if (s === 15) return null; const f = s ? field(s, x, y) + wobble(X, Y) : -1;
+      if (f > 0.02) return null;
+      if (f > -0.15) { const h = hash(X >> 2, Y >> 1, 21); return [f > -0.05 ? tone(P.dirt, 1.4 + h) : h > 0.7 ? tone(P.stone, 2.6 + h) : tone(P.dirt, 0.6 + h * 0.8)]; }
+      if (f > -0.2 + Math.sin(X / N * TAU * 6 + k) * 0.02) return [tone(P.water, 5.2)];
+      // ondas curtas e quebradas: a mancha de ruido decide onde a crista aparece
+      const v = noise(X / 16, Y / 16, 81, 8), q = noise(X / 8, Y / 4 , 83, 16), w = Math.sin(X / N * TAU * 2 + Y / N * TAU * 8 + Math.sin(X / N * TAU * 3 - k) * 1.5 + v * 5 - k) - (q < 0.52 ? 0.6 : 0);
+      const deep = clamp((-f - 0.2) * 1.5, 0, 0.9);
+      return [tone(P.water, 2.6 - deep + (v - 0.5) * 0.9 + (w > 0.95 ? 2 : w > 0.78 ? 0.8 : 0) - (f > -0.3 ? 0.5 : 0))];
+    });
+    out.blit(im, 0, t * 16 * TILE);
+  }
+  return out;
+}
+
 // decalques de chao: tufos, flores, folhas, pedras (32x32 cada)
 export function decals() {
   const n = 32, out = new Img(n * TILE, TILE), R = rng(77);
@@ -219,6 +239,7 @@ export function build() {
   transitions(flag(), P.flag, false).save(path.join(T, 'tiles_flag.png'));
   curb().save(path.join(T, 'tiles_curb.png'));
   sun(g).save(path.join(T, 'tiles_sun.png'));
+  water().save(path.join(T, 'tiles_water.png'));
   decals().save(path.join(T, 'tiles_decals.png'));
 }
 if (process.argv[2] === 'run') build();

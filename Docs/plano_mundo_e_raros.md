@@ -1,6 +1,6 @@
 # Mundo maior e itens raros por missão
 
-**Situação em 2026-12-23:** regras definidas pelo responsável; tamanhos, bairros e missões abaixo são proposta. Nada foi construído.
+**Situação em 2026-12-23:** regras definidas pelo responsável. A cidade maior foi autorizada e construída; ver [cidade_ampliada.md](cidade_ampliada.md). Missões e Serra Clararrio ainda são proposta.
 
 ## Regras do responsável
 

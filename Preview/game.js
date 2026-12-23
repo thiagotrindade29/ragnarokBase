@@ -6,7 +6,7 @@
   const scene = document.createElement('canvas'), s = scene.getContext('2d');
   const fit = () => { const d = window.devicePixelRatio || 1; ui = Math.max(1, Math.round(innerHeight * d / 500)); VW = Math.min(C.width * T, Math.ceil(innerWidth * d / ui)); VH = Math.min(C.height * T, Math.ceil(innerHeight * d / ui)); scene.width = sh.width = VW; scene.height = sh.height = VH; cv.width = Math.round(VW * ui); cv.height = Math.round(VH * ui); cv.style.width = cv.width / (window.devicePixelRatio || 1) + 'px'; cv.style.height = cv.height / (window.devicePixelRatio || 1) + 'px'; }; addEventListener('resize', fit); fit();
   const cache = {}, wait = []; const img = p => cache[p] || (cache[p] = (() => { const i = new Image(); wait.push(new Promise((ok, no) => { i.onload = ok; i.onerror = () => no(new Error('Falha ao carregar ' + p)); })); i.src = A + p; return i; })());
-  const ts = ['cobble', 'dirt', 'flag', 'curb', 'grass', 'sun', 'decals'].map(n => img(`Tiles/tiles_${n}.png`)), cs = img('Effects/char_shadow.png'), mk = img('Effects/click_marker.png'), glow = img('Effects/lamp_glow.png');
+  const ts = ['cobble', 'dirt', 'flag', 'curb', 'water', 'grass', 'sun', 'decals'].map(n => img(`Tiles/tiles_${n}.png`)), cs = img('Effects/char_shadow.png'), mk = img('Effects/click_marker.png'), glow = img('Effects/lamp_glow.png');
   C.objects.forEach(o => { const m = OBJ[o.id]; o.m = m; o.img = img(m.file); if (m.shadow) o.sh = img(m.shadow); });
   const actor = (sprite, x, y, dir) => { const c = CH[sprite], im = {}; c.anims.forEach(a => im[a.name] = { ...a, img: img(a.file) }); return { c, im, x, y, dir, anim: 'idle', t: Math.random() * 3, path: [], speed: 125 }; };
   const hero = actor('hero', C.spawnX, C.spawnY, 0); hero.name = 'Aventureiro'; const npcs = C.npcs.map(n => Object.assign(actor(n.sprite, n.x, n.y, n.dir), n, { hx: n.x, hy: n.y, home: n.dir, rest: 1 + Math.random() * 4, speed: 48 })), all = [hero, ...npcs];
@@ -46,7 +46,7 @@
   let clock = 0;
   function draw() {
     const x0 = cam.x / T | 0, y0 = cam.y / T | 0, x1 = Math.min(C.width - 1, (cam.x + VW) / T | 0), y1 = Math.min(C.height - 1, (cam.y + VH) / T | 0); s.imageSmoothingEnabled = false;
-    [C.ground, C.dirt, C.flag, C.curb, C.grass, C.sun, C.decals].forEach((L, k) => { const w = ts[k].width / T; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = L[y * C.width + x]; if (i >= 0) s.drawImage(ts[k], i % w * T, (i / w | 0) * T, T, T, x * T - cam.x, y * T - cam.y, T, T); } });
+    [C.ground, C.dirt, C.flag, C.curb, C.water, C.grass, C.sun, C.decals].forEach((L, k) => { if (!L) return; const w = ts[k].width / T; for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = L[y * C.width + x]; if (i >= 0) s.drawImage(ts[k], i % w * T, (i / w | 0) * T, T, T, x * T - cam.x, y * T - cam.y, T, T); } });
     const D = o => { const m = o.m, X = o.x - m.ax - cam.x, Y = o.y - m.ay - cam.y; if (X > VW || Y > VH || X + m.w < 0 || Y + m.h < 0) return; if (o.fade < 1) s.globalAlpha = o.fade; s.drawImage(o.img, (clock * 7 % m.frames | 0) * m.w, 0, m.w, m.h, X, Y, m.w, m.h); s.globalAlpha = 1; };
     C.objects.filter(o => o.m.flat).forEach(D);
     if (marker) s.drawImage(mk, Math.min(3, marker.t * 8 | 0) * 40, 0, 40, 24, Math.round(marker.x - 20 - cam.x), Math.round(marker.y - 12 - cam.y), 40, 24);

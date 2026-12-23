@@ -68,7 +68,7 @@ public class CityPlayTests
     [UnityTest]
     public IEnumerator CenaInicializaComJogadorNpcsECamera()
     {
-        Assert.AreEqual(23, NpcController.All.Count);
+        Assert.AreEqual(43, NpcController.All.Count);
         Assert.That(Vector2.Distance(Feet, Spawn), Is.LessThan(0.01f));
         Assert.IsTrue(WorldView.Current.View.Contains(Feet));
         yield return null;
@@ -283,7 +283,7 @@ public class CityPlayTests
     public IEnumerator CameraAlcancaOJogadorEFicaDentroDoMapa()
     {
         MapData map = WorldMap.Current.Data;
-        foreach (Vector2 p in new[] { new Vector2(1f, -7f), new Vector2(47f, -41f), new Vector2(24f, -22f) })
+        foreach (Vector2 p in new[] { new Vector2(1f, -7f), new Vector2(map.width - 1f, 1f - map.height), new Vector2(map.width / 2f, -map.height / 2f) })
         {
             yield return Teleport(p);
             Rect r = WorldView.Current.View;

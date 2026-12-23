@@ -15,7 +15,7 @@ namespace Solverde
         private void Update()
         {
             Transform player = PlayerController.Current;
-            if (player == null) return;
+            if (player == null || !sprite.isVisible && alpha >= 1f) return; // fora da tela nao ha o que esconder
             Vector3 p = player.position;
             Bounds b = sprite.bounds;
             bool hiding = p.y > transform.position.y + 0.125f && p.y < b.max.y - 0.75f && p.x > b.min.x + Margin && p.x < b.max.x - Margin;

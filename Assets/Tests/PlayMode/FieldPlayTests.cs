@@ -188,7 +188,7 @@ public class FieldPlayTests
         yield return Until(() => SceneManager.GetActiveScene().name == SceneTravel.City, 10f, "voltar a cidade");
         yield return null;
         Assert.AreEqual(120, Hero.Fighter.Hp);
-        Assert.That(Vector2.Distance(Hero.Position, WorldMap.Current.Data.ToWorld(749, 874)), Is.LessThan(0.05f));
+        Assert.That(Vector2.Distance(Hero.Position, WorldMap.Current.Data.ToWorld(WorldMap.Current.Data.spawnX, WorldMap.Current.Data.spawnY)), Is.LessThan(0.05f));
         LogAssert.NoUnexpectedReceived();
     }
 
@@ -205,7 +205,7 @@ public class FieldPlayTests
         yield return Until(() => SceneManager.GetActiveScene().name == SceneTravel.City, 10f, "entrar na cidade");
         yield return null;
         Assert.That(Hero.Fighter.Hp, Is.InRange(hp, hp + 5));
-        Assert.Less(Hero.Position.y, -36f, "chega pela estrada do sul");
+        Assert.Less(Hero.Position.y, -0.9f * WorldMap.Current.Data.height, "chega pela porta do sul");
         Assert.IsFalse(WorldMap.Current.IsBlocked(Hero.Position));
         yield return new WaitForSeconds(1.2f);
         Assert.AreEqual(SceneTravel.City, SceneManager.GetActiveScene().name, "nao pode voltar sozinho");

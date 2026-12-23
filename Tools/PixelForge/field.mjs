@@ -30,5 +30,5 @@ const zone = (id, monster, x, y, w, h, max) => ({ id, monster, ...rect(x, y, w, 
 const zones = [zone('campina', 'mob_brotolho', 4, 9, 16, 11, 4), zone('roca', 'mob_brotolho', 27, 9, 17, 10, 5), zone('lago', 'mob_musgorra', 3, 21, 15, 14, 4), zone('ruinas', 'mob_espinhaco', 29, 28, 16, 12, 4),
   // um Basatu por territorio, longe da saida e dos outros
   zone('pedreira', 'mob_basatu', 18.5, 35.5, 4, 3, 1), zone('pedreira_leste', 'mob_basatu', 24.5, 32.5, 3, 3, 1), zone('rochas_norte', 'mob_basatu', 33.5, 24.5, 4, 2.6, 1), zone('rochas_sul', 'mob_basatu', 37, 40.4, 4, 1.9, 1)];
-const exits = [{ ...rect(16.5, 1.4, 5, 1.2), to: 'Solverde_City', label: 'Solverde', toX: 18.4 * T, toY: 38.4 * T, toDir: 4 }];
+const exits = [{ ...rect(16.5, 1.4, 5, 1.2), to: 'Solverde_City', label: 'Solverde', toX: 43.4 * T, toY: 81.2 * T, toDir: 4 }];
 finish({ id: 'campos_do_sul', name: 'Campos do Sul', scene: 'Campos_do_Sul', spawn: at(19, 4.6), npcs, zones, exits, edge: (x, y, w, h) => x < 2 || x >= w - 2 || y >= h - 2 || y < 3 || (y < 7 && (x < 28 || x > 50)) });

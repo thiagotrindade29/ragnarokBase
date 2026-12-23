@@ -181,6 +181,7 @@ public class ProjectTests
         Assert.AreEqual(map.npcs.Length, Object.FindObjectsByType<NpcController>().Length);
         foreach (string layer in new[] { "Piso", "Caminhos", "Lajes", "Guias", "Grama", "Luz na grama", "Vegetacao baixa", "Bloqueios" })
             Assert.Greater(all.First(t => t.name == layer).GetComponent<Tilemap>().GetUsedTilesCount(), 0, layer);
+        Assert.AreEqual(map.HasWater, all.Any(t => t.name == "Rio"), "rio");
         int placed = new[] { "Construcoes", "Vegetacao", "Objetos", "Elementos superiores" }.Sum(g => all.First(t => t.name == g).childCount);
         Assert.AreEqual(map.objects.Length, placed);
         MonsterArea[] areas = Object.FindObjectsByType<MonsterArea>();

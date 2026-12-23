@@ -2,6 +2,7 @@
 import { P, rng, hash, noise, tone, clamp, Img } from './core.mjs';
 import { box, cyl, ball, cap, torus, cut, inter, roof, gable, shingles, plain, bricks, planks, facade, render, trim, grow } from './solid.mjs';
 import { village } from './village.mjs';
+import { districts } from './bairros.mjs';
 import { FLORA, FLORA_COL } from './flora.mjs';
 import { foliage, outline, flowerDots } from './foliage.mjs';
 
@@ -69,12 +70,13 @@ export const CATALOG = {
     const rows = [P.red, P.gold, P.pink, P.white, P.purple]; for (let y = -12; y <= 12; y += 5) for (let x = -42; x <= 42; x += 6) { const d = Math.max(Math.abs(x) / 43, Math.abs(y) / 13), r = rows[Math.floor(d * 3.4 + (hash(x, y, 3) - 0.5) * 0.5 + 0.3) % 5]; const X = cx + x + ((y + 12) / 5 & 1) * 3 + (R() * 2 | 0), Y = cy + y + (R() * 2 | 0); im.set(X, Y + 2, tone(P.leaf, 3)); im.set(X - 1, Y + 2, tone(P.leaf, 2)); for (const [i, j, t] of [[0, -2, 5], [-1, -1, 5], [0, -1, 5], [1, -1, 4], [-2, 0, 5], [-1, 0, 4], [1, 0, 3], [2, 0, 3], [-1, 1, 3], [0, 1, 3], [1, 1, 2], [0, 2, 1.6]]) im.set(X + i, Y + j, tone(r, t)); im.set(X, Y, tone(r === P.gold ? P.orange : P.gold, 4)); } } }),
 };
 export const PLANTS = FLORA;
-Object.assign(CATALOG, village({ chimney, step, signBoard, ic, spire, barrel, crate }));
+const KIT = { chimney, step, signBoard, ic, spire, barrel, crate };
+Object.assign(CATALOG, village(KIT), districts(KIT));
 export function make(name) {
   if (PLANTS[name]) { const p = PLANTS[name](); p.im.ay = Math.min(p.im.ay, p.im.h); return { ...p, col: FLORA_COL[name] || FLORA_COL[name.split('_')[0]], frames: 1 }; }
-  const frames = name === 'fountain' || name === 'pond' ? 4 : 1, outs = []; let shadow, c;
+  const frames = name === 'windmill' ? 8 : name === 'fountain' || name === 'pond' ? 4 : 1, outs = []; let shadow, c;
   for (let t = 0; t < frames; t++) { c = CATALOG[name](t); const r = render(c.parts, c.v, { noShadow: !!c.noShadow }); if (c.post) { c.post(r.im); } outs.push(r.im); if (!t && !c.noShadow) shadow = trim(r.shadow); }
-  if (frames === 1) return { im: trim(outs[0]), shadow, ...pick(c), frames };
+  if (frames === 1) { const im = trim(outs[0]); if (c.layer !== 'upper') im.ay = Math.min(im.ay, im.h); return { im, shadow, ...pick(c), frames }; }
   const s = new Img(outs[0].w * frames, outs[0].h); outs.forEach((o, i) => s.blit(o, i * o.w, 0)); s.ax = outs[0].ax; s.ay = outs[0].ay;
   return { im: s, shadow, ...pick(c), frames };
 }

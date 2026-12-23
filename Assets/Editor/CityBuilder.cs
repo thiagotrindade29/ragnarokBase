@@ -24,7 +24,7 @@ namespace Solverde.EditorTools
         private static MapData LoadMap(string id) => MapData.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(MapPath(id)));
         private static string ScenePath(MapData map) => "Assets/Scenes/" + map.scene + ".unity";
         public static string[] ScenePaths => MapIds.Select(id => ScenePath(LoadMap(id))).ToArray();
-        private static readonly string[] Terrain = { "cobble", "dirt", "flag", "grass", "decals", "curb", "sun" };
+        private static readonly string[] Terrain = { "cobble", "dirt", "flag", "grass", "decals", "curb", "sun", "water" };
 
         [InitializeOnLoadMethod]
         private static void FirstOpen()
@@ -103,16 +103,20 @@ namespace Solverde.EditorTools
         }
 
         // ---------- tiles ----------
+        private const int WaterFrames = 4;
+        private const float WaterFps = 5f;
         private static void BuildTiles(string name)
         {
             Directory.CreateDirectory("Assets/Tilemaps");
             string path = "Assets/Tilemaps/" + name + ".asset";
             AssetDatabase.DeleteAsset(path);
             Sprite[] sprites = ArtImporter.Load("Tiles/tiles_" + name + ".png");
-            var tiles = new TileBase[sprites.Length];
-            for (int i = 0; i < sprites.Length; i++)
+            int frames = name == "water" ? WaterFrames : 1, count = sprites.Length / frames; // os quadros da agua ficam empilhados na mesma folha
+            var tiles = new TileBase[count];
+            for (int i = 0; i < count; i++)
             {
-                var tile = ScriptableObject.CreateInstance<Tile>();
+                Tile tile = frames > 1 ? ScriptableObject.CreateInstance<LoopTile>() : ScriptableObject.CreateInstance<Tile>();
+                if (tile is LoopTile loop) loop.Setup(Enumerable.Range(0, frames).Select(f => sprites[i + f * count]).ToArray(), WaterFps);
                 tile.name = sprites[i].name;
                 tile.sprite = sprites[i];
                 tile.colliderType = Tile.ColliderType.None;
@@ -159,7 +163,7 @@ namespace Solverde.EditorTools
                 // arbustos e mudas mais altos que meio personagem tambem escondem quem passa atras
                 bool plant = o.id.StartsWith("bush_") || o.id.StartsWith("tree_");
                 if (!o.flat && !o.upper && o.h >= (plant ? 56 : 90)) go.AddComponent<FadeWhenHiding>();
-                if (o.frames > 1) go.AddComponent<SpriteLoop>().Setup(sprites, 7f, true);
+                if (o.frames > 1) go.AddComponent<SpriteLoop>().Setup(sprites, o.id == "windmill" ? 5f : 7f, true);
                 if (!string.IsNullOrEmpty(o.shadow)) AddSprite(Child(go, "Sombra"), ArtImporter.Load(o.shadow)[0], shadow, Layers.Shadows);
                 if (o.colW > 0)
                 {
@@ -254,6 +258,7 @@ namespace Solverde.EditorTools
             Layer(terrain, "Caminhos", Layers.Paths, 0, map, map.dirt, tiles[1], lit);
             Layer(terrain, "Lajes", Layers.Paths, 1, map, map.flag, tiles[2], lit);
             Layer(terrain, "Guias", Layers.Paths, 2, map, map.curb, tiles[5], lit);
+            if (map.HasWater) Layer(terrain, "Rio", Layers.Paths, 3, map, map.water, tiles[7], lit);
             Layer(terrain, "Grama", Layers.LowPlants, -1, map, map.grass, tiles[3], lit);
             Layer(terrain, "Luz na grama", Layers.LowPlants, 0, map, map.sun, tiles[6], lit);
             Layer(terrain, "Vegetacao baixa", Layers.LowPlants, 1, map, map.decals, tiles[4], lit);
