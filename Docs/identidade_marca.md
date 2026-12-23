@@ -1,10 +1,10 @@
 # Identidade da marca: Ardelume
 
-**Situação: proposta, ainda não aprovada.** Falta a sua aprovação final e a pesquisa de marca. Nada no jogo foi renomeado.
+**Situação: nome aprovado pelo responsável em 2026-12-23** e aplicado no jogo, no executável e no README. A pesquisa de marca ainda não foi feita.
 
 ## Nome
 
-- **Nome proposto:** Ardelume.
+- **Nome:** Ardelume.
 - **Pronúncia:** ar-de-LU-me, quatro sílabas, com a força em "lu". Em inglês, perto de *ar-deh-LOOM*.
 - **De onde parece vir:** de "arder" e "lume". Sugere uma luz que continua acesa.
 - **Por que funciona:** é curto, fácil de falar em português e não descreve um lugar, então serve para o mundo inteiro.
@@ -57,7 +57,7 @@ Sugestão: usar o subtítulo só no menu, na tela de login e na divulgação.
 
 Menu e login ainda não existem no jogo. Aqui estão só as orientações para quando forem feitos.
 
-## Antes de aprovar
+## Antes de divulgar ou vender
 
 1. Pesquisar o nome no INPI, nas classes 9 (software e jogos) e 41 (entretenimento). Para vender fora do Brasil, pesquisar também EUIPO e USPTO.
 2. Procurar jogos com nome igual ou parecido na Steam, no Google Play e na App Store.

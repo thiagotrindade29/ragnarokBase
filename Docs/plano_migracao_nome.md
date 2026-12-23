@@ -1,6 +1,6 @@
 # Plano de migração do nome: Solverde para Ardelume
 
-**Situação:** só a proteção dos progressos está pronta. Nenhum nome foi trocado, e nada deve mudar antes da aprovação de Ardelume.
+**Situação:** nome aprovado em 2026-12-23. Etapas 2 e 3 feitas: README, empresa, produto e executável dizem Ardelume, a partir de uma constante única em `ProjectSetup.cs`. A etapa 4 (nomes internos) e o repositório GitHub não foram mexidos. As tabelas abaixo descrevem o estado de antes da troca.
 
 ## Onde "Solverde" aparece
 
@@ -52,7 +52,7 @@ Trocar `CompanyName` ou `ProductName` muda a pasta de gravação, e sem cuidado 
 - Se o progresso antigo estiver estragado, avisa e guarda o arquivo.
 - Uma cópia interrompida recomeça na abertura seguinte. Um progresso novo nunca é substituído pelo velho.
 
-Com o nome atual, nada disso entra em ação.
+Desde a troca do nome, isso entra em ação na primeira abertura do jogo novo.
 
 ### Como foi testado
 
@@ -65,7 +65,7 @@ Gerei uma build temporária com o nome trocado e usei cópias de progressos em p
 | Arquivos na pasta antiga | Iguais antes e depois |
 | Casos de erro | Sete testes automáticos em `SaveHomeTests.cs` |
 
-A build e as pastas de teste foram apagadas. O projeto continua com o nome Solverde.
+A build e as pastas de teste foram apagadas.
 
 ## Etapas
 

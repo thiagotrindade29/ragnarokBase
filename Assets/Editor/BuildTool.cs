@@ -8,7 +8,7 @@ namespace Solverde.EditorTools
     /// <summary>Build Windows 64 bits. Menu Solverde > Gerar build Windows, ou -executeMethod Solverde.EditorTools.BuildTool.Windows</summary>
     public static class BuildTool
     {
-        public const string Output = "Build/Windows/Solverde.exe";
+        public const string Output = "Build/Windows/" + ProjectSetup.GameName + ".exe";
 
         [MenuItem("Solverde/Gerar build Windows")]
         public static void Windows()

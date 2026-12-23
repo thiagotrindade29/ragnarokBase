@@ -24,7 +24,7 @@ A mais recente vem primeiro. Quem decide é o responsável pelo produto.
 
 **Decisão:** Solverde deixa de ser tratado como nome definitivo do produto e continua como nome da cidade.
 
-- **Ardelume** é a proposta principal, com o subtítulo provisório "Crônicas do Primeiro Reino". **Ainda não foi aprovado:** faltam a aprovação final e a pesquisa de marca. Ver [identidade_marca.md](identidade_marca.md).
+- **Ardelume** é a proposta principal, com o subtítulo provisório "Crônicas do Primeiro Reino". Aprovado depois, em 2026-12-23; a pesquisa de marca ainda falta. Ver [identidade_marca.md](identidade_marca.md).
 - Nada é renomeado nesta etapa, nem repositório, assemblies ou namespaces. Ver [plano_migracao_nome.md](plano_migracao_nome.md).
 - Antes de qualquer troca, o jogo precisa encontrar o progresso antigo. Isso já está feito.
 
@@ -109,3 +109,5 @@ Enquanto o alcance desta decisão não for detalhado, continuam valendo os limit
 - **Guerreiro novo oficial** no ramo `biblia-visual`.
 - **NPCs e classes:** o Guerreiro é a base de estilo, não um molde. Cada um tem rosto, corpo, cabelo, roupa e postura próprios. O elenco que só recoloria o Guerreiro foi recusado.
 - **Quatro moradores aprovados:** guarda, ferreiro, quitandeira e maga, gerados no PixelLab com autorização pontual (8 gerações). Os outros sete NPCs mantêm o desenho anterior até nova decisão.
+- **Nome do jogo: Ardelume**, aprovado em 2026-12-23. Solverde continua sendo a cidade. Pesquisa de marca pendente.
+- **Testes:** checagem rápida e relatório em cada etapa; a jogabilidade é testada pelo responsável. A suíte completa fica para antes de juntar na `main`.

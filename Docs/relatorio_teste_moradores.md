@@ -16,16 +16,17 @@ Data: 2026-12-23. Ramo: `biblia-visual`. Não está na `main` nem no GitHub.
 | Testes do editor | 125 de 125 |
 | Testes dentro do jogo | 54 de 55; o do refino falhou uma vez e passou ao ser repetido sozinho |
 | Cidade rodando, com captura | Sem erros |
+| Executável novo: abre como Ardelume, carrega o progresso e fecha normalmente | OK |
+| Testes da cópia do progresso | 7 de 7 |
 | Campos do Sul com o Guerreiro novo | Luta gravada antes da última direção da queda (sudeste) entrar; falta ver essa direção em jogo |
 
 ## Como abrir
 
-1. Abra o projeto no Unity e a cena `Assets/Scenes/Solverde_City.unity`.
-2. Aperte Play.
+Abra `Build/Windows/Ardelume.exe`. É a versão de 2026-12-23, com estas mudanças. A versão antiga (`Solverde.exe`) foi substituída.
 
-O `Build/Windows/Solverde.exe` é de 22/12 e **não** tem estas mudanças.
+Na primeira abertura, o jogo copia o seu progresso para a pasta do nome novo e avisa na tela. O arquivo original fica guardado, sem alteração. Já foi conferido com o Guerreiro nível 9.
 
-O jogo usa o seu progresso de verdade. Refinar, comprar e vender no teste ficam gravados.
+O que você comprar, vender ou refinar nesse teste fica gravado no seu progresso. Pelo Play do Unity, o jogo usa outro arquivo, separado.
 
 ## Roteiro (cerca de 10 minutos)
 

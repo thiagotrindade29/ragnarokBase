@@ -9,6 +9,8 @@ namespace Solverde.EditorTools
     /// <summary>Sorting Layers, URP 2D e materiais.</summary>
     public static class ProjectSetup
     {
+        /// <summary>Nome do jogo. Solverde e so a cidade. Ao mudar, acrescente o anterior em Progress.cs (FormerHomes).</summary>
+        public const string GameName = "Ardelume";
         private const string Folder = "Assets/Settings";
 
         public static void Run()
@@ -17,10 +19,10 @@ namespace Solverde.EditorTools
             AssetDatabase.Refresh();
             SortingLayers();
             Pipeline();
-            PlayerSettings.productName = "Solverde";
+            PlayerSettings.productName = GameName;
             PlayerSettings.defaultScreenWidth = 1920;
             PlayerSettings.defaultScreenHeight = 1080;
-            PlayerSettings.companyName = "Solverde";
+            PlayerSettings.companyName = GameName;
             PlayerSettings.colorSpace = ColorSpace.Gamma; // mistura de sombras e luz igual a arte aprovada
             PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
             PlayerSettings.resizableWindow = true;

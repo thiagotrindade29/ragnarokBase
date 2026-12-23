@@ -1,4 +1,4 @@
-# Solverde: MMORPG 2D em HD Pixel Art
+# Ardelume: MMORPG 2D em HD Pixel Art
 
 A cidade inicial e o primeiro campo, com combate, níveis, classe, equipamentos e lojas, rodam no Unity com a direção de arte da v2 (referência visual aprovada).
 Sprites, mapa, interface, nomes e emblema são originais.
@@ -44,7 +44,7 @@ O ritmo de jogo está em [Docs/relatorio_balanceamento.md](Docs/relatorio_balanc
 O que vem a seguir está em [Docs/plano_sistemas.md](Docs/plano_sistemas.md).
 O estudo das bases de referência está em [Docs/referencia_bancos_dados.md](Docs/referencia_bancos_dados.md).
 
-"Solverde" é o nome da cidade e, por enquanto, do projeto. O nome proposto para o jogo é Ardelume, ainda sem aprovação: [Docs/identidade_marca.md](Docs/identidade_marca.md).
+**Ardelume** é o nome do jogo; **Solverde** é a cidade inicial. Nomes internos do código e menus do Editor ainda dizem Solverde: [Docs/identidade_marca.md](Docs/identidade_marca.md).
 
 ## Testar
 
@@ -57,7 +57,7 @@ unity command test status --project-path .
 
 ## Gerar a build Windows
 
-Menu **Solverde > Gerar build Windows**. O jogo sai em `Build/Windows/Solverde.exe`; distribua a pasta inteira, menos `Solverde_BackUpThisFolder_ButDontShipItWithYourGame`.
+Menu **Solverde > Gerar build Windows**. O jogo sai em `Build/Windows/Ardelume.exe`; distribua a pasta inteira, menos `Ardelume_BackUpThisFolder_ButDontShipItWithYourGame`.
 
 ## Câmera
 
