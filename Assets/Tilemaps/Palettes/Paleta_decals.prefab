@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &2869344640810620139
+--- !u!1 &5135384688948626593
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,8 +8,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1978267527862929670}
-  - component: {fileID: 8980637437145638425}
+  - component: {fileID: 1381399534974175192}
+  - component: {fileID: 4343841477705453995}
   m_Layer: 0
   m_Name: Paleta_decals
   m_TagString: Untagged
@@ -17,35 +17,35 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &1978267527862929670
+--- !u!4 &1381399534974175192
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2869344640810620139}
+  m_GameObject: {fileID: 5135384688948626593}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 6401206169828856117}
+  - {fileID: 8459691096897223605}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!156049354 &8980637437145638425
+--- !u!156049354 &4343841477705453995
 Grid:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2869344640810620139}
+  m_GameObject: {fileID: 5135384688948626593}
   m_Enabled: 1
   m_CellSize: {x: 1, y: 1, z: 1}
   m_CellGap: {x: 0, y: 0, z: 0}
   m_CellLayout: 0
   m_CellSwizzle: 0
---- !u!1 &6004334488464978162
+--- !u!1 &7017879276539602870
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -53,9 +53,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 6401206169828856117}
-  - component: {fileID: 6980212266855816603}
-  - component: {fileID: 2007279681384794571}
+  - component: {fileID: 8459691096897223605}
+  - component: {fileID: 8184753142293452365}
+  - component: {fileID: 571215974677402876}
   m_Layer: 0
   m_Name: Layer1
   m_TagString: Untagged
@@ -63,28 +63,28 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &6401206169828856117
+--- !u!4 &8459691096897223605
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6004334488464978162}
+  m_GameObject: {fileID: 7017879276539602870}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1978267527862929670}
+  m_Father: {fileID: 1381399534974175192}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1839735485 &6980212266855816603
+--- !u!1839735485 &8184753142293452365
 Tilemap:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6004334488464978162}
+  m_GameObject: {fileID: 7017879276539602870}
   m_Enabled: 1
   serializedVersion: 2
   m_TileChunks:
@@ -421,97 +421,97 @@ Tilemap:
     m_Data: {fileID: 11400000, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -1578334455181159046, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -7948276799487767763, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -7027253623583665818, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -2246887744900525573, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 1589253444762484897, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 4041577818335712565, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 8976262430202673862, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 5870935598592932849, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -2471093253468295641, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -8066812814583355718, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 3068655209141547135, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -1782950169283745953, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -7385120525282830860, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -7567146961649253333, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 4085849230181317324, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -8563601198185259691, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -8228447322155601222, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 416350892697600714, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 378990534883202351, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 4019797300643187614, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -5963125606290324107, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -5424212987621199705, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 5201135904839182795, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 3737389410293218714, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -1445599020140816711, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -676849048368569773, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 8416355968879633855, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -9034674140975157953, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 5166568538266374528, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 8522086816894090499, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 5150839120351064309, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 7576837040579584795, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -5511216738460363957, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -5775336305681589137, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -7029413899105788390, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 8724950653615147755, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 6044383284464543557, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 6924465140795720876, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -5909255586904778326, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -8593863551264881491, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 4133908742022841812, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -896363576301933785, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -7465001090136650387, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 767902815522148388, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 7713743040313152856, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -2156139779630793062, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 5237595494014546349, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -6445007259843323552, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 5155210260750704289, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: -1097030234855653661, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 8556650500715512112, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 6482623636987247363, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -7605418149257728434, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 4502029703488153352, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 6942646018571609298, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 8245289925273670025, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 1709896633061843647, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 1074652924684153223, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: 7019104081500099709, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 4446271359980951388, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   - serializedVersion: 2
     m_RefCount: 1
-    m_Data: {fileID: -1939986903812559580, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
+    m_Data: {fileID: 4382193022834601192, guid: de34ef682dd6f6647a3ab889c391076b, type: 2}
   m_TileSpriteArray:
   - serializedVersion: 2
     m_RefCount: 1
@@ -657,14 +657,14 @@ Tilemap:
     e31: 0
     e32: 0
     e33: 1
---- !u!483693784 &2007279681384794571
+--- !u!483693784 &571215974677402876
 TilemapRenderer:
   serializedVersion: 2
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6004334488464978162}
+  m_GameObject: {fileID: 7017879276539602870}
   m_Enabled: 1
   m_CastShadows: 0
   m_ReceiveShadows: 0
@@ -713,7 +713,7 @@ TilemapRenderer:
   m_SortOrder: 0
   m_Mode: 0
   m_DetectChunkCullingBounds: 0
---- !u!114 &-7583350767668175534
+--- !u!114 &5058029790816414764
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

@@ -193,6 +193,28 @@ public class ClassPlayTests
     }
 
     [UnityTest]
+    public IEnumerator GuerreiroSentaComEscudoESemEle()
+    {
+        CharacterSave save = Warrior(10);
+        save.shield = "broquel";
+        yield return Open(Field, save, "nocoes");
+        Lone("mob_espinhaco", 7f);
+        PlayerController me = Hero.GetComponent<PlayerController>();
+        SpriteRenderer body = Hero.GetComponent<SpriteRenderer>();
+        input.Sit = true; yield return null; input.Sit = false;
+        yield return new WaitForSeconds(0.6f);
+        Assert.IsTrue(me.Seated);
+        StringAssert.StartsWith("guerreiro_escudo_sit", body.sprite.name, "sentado com o escudo");
+        yield return Photo("guerreiro_sentado");
+        Progress.TakeOff("shield");
+        yield return Until(() => body.sprite.name.StartsWith("guerreiro_sit"), 1f, "tirar o escudo sem levantar");
+        Assert.IsTrue(me.Seated);
+        input.Sit = true; yield return null; input.Sit = false;
+        yield return Until(() => body.sprite.name.StartsWith("guerreiro_idle"), 1f, "levantar");
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [UnityTest]
     public IEnumerator GolpesTemPesoSemMexerNaPosicao()
     {
         yield return Open(Field, Warrior(15), Enumerable.Repeat("talho", 10).Concat(new[] { "afronta", "afronta" }).ToArray());

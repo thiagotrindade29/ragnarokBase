@@ -7,7 +7,7 @@ const FEET = 73, WAIST = 43, REST = 76; // linha dos pes, cintura e altura da te
 const ATTACK = { south: [0, 3, 4, 5, 6, 7], 'south-west': [7, 0, 1, 2, 4, 5], west: [0, 2, 4, 5, 6, 7], 'north-west': [6, 4, 2, 1, 0, 7], north: [7, 0, 1, 2, 3, 7], 'north-east': [7, 4, 2, 1, 0, 7], east: [1, 2, 3, 4, 0, 7], 'south-east': [7, 4, 3, 2, 5, 6] };
 const RAISE = { south: 3, 'south-west': 0, west: 0, 'north-west': 6, north: 3, 'north-east': 3, east: 2, 'south-east': 1 }, 
   FALL = { south: [0, 3, 4, 5, 7], 'south-west': [0, 2, 3, 4, 5], west: [0, 1, 2, 3, 7], 'north-west': [0, 2, 3, 4, 7], north: [0, 1, 2, 4, 7], 'north-east': [0, 2, 3, 4, 7], east: [0, 3, 4, 5, 7], 'south-east': [0, 3, 4, 5, 7] };
-const GUERREIRO = { attack: ATTACK, raise: RAISE, fall: FALL };
+const GUERREIRO = { attack: ATTACK, raise: RAISE, fall: FALL, sit: Object.fromEntries(DIRS.map(d => [d, d === 'south' || d === 'east' ? [0, 1, 3, 7] : [0, 1, 2, 7]])) };
 /** Quadros de cada heroi: golpe (o quarto e o do impacto), arma erguida, queda e, se tiver, sentar. */
 const APRENDIZ = {
   attack: { south: [7, 0, 0, 1, 4, 6], 'south-west': [7, 0, 1, 2, 4, 6], west: [7, 1, 2, 3, 4, 6], 'north-west': [6, 5, 4, 3, 1, 7], north: [0, 1, 2, 4, 5, 7], 'north-east': [7, 5, 4, 2, 6, 7], east: [7, 0, 0, 1, 5, 6], 'south-east': [7, 2, 3, 4, 5, 6] },

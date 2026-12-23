@@ -91,6 +91,7 @@ A conferência que limita a magia mais forte do chefe foi de 70% para 72% da vid
 - **Uma queda do Unity** no meio dos testes, junto com erros de processador registrados pelo Windows. Repetidos, os testes passaram.
 - **Segunda leva (rascunho, pontos gastos e barra):** passaram os 108 testes de regras, 2 deles novos; os 29 de classes, habilidades e progresso dentro do Unity; e a simulação de ritmo, que deu os mesmos tempos. No meio do caminho, a janela "Project" do próprio Unity quebrou e derrubou 11 testes; reaberta, eles voltaram a rodar. Dois testes antigos usavam teclas fixas e foram adaptados. No `Ardelume.exe`, a mesma cópia de nível 9 abriu igual, com cada habilidade na tecla de sempre. Os testes de cidade, campos e chefes não foram repetidos nesta leva.
 - **Terceira leva (desenho do Aprendiz):** dentro do Unity passaram as 35 conferências do projeto e os 29 testes de classes, habilidades e progresso. No `Ardelume.exe`, um personagem novo abriu com o desenho novo, e a cópia de nível 9 abriu como Guerreiro, com tudo no lugar. O Unity caiu uma vez no meio, com nove erros de processador no mesmo minuto; repetidos, os testes passaram. Cidade, campos e chefes não foram repetidos.
+- **Quarta leva (Guerreiro sentado):** passaram as 35 conferências do projeto, os 6 testes de classes (1 novo: sentar com escudo, tirar o escudo sentado e levantar) e o das 8 direções do Guerreiro.
 - **Não testado:** a troca de classe jogada do começo ao fim por uma pessoa, e a sensação dos golpes.
 
 ## O Aprendiz desenhado
@@ -106,9 +107,15 @@ O desenho parado foi aprovado em 2026-12-23 e já está no jogo, animado nas 8 d
 
 ![Sentado nos Campos do Sul](classes/aprendiz_sentado.png)
 
+## O Guerreiro sentado
+
+Pedido e feito em 2026-12-23, com 8 gerações do PixelLab: o Guerreiro senta com desenho próprio nas 8 direções. Com escudo, ele o apoia no chão. Os outros desenhos dele não mudaram.
+
+![Sentar sem escudo e com escudo](classes/guerreiro_sentar.png)
+
 ## O que ainda é provisório
 
-- **O Guerreiro ainda senta com um quadro da queda.** O Aprendiz já tem o próprio desenho de sentar. Fingir usa a queda nos dois, de propósito.
+- **Fingir** usa a queda nos dois, de propósito.
 - O retrato e as janelas seguem o visual atual; a reforma da interface vem depois.
 - A planilha enviada é privada e não abriu; usei a tabela colada na mensagem.
 

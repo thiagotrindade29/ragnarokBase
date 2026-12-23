@@ -54,7 +54,7 @@ public class ProjectTests
     {
         var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Animations/" + id + ".controller");
         ChildAnimatorState[] states = controller.layers[0].stateMachine.states;
-        CollectionAssert.AreEquivalent(new[] { "Idle", "Walk", "Attack", "Hit", "Death", "Skill" }.Concat(id.StartsWith("aprendiz") ? new[] { "Sit" } : new string[0]), states.Select(s => s.state.name));
+        CollectionAssert.AreEquivalent(new[] { "Idle", "Walk", "Attack", "Hit", "Death", "Skill" }.Concat(id.StartsWith("aprendiz") || id.StartsWith("guerreiro") ? new[] { "Sit" } : new string[0]), states.Select(s => s.state.name));
         foreach (ChildAnimatorState s in states)
         {
             var tree = (BlendTree)s.state.motion;
