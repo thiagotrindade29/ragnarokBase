@@ -16,16 +16,17 @@ public class SkillRulesTests
     [SetUp]
     public void Prepare() { GameData d = GameData.Load(); tables = d.Tables; all = d.Skills; }
 
-    private LocalAuthority New(int level, CharacterSave save = null) { save ??= new CharacterSave(); save.level = level; return new LocalAuthority(tables, save, () => new Always(0.5f)); }
+    private LocalAuthority New(int level, CharacterSave save = null) { save ??= new CharacterSave { classId = "guerreiro" }; save.level = save.classLevel = level; return new LocalAuthority(tables, save, () => new Always(0.5f)); }
     private static Stats Body(int hp = 100, int attack = 20, int defense = 5, int energy = 40) => new Stats { maxHp = hp, attack = attack, defense = defense, accuracy = 100, interval = 0.9f, range = 1.2f, maxEnergy = energy, energyRegen = 1f };
 
     [Test]
     public void DadosEstaoCompletosECoerentes()
     {
-        CollectionAssert.AreEqual(all.Select(s => s.id), tables.Classes["guerreiro"].skills, "mesma ordem dos icones e da barra");
-        Assert.AreEqual(4, all.Count(s => s.Active), "uma por tecla");
+        CollectionAssert.AreEquivalent(all.Select(s => s.id), tables.Classes.Values.SelectMany(c => c.skills), "cada habilidade e de uma classe so");
+        CollectionAssert.AreEqual(new[] { "talho", "giro", "guarda", "brado" }, tables.Classes["guerreiro"].skills.Take(4), "as teclas 1 a 4 de quem ja jogava");
+        Assert.LessOrEqual(all.Count(s => s.Active), 9, "uma por tecla");
         int points = tables.Classes["guerreiro"].SkillPointsAt(tables.Classes["guerreiro"].growth.maxLevel);
-        Assert.Greater(all.Sum(s => s.ranks.Length), points, "nao da para ter tudo: ha escolha");
+        Assert.Greater(tables.Classes["guerreiro"].skills.Select(id => tables.Skills[id]).Where(s => !s.Gift).Sum(s => s.ranks.Length), points, "nao da para ter tudo: ha escolha");
         foreach (SkillDef s in all)
         {
             Assert.IsNotEmpty(s.name); Assert.IsNotEmpty(s.text);
@@ -39,13 +40,15 @@ public class SkillRulesTests
                 if (s.use == SkillUse.Stance) Assert.Less(r.seconds, r.cooldown, "nunca permanente");
                 if (i == 0) continue;
                 SkillRank p = s.ranks[i - 1];
-                Assert.Greater(r.power + r.guard + r.weaken + r.regen, p.power + p.guard + p.weaken + p.regen, s.id + " melhora a cada grau");
+                Assert.Greater(Worth(r), Worth(p), s.id + " melhora a cada grau");
             }
         }
         SkillArt art = SkillArt.Current;
         CollectionAssert.AreEqual(all.Select(s => s.id), art.ids);
         Assert.IsTrue(new[] { art.icons, art.slash, art.spin, art.ward, art.shout }.All(a => a.Length > 0 && a.All(s => s != null)));
     }
+
+    private static float Worth(SkillRank r) => r.power + r.guard + r.weaken + r.regen + r.attack + r.pulse + r.rest + r.heal + r.sunder + r.ward + r.aim;
 
     [Test]
     public void AprenderExigeNivelPontoEHabilidadeAnterior()
@@ -65,14 +68,14 @@ public class SkillRulesTests
         Assert.AreEqual(0, a.State.SkillPoints);
         Assert.AreEqual(Refusal.NoSkillPoints, a.Learn("talho"));
         a = New(20);
-        for (int i = 0; i < 5; i++) Assert.AreEqual(Refusal.None, a.Learn("talho"));
+        for (int i = 0; i < tables.Skills["talho"].ranks.Length; i++) Assert.AreEqual(Refusal.None, a.Learn("talho"));
         Assert.AreEqual(Refusal.SkillAtMax, a.Learn("talho"));
     }
 
     [Test]
     public void GuardaExigeEscudoEPassivaNaoSeUsa()
     {
-        LocalAuthority a = New(6, new CharacterSave { items = { new Stack { item = "broquel", count = 1 } }, weapon = "espada_ferro" });
+        LocalAuthority a = New(6, new CharacterSave { classId = "guerreiro", items = { new Stack { item = "broquel", count = 1 } }, weapon = "espada_ferro" });
         SkillDef guard = tables.Skills["guarda"];
         Assert.AreEqual(Refusal.SkillNotLearned, a.State.CanUse(guard));
         a.Learn("guarda");
@@ -158,7 +161,7 @@ public class SkillRulesTests
         LocalAuthority a = New(6);
         foreach (string id in new[] { "talho", "talho", "giro", "guarda", "brado" }) Assert.AreEqual(Refusal.None, a.Learn(id), id);
         string json = JsonUtility.ToJson(a.Snapshot(50, 12.5f));
-        CharacterSave s = GameData.ParseSave(SaveFile.Version, json);
+        CharacterSave s = GameData.Load().ParseSave(SaveFile.Version, json);
         Assert.AreEqual(12.5f, s.energy);
         var b = new LocalAuthority(tables, s, () => new Always(0f));
         foreach (SkillDef d in all) Assert.AreEqual(a.State.Skills.RankOf(d.id), b.State.Skills.RankOf(d.id), d.id);
@@ -169,24 +172,24 @@ public class SkillRulesTests
     public void ArquivoDeAntesDasHabilidadesRecebeOsPontosEEnergiaCheia()
     {
         const string old = "{\"classId\":\"guerreiro\",\"level\":7,\"exp\":10,\"gold\":300,\"hp\":90,\"weapon\":\"espada_ferro\",\"items\":[],\"attributes\":{\"maxHp\":200}}";
-        CharacterSave s = GameData.ParseSave(2, old);
+        CharacterSave s = GameData.Load().ParseSave(2, old);
         Assert.AreEqual(-1f, s.energy);
         var a = new LocalAuthority(tables, s, () => new Always(0f));
         Assert.AreEqual(6, a.State.SkillPoints);
         Assert.AreEqual(300, a.State.Gold);
         Assert.AreEqual(a.State.Stats.maxEnergy, new Fighter(a.State.Stats, s.hp, s.energy).Energy);
-        Assert.AreEqual(2, SaveFile.Version, "campos novos sao opcionais: a versao do arquivo nao muda");
+        Assert.AreEqual("guerreiro", a.State.Class.id, "quem ja jogava continua Guerreiro");
     }
 
     [Test]
     public void GravacaoImpossivelDevolveOsPontos()
     {
-        var s = new CharacterSave { skills = new List<AttributeValue> { new AttributeValue { id = "giro", value = 3 }, new AttributeValue { id = "talho", value = 99 }, new AttributeValue { id = "sumiu", value = 2 }, new AttributeValue { id = "brado", value = -4 }, null } };
+        var s = new CharacterSave { classId = "guerreiro", skills = new List<AttributeValue> { new AttributeValue { id = "giro", value = 3 }, new AttributeValue { id = "talho", value = 99 }, new AttributeValue { id = "sumiu", value = 2 }, new AttributeValue { id = "brado", value = -4 }, null } };
         LocalAuthority a = New(4, s);
         Assert.AreEqual(3, a.State.Skills.RankOf("talho"), "so ate onde os pontos alcancam");
         Assert.AreEqual(0, a.State.Skills.RankOf("giro"));
         Assert.AreEqual(0, a.State.Skills.RankOf("brado"));
         Assert.AreEqual(0, a.State.SkillPoints);
-        Assert.DoesNotThrow(() => New(4, new CharacterSave { skills = null }));
+        Assert.DoesNotThrow(() => New(4, new CharacterSave { classId = "guerreiro", skills = null }));
     }
 }

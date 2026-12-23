@@ -21,7 +21,7 @@ public class RefiningRulesTests
 
     private static List<Stack> Bag(params (string item, int count)[] items) => items.Select(i => new Stack { item = i.item, count = i.count }).ToList();
     private LocalAuthority New(CharacterSave save) => new LocalAuthority(tables, save, () => dice);
-    private LocalAuthority Rich(string weapon = "espada_ferro", params (string, int)[] more) => New(new CharacterSave { level = 7, gold = 5000, weapon = weapon, items = Bag(more.Concat(new[] { ("basalto", 60), ("nucleo", 9) }).ToArray()) });
+    private LocalAuthority Rich(string weapon = "espada_ferro", params (string, int)[] more) => New(new CharacterSave { classId = "guerreiro", level = 7, classLevel = 7, gold = 5000, weapon = weapon, items = Bag(more.Concat(new[] { ("basalto", 60), ("nucleo", 9) }).ToArray()) });
     private static string Sword(LocalAuthority a) => a.State.Worn(ItemKind.Weapon).id;
 
     [Test]
@@ -121,7 +121,7 @@ public class RefiningRulesTests
         Assert.AreEqual(Refusal.NotRefinable, a.Refine(Dorn, "basalto", false).refusal);
         Assert.AreEqual(Refusal.NotRefinable, a.Refine(Dorn, "amuleto_folha", false).refusal);
         Assert.AreEqual(before, JsonUtility.ToJson(a.Snapshot(1)));
-        LocalAuthority poor = New(new CharacterSave { gold = 0, weapon = "espada_ferro", items = Bag(("basalto", 5)) }), empty = New(new CharacterSave { gold = 500, weapon = "espada_ferro" });
+        LocalAuthority poor = New(new CharacterSave { classId = "guerreiro", gold = 0, weapon = "espada_ferro", items = Bag(("basalto", 5)) }), empty = New(new CharacterSave { classId = "guerreiro", gold = 500, weapon = "espada_ferro" });
         Assert.AreEqual(Refusal.NotEnoughGold, poor.Refine(Dorn, "espada_ferro", true).refusal);
         Assert.AreEqual(5, poor.State.Count("basalto"));
         Assert.AreEqual(Refusal.NoMaterial, empty.Refine(Dorn, "espada_ferro", true).refusal);
@@ -138,7 +138,7 @@ public class RefiningRulesTests
         string[] fill = tables.Items.Values.Where(i => i.Origin != "espada_ferro" && i.id != "basalto").Select(i => i.id).Take(Solverde.Rules.Bag.Slots - 2).ToArray();
         foreach (int count in new[] { 2, 1 })
         {
-            a = New(new CharacterSave { gold = 500, weapon = "espada_treino", items = Bag(fill.Select(f => (f, 1)).Append(("basalto", 9)).Append(("espada_ferro", count)).ToArray()) });
+            a = New(new CharacterSave { classId = "guerreiro", gold = 500, weapon = "espada_treino", items = Bag(fill.Select(f => (f, 1)).Append(("basalto", 9)).Append(("espada_ferro", count)).ToArray()) });
             RefineResult r = a.Refine(Dorn, "espada_ferro", false);
             Assert.AreEqual(count == 2 ? Refusal.BagFull : Refusal.None, r.refusal);
             Assert.AreEqual(count == 2 ? 9 : 8, a.State.Count("basalto"));
@@ -167,7 +167,7 @@ public class RefiningRulesTests
     public void PassarGrauComMochilaCheiaEhTudoOuNada()
     {
         string[] fill = tables.Items.Values.Where(i => i.kind != ItemKind.Weapon).Select(i => i.id).Take(Solverde.Rules.Bag.Slots - 1).ToArray();
-        LocalAuthority a = New(new CharacterSave { level = 7, gold = 500, weapon = "espada_ferro", grades = new List<AttributeValue> { new AttributeValue { id = ItemKind.Weapon, value = 2 } }, items = Bag(fill.Select(f => (f, 1)).Append(("espada_aco", 2)).ToArray()) });
+        LocalAuthority a = New(new CharacterSave { classId = "guerreiro", level = 7, classLevel = 7, gold = 500, weapon = "espada_ferro", grades = new List<AttributeValue> { new AttributeValue { id = ItemKind.Weapon, value = 2 } }, items = Bag(fill.Select(f => (f, 1)).Append(("espada_aco", 2)).ToArray()) });
         string before = JsonUtility.ToJson(a.Snapshot(1));
         Assert.AreEqual(Refusal.BagFull, a.Inherit(Dorn, "espada_ferro+2", true, "espada_aco", false));
         Assert.AreEqual(before, JsonUtility.ToJson(a.Snapshot(1)));
@@ -197,7 +197,7 @@ public class RefiningRulesTests
             var file = new SaveFile(Path.Combine(folder, "p.sav"));
             string written = JsonUtility.ToJson(a.Snapshot(80));
             file.Write(written);
-            Assert.AreEqual(LoadOutcome.Loaded, file.Read(GameData.ParseSave, out CharacterSave back));
+            Assert.AreEqual(LoadOutcome.Loaded, file.Read(GameData.Load().ParseSave, out CharacterSave back));
             // quem nao conhece o refino le so ids comuns: nenhuma peca some numa versao anterior do jogo
             Assert.IsTrue(back.items.All(s => !s.item.Contains("+")) && back.weapon == "espada_ferro");
             LocalAuthority b = New(back);
@@ -211,10 +211,10 @@ public class RefiningRulesTests
     [Test]
     public void ArquivoSemRefinoOuComGrauInvalidoNaoPerdePecas()
     {
-        CharacterSave old = GameData.ParseSave(2, "{\"classId\":\"guerreiro\",\"level\":5,\"weapon\":\"espada_ferro\",\"items\":[{\"item\":\"malha\",\"count\":1}]}");
+        CharacterSave old = GameData.Load().ParseSave(2, "{\"classId\":\"guerreiro\",\"level\":5,\"weapon\":\"espada_ferro\",\"items\":[{\"item\":\"malha\",\"count\":1}]}");
         LocalAuthority a = New(old);
         Assert.AreEqual(("espada_ferro", 1), (Sword(a), a.State.Count("malha")));
-        CharacterSave odd = GameData.ParseSave(2, "{\"classId\":\"guerreiro\",\"level\":5,\"weapon\":\"espada_ferro\",\"grades\":[{\"id\":\"arma\",\"value\":3},{\"id\":\"" + ItemKind.Weapon + "\",\"value\":999}],\"items\":[{\"item\":\"malha\",\"count\":1,\"grade\":-4},{\"item\":\"folha\",\"count\":3,\"grade\":2}]}");
+        CharacterSave odd = GameData.Load().ParseSave(2, "{\"classId\":\"guerreiro\",\"level\":5,\"weapon\":\"espada_ferro\",\"grades\":[{\"id\":\"arma\",\"value\":3},{\"id\":\"" + ItemKind.Weapon + "\",\"value\":999}],\"items\":[{\"item\":\"malha\",\"count\":1,\"grade\":-4},{\"item\":\"folha\",\"count\":3,\"grade\":2}]}");
         a = New(odd);
         Assert.AreEqual((Refining.Id("espada_ferro", tables.Refining.steps.Length), 1, 3), (Sword(a), a.State.Count("malha"), a.State.Count("folha")));
     }

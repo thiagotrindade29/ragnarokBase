@@ -13,12 +13,14 @@ namespace Solverde.Rules
         public int ExpToNext(int level) => (int)Math.Round(firstLevelExp * Math.Pow(level, curve));
     }
 
-    /// <summary>O que fica gravado do personagem (formato 2).</summary>
+    /// <summary>O que fica gravado do personagem (formato 3).</summary>
     [Serializable]
     public class CharacterSave
     {
         public string classId = "";
         public int level = 1, exp, gold, hp = -1;
+        /// <summary>Nivel de classe e experiencia dele (formato 3).</summary>
+        public int classLevel = 1, classExp;
         /// <summary>Energia ao gravar; -1 = cheia. Arquivos de antes das habilidades nao tem este campo nem o seguinte.</summary>
         public float energy = -1f;
         /// <summary>Grau de cada habilidade aprendida.</summary>
@@ -38,7 +40,10 @@ namespace Solverde.Rules
     /// <summary>Classe, nivel, atributos, dinheiro, mochila e equipamento do jogador.</summary>
     public class Character : ICharacterView
     {
-        public ClassDef Class { get; }
+        public ClassDef Class { get; private set; }
+        public IReadOnlyList<ClassDef> Lineage { get; private set; }
+        public int ClassLevel { get; private set; } = 1;
+        public int ClassExp { get; private set; }
         public int Level { get; private set; } = 1;
         public int Exp { get; private set; }
         public int Gold { get; private set; }
@@ -49,8 +54,11 @@ namespace Solverde.Rules
         public Stats Stats { get; private set; }
         public IReadOnlyList<AttributeScore> Attributes { get; private set; }
 
-        public SkillBook Skills { get; }
-        public int SkillPoints => Class.SkillPointsAt(Level) - Skills.Spent;
+        public SkillBook Skills { get; private set; }
+        public int SkillPoints => SkillPointsIn(Class);
+        /// <summary>Uma classe deixada para tras vale como completa.</summary>
+        private int LevelIn(ClassDef c) => c == Class ? ClassLevel : c.maxClassLevel;
+        public int SkillPointsIn(ClassDef c) => c.SkillPointsAt(LevelIn(c)) - Skills.SpentOn(c);
 
         private readonly GameTables tables;
         private readonly Dictionary<string, int> spent = new Dictionary<string, int>();
@@ -58,6 +66,8 @@ namespace Solverde.Rules
 
         public bool AtMaxLevel => Level >= Class.growth.maxLevel;
         public int ExpToNext => Class.growth.ExpToNext(Level);
+        public bool AtMaxClassLevel => ClassLevel >= Class.maxClassLevel;
+        public int ClassExpToNext => Class.ClassExpToNext(ClassLevel);
         public int Points => Class.PointsAt(Level) - spent.Values.Sum(tables.Points.TotalCost);
 
         /// <summary>Le o que foi gravado e descarta o que nao existe mais no jogo.</summary>
@@ -71,8 +81,9 @@ namespace Solverde.Rules
             foreach (AttributeValue a in save.spent ?? new List<AttributeValue>())
                 if (a?.id != null && a.value > 0 && a.value <= Class.PointsAt(Level) && Open(a.id)) spent[a.id] = a.value;
             if (Points < 0) spent.Clear(); // gastou mais do que o nivel permite: devolve tudo para distribuir de novo
-            Skills = new SkillBook((Class.skills ?? Array.Empty<string>()).Select(id => tables.Skills[id]).ToArray());
-            Skills.Relearn(save.skills, Level, Class.SkillPointsAt(Level));
+            ClassLevel = Math.Max(1, Math.Min(Class.maxClassLevel, save.classLevel));
+            ClassExp = AtMaxClassLevel ? 0 : Math.Max(0, Math.Min(ClassExpToNext - 1, save.classExp));
+            Study(save.skills);
             foreach (Stack s in save.items ?? new List<Stack>())
             {
                 string id = s?.item == null ? "" : Known(s.item, s.grade);
@@ -92,7 +103,7 @@ namespace Solverde.Rules
 
         public CharacterSave Save(int hp, float energy = -1f) => new CharacterSave
         {
-            classId = Class.id, level = Level, exp = Exp, gold = Gold, hp = hp, energy = energy, attributes = Stats, points = Points, skills = Skills.Saved.ToList(),
+            classId = Class.id, classLevel = ClassLevel, classExp = ClassExp, level = Level, exp = Exp, gold = Gold, hp = hp, energy = energy, attributes = Stats, points = Points, skills = Skills.Saved.ToList(),
             spent = spent.Select(s => new AttributeValue { id = s.Key, value = s.Value }).ToList(),
             weapon = Id(ItemKind.Weapon), shield = Id(ItemKind.Shield), head = Id(ItemKind.Head), armor = Id(ItemKind.Armor), boots = Id(ItemKind.Boots), charm = Id(ItemKind.Charm),
             grades = worn.Where(w => Refining.Grade(w.Value) > 0).Select(w => new AttributeValue { id = w.Key, value = Refining.Grade(w.Value) }).ToList(),
@@ -124,6 +135,44 @@ namespace Solverde.Rules
             return Level - before;
         }
 
+        // ---------- classe
+        public int GainClassExp(int amount)
+        {
+            int before = ClassLevel;
+            if (AtMaxClassLevel || amount <= 0) return 0;
+            long total = (long)ClassExp + amount;
+            while (!AtMaxClassLevel && total >= ClassExpToNext) { total -= ClassExpToNext; ClassLevel++; }
+            ClassExp = AtMaxClassLevel ? 0 : (int)total;
+            if (ClassLevel != before) Refresh();
+            return ClassLevel - before;
+        }
+
+        public Refusal CanPromote(ClassDef to) => to.from != Class.id ? Refusal.WrongClass : AtMaxClassLevel ? Refusal.None : Refusal.ClassLevelTooLow;
+
+        /// <summary>Comeca a classe nova no nivel 1. Nivel, atributos, equipamento e o que ja sabia continuam.</summary>
+        internal Refusal Promote(ClassDef to)
+        {
+            Refusal no = CanPromote(to);
+            if (no != Refusal.None) return no;
+            List<AttributeValue> known = Skills.Saved.ToList();
+            Class = to;
+            ClassLevel = 1;
+            ClassExp = 0;
+            Study(known);
+            Refresh();
+            return Refusal.None;
+        }
+
+        /// <summary>Monta o livro de habilidades da classe e das anteriores, com o que ja foi aprendido.</summary>
+        private void Study(IEnumerable<AttributeValue> known)
+        {
+            var path = new List<ClassDef>();
+            for (ClassDef c = Class; c != null && !path.Contains(c); c = string.IsNullOrEmpty(c.from) ? null : tables.Classes[c.from]) path.Add(c);
+            Lineage = path;
+            Skills = new SkillBook(path.SelectMany(c => c.skills ?? Array.Empty<string>()).Select(id => tables.Skills[id]).ToArray());
+            Skills.Relearn(known, CanLearn);
+        }
+
         // ---------- atributos
         private int Spent(string attribute) => spent.TryGetValue(attribute, out int n) ? n : 0;
         private bool Open(string attribute) => tables.Attributes.Any(a => a.id == attribute && !a.reserved);
@@ -139,7 +188,23 @@ namespace Solverde.Rules
         }
 
         // ---------- habilidades
-        public Refusal CanLearn(string skill) => Skills.CanLearn(skill, Level, SkillPoints);
+        public Refusal CanLearn(string skill)
+        {
+            ClassDef c = Lineage.FirstOrDefault(l => l.skills != null && l.skills.Contains(skill));
+            return c == null ? Refusal.UnknownSkill : Skills.CanLearn(skill, LevelIn(c), SkillPointsIn(c));
+        }
+
+        public Refusal CanDoFavor(SkillDef skill) => !Skills.Knows(skill.id) ? Refusal.WrongClass : Skills.RankOf(skill.id) > 0 ? Refusal.SkillAtMax : skill.favor.needs.Any(n => Count(n.item) < n.count) ? Refusal.NoMaterial : Refusal.None;
+
+        internal Refusal DoFavor(SkillDef skill)
+        {
+            Refusal no = CanDoFavor(skill);
+            if (no != Refusal.None) return no;
+            foreach (Stack n in skill.favor.needs) Bag.Remove(n.item, n.count);
+            Skills.Learn(skill.id);
+            Refresh();
+            return Refusal.None;
+        }
 
         public Refusal Learn(string skill)
         {
@@ -270,7 +335,8 @@ namespace Solverde.Rules
         private List<AttributeScore> Scores(Dictionary<string, string> body) => tables.Attributes.Where(a => !a.reserved).Select(a => new AttributeScore
         {
             Def = a, Spent = Spent(a.id), Gear = body.Values.Sum(id => tables.Items[id].Bonus(a.id)),
-            Base = Class.attributes.Where(v => v.id == a.id).Sum(v => v.value)
+            Base = Class.attributes.Where(v => v.id == a.id).Sum(v => v.value),
+            Mastery = (Class.mastery ?? Array.Empty<AttributeValue>()).Count(m => m.id == a.id && m.value <= ClassLevel)
         }).ToList();
 
         /// <summary>Classe no nivel atual + pontos acima do valor inicial + numeros diretos das pecas. Cada parcela entra uma unica vez.</summary>
@@ -280,20 +346,24 @@ namespace Solverde.Rules
             Stats b = Class.stats;
             Growth g = Class.growth;
             SkillRank[] passive = Skills.All.Where(s => !s.Active).Select(Skills.Current).Where(r => r != null).ToArray();
+            string weapon = body.TryGetValue(ItemKind.Weapon, out string held) ? tables.Items[held].type : "";
+            int drill = Skills.All.Where(s => !s.Active && !string.IsNullOrEmpty(s.weapon) && s.weapon == weapon).Sum(s => Skills.Current(s)?.attack ?? 0);
             Item[] gear = body.Values.Select(id => tables.Items[id]).ToArray();
             float Points(Func<AttributeDef, float> of) => scores.Sum(s => of(s.Def) * s.Extra);
             int Whole(Func<AttributeDef, float> of) => (int)Math.Floor(Points(of) + 0.001f);
+            int life = b.maxHp + g.maxHp * up + Whole(a => a.maxHp) + gear.Sum(i => i.maxHp);
             return new Stats
             {
-                maxHp = b.maxHp + g.maxHp * up + Whole(a => a.maxHp) + gear.Sum(i => i.maxHp),
-                attack = b.attack + g.attack * up + Whole(a => a.attack) + gear.Sum(i => i.attack),
+                maxHp = life,
+                attack = b.attack + g.attack * up + Whole(a => a.attack) + gear.Sum(i => i.attack) + drill,
                 defense = b.defense + g.defense * up + Whole(a => a.defense) + gear.Sum(i => i.defense),
                 accuracy = b.accuracy + g.accuracy * up + Whole(a => a.accuracy),
                 evasion = b.evasion + g.evasion * up + Whole(a => a.evasion) + gear.Sum(i => i.evasion),
                 critical = b.critical + Points(a => a.critical) + gear.Sum(i => i.critical),
                 interval = Math.Max(CombatRules.FastestStrike, b.interval / (1f + Points(a => a.haste))),
                 range = b.range, regen = b.regen + passive.Sum(r => r.regen),
-                maxEnergy = b.maxEnergy + g.maxEnergy * up, energyRegen = b.energyRegen + passive.Sum(r => r.energyRegen)
+                maxEnergy = b.maxEnergy + g.maxEnergy * up, energyRegen = b.energyRegen + passive.Sum(r => r.energyRegen),
+                pulse = passive.Sum(r => r.pulse) + (int)Math.Round(life * passive.Sum(r => r.pulsePart)), stride = passive.Sum(r => r.stride), rest = passive.Sum(r => r.rest)
             };
         }
     }

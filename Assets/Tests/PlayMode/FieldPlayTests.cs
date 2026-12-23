@@ -23,6 +23,10 @@ public class FieldPlayTests
     public IEnumerator Load()
     {
         TestSession.Begin();
+        CharacterSave hero = Progress.Data.NewCharacter(); // os numeros destes testes sao os do Guerreiro
+        hero.classId = "guerreiro";
+        new SaveFile(TestSession.SavePath).Write(JsonUtility.ToJson(hero));
+        Progress.UseFile(TestSession.SavePath);
         input = new FakeInput();
         GameInput.Use(input);
         Combatant.Dice = new Steady();

@@ -55,6 +55,10 @@ namespace Solverde
             if (texture != null) { texture.Release(); Destroy(texture); }
         }
 
+        private float shaking, strength;
+        /// <summary>Treme a imagem por um instante. O limite e a folga de pixels em volta da vista: nada fora do mapa aparece.</summary>
+        public void Shake(float pixels, float seconds) { strength = Mathf.Min(pixels, Margin * 0.5f); shaking = seconds; }
+
         public void SetLevel(int level) => Level = Mathf.Clamp(level, 0, Heights.Length - 1);
 
         private void LateUpdate()
@@ -101,7 +105,9 @@ namespace Solverde
             transform.position = new Vector3(center.x, center.y, -10f);
 
             Vector2 size = new Vector2(texture.width, texture.height) / PixelsPerUnit, corner = center - size * 0.5f;
-            output.uvRect = new Rect((view.x - corner.x) / size.x, (view.y - corner.y) / size.y, view.width / size.x, view.height / size.y);
+            Vector2 tremor = Vector2.zero;
+            if (shaking > 0f && delta > 0f) { shaking -= delta; tremor = new Vector2(Random.value < 0.5f ? -1f : 1f, Random.value < 0.5f ? -1f : 1f) * (strength / PixelsPerUnit); }
+            output.uvRect = new Rect((view.x + tremor.x - corner.x) / size.x, (view.y + tremor.y - corner.y) / size.y, view.width / size.x, view.height / size.y);
         }
 
         /// <summary>Retangulo visivel centrado no foco e contido no mapa.</summary>

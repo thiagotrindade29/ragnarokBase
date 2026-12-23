@@ -44,7 +44,7 @@ public class SaveHomeTests
         Assert.AreEqual(MoveOutcome.Copied, outcome);
         Untouched(before, former);
         Untouched(before, current);
-        Assert.AreEqual(LoadOutcome.Loaded, new SaveFile(current).Read(GameData.ParseSave, out CharacterSave save));
+        Assert.AreEqual(LoadOutcome.Loaded, new SaveFile(current).Read(GameData.Load().ParseSave, out CharacterSave save));
         Assert.AreEqual(JsonUtility.ToJson(Veteran(777)), JsonUtility.ToJson(save));
         ICharacterView hero = new LocalAuthority(GameData.Load().Tables, save, () => new Dice(1)).State;
         Assert.AreEqual((7, 333, 777), (hero.Level, hero.Exp, hero.Gold));
@@ -60,14 +60,14 @@ public class SaveHomeTests
         Write(current, 900);
         Assert.AreEqual(current, Settle(out MoveOutcome outcome));
         Assert.AreEqual(MoveOutcome.NotNeeded, outcome);
-        new SaveFile(current).Read(GameData.ParseSave, out CharacterSave save);
+        new SaveFile(current).Read(GameData.Load().ParseSave, out CharacterSave save);
         Assert.AreEqual(900, save.gold);
         // o arquivo novo some, mas a copia dele e mais recente que o progresso antigo
         Write(current, 950);
         File.Delete(current);
         Settle(out outcome);
         Assert.AreEqual(MoveOutcome.NotNeeded, outcome);
-        Assert.AreEqual(LoadOutcome.FromBackup, new SaveFile(current).Read(GameData.ParseSave, out save));
+        Assert.AreEqual(LoadOutcome.FromBackup, new SaveFile(current).Read(GameData.Load().ParseSave, out save));
         Assert.AreEqual(900, save.gold);
     }
 
@@ -80,7 +80,7 @@ public class SaveHomeTests
         File.WriteAllText(current + ".tmp", "metade");
         Settle(out MoveOutcome outcome);
         Assert.AreEqual(MoveOutcome.Copied, outcome);
-        new SaveFile(current).Read(GameData.ParseSave, out CharacterSave save);
+        new SaveFile(current).Read(GameData.Load().ParseSave, out CharacterSave save);
         Assert.AreEqual(777, save.gold);
     }
 
@@ -102,7 +102,7 @@ public class SaveHomeTests
         Directory.CreateDirectory(Path.GetDirectoryName(former));
         File.WriteAllText(former, "estragado");
         Settle(out _);
-        Assert.AreEqual(LoadOutcome.Unreadable, new SaveFile(current).Read(GameData.ParseSave, out CharacterSave _));
+        Assert.AreEqual(LoadOutcome.Unreadable, new SaveFile(current).Read(GameData.Load().ParseSave, out CharacterSave _));
         Assert.AreEqual("estragado", File.ReadAllText(former));
     }
 
@@ -113,7 +113,7 @@ public class SaveHomeTests
         File.Delete(former);
         Settle(out MoveOutcome outcome);
         Assert.AreEqual(MoveOutcome.Copied, outcome);
-        Assert.AreEqual(LoadOutcome.FromBackup, new SaveFile(current).Read(GameData.ParseSave, out CharacterSave save));
+        Assert.AreEqual(LoadOutcome.FromBackup, new SaveFile(current).Read(GameData.Load().ParseSave, out CharacterSave save));
         Assert.AreEqual(500, save.gold);
     }
 

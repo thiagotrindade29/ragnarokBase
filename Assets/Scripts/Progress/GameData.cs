@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Solverde.Rules;
 using UnityEngine;
@@ -45,12 +46,22 @@ namespace Solverde
 
         /// <summary>
         /// Converte o conteudo gravado, versao por versao.
+        /// 2 -> 3: nao havia Aprendiz nem nivel de classe. Quem era Guerreiro continua Guerreiro, com o nivel de classe igual ao do personagem
+        /// (os mesmos pontos de habilidade de antes), e recebe pronto o que se aprende como Aprendiz.
         /// 1 -> 2: nao havia classe nem pontos. Todos eram o que hoje e o Guerreiro; os pontos do nivel atual ficam livres para distribuir.
         /// </summary>
-        public static CharacterSave ParseSave(int version, string json)
+        public CharacterSave ParseSave(int version, string json)
         {
             CharacterSave save = JsonUtility.FromJson<CharacterSave>(json);
             if (save != null && version < 2) { save.classId = "guerreiro"; save.spent.Clear(); }
+            if (save != null && version < 3)
+            {
+                save.classId = "guerreiro";
+                save.classLevel = Math.Max(1, save.level);
+                save.classExp = 0;
+                save.skills ??= new List<AttributeValue>();
+                foreach (string id in Tables.Classes["aprendiz"].skills) { save.skills.RemoveAll(s => s?.id == id); save.skills.Add(new AttributeValue { id = id, value = Tables.Skills[id].ranks.Length }); }
+            }
             return save;
         }
     }

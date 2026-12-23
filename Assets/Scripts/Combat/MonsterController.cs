@@ -45,7 +45,8 @@ namespace Solverde
             book = new MobSkillBook(data.skills, new Dice(Random.Range(1, int.MaxValue)));
             sprites = GetComponentsInChildren<SpriteRenderer>();
             Body = GetComponent<Combatant>();
-            Body.Setup(data.name, data.height * CharacterAnimator.Scale, new Fighter(data.stats));
+            Body.Setup(data.name, data.height * CharacterAnimator.Scale, new Fighter(data.stats) { Boss = data.boss });
+            Body.Seer = data.Has(MonsterTraits.Detector);
             Body.Rivals = reach => PlayerController.Body.Dead || Vector2.Distance(PlayerController.Body.Position, Body.Position) > reach ? System.Array.Empty<Combatant>() : new[] { PlayerController.Body };
             Body.Attacked += Wounded;
             Body.Taunted += by => { threat.Taunt(by); mind.Provoke(); };
@@ -68,6 +69,7 @@ namespace Solverde
             }
             book.Tick(Time.deltaTime);
             Flush();
+            if (Body.Fighter.Stunned) return;
             if (Body.Channeling == null) SpreadOut();
             if (Body.IsActing) return;
             // quem ele observa: o alvo atual ou, sossegado, o jogador mais proximo (por enquanto existe um so)
@@ -187,11 +189,11 @@ namespace Solverde
             if (Data.boss) Progress.Notices.Enqueue($"Você derrotou o {Data.name}, chefe dos {WorldMap.Current.Data.name}!");
         }
 
-        /// <summary>Enfurecido, o corpo fica avermelhado.</summary>
+        /// <summary>Enfurecido ou provocado, o corpo fica avermelhado.</summary>
         private void Flush()
         {
             bool now = false;
-            foreach (Effect e in Body.Fighter.Effects) now |= e.Haste > 0f;
+            foreach (Effect e in Body.Fighter.Effects) now |= e.Haste > 0f || e.Rage > 0f;
             if (now == enraged) return;
             enraged = now;
             SpriteRenderer body = GetComponent<SpriteRenderer>();

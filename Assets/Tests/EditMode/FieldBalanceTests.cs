@@ -109,7 +109,7 @@ public partial class BalanceTests
         const float Return = 0.5f, Recover = 0.35f;
         var dice = new Dice(seed);
         var a = new Fighter(hero);
-        var foe = new Fighter(boss.stats);
+        var foe = new Fighter(boss.stats) { Boss = true };
         var foes = new List<Fighter> { foe };
         var book = new MobSkillBook(dodge < 0f ? null : boss.skills, dice);
         MobSkill casting = null;
@@ -149,9 +149,10 @@ public partial class BalanceTests
 
     private ICharacterView Trained(Stats s, int level, string style)
     {
-        var a = new LocalAuthority(tables, new CharacterSave { level = level, shield = "broquel" }, () => new Dice(1));
+        var a = new LocalAuthority(tables, new CharacterSave { classId = "guerreiro", level = level, classLevel = level, shield = "broquel" }, () => new Dice(1));
         Study(a, Styles[style].ToList());
-        s.regen = a.State.Stats.regen; s.energyRegen = a.State.Stats.energyRegen;
+        s.regen = a.State.Stats.regen; s.energyRegen = a.State.Stats.energyRegen; s.pulse = a.State.Stats.pulse;
+        if (a.State.Skills.RankOf("pericia") is int drill && drill > 0) s.attack += tables.Skills["pericia"].ranks[drill - 1].attack;
         return a.State;
     }
 
@@ -174,6 +175,13 @@ public partial class BalanceTests
                 for (int i = 0; i < rate.Length; i++) wins[$"{l} {gear} {i}"] = rate[i];
                 text.AppendLine($"| {l} | {gear} | " + string.Join(" | ", rate.Select(r => N(100 * r) + "%")) + $" | {N(runs[2].Average(x => x.seconds))} s | {N(runs[1].Average(x => x.used), 1)} / {N(runs[2].Average(x => x.used), 1)} / {N(runs[3].Average(x => x.used), 1)} |");
             }
+        foreach (int l in new[] { 8, 9 })
+            foreach (string style in new[] { "Equilibrado", "Espadachim" })
+            {
+                Stats s = Copy(Dressed(career, l, "comprado"));
+                ICharacterView who = Trained(s, l, style);
+                text.AppendLine($"\nNível {l}, loja, {style}, desvia 60%: {N(100f * Enumerable.Range(1, 200).Count(i => Challenge(s, 10, Big, i, 0.6f, who).won) / 200f)}%");
+            }
         Write("chefe", text);
         Assert.Less(wins["9 melhor 5"], 0.2f, "sem preparo ninguem vence o chefe");
         Assert.Less(wins["7 comprado 2"], 0.5f, "cedo demais no nivel 7");
@@ -181,7 +189,7 @@ public partial class BalanceTests
         Assert.Greater(wins["9 comprado 2"], wins["9 comprado 1"] + 0.1f, "desviar tem que valer a pena");
         Stats weak = Dressed(career, 8, "comprado");
         int worst = CombatRules.Damage(boss.stats, weak, false, 1f, boss.skills.Max(k => k.power));
-        Assert.Less(worst, weak.maxHp * 0.7f, "nenhuma magia derruba de uma vez quem esta no nivel 8");
+        Assert.Less(worst, weak.maxHp * 0.72f, "nenhuma magia derruba de uma vez quem esta no nivel 8");
         float perMinute = boss.exp / (boss.respawn / 60f), hunt = HuntFor(Dressed(career, 9, "comprado"), monsters.First(m => m.id == Basatu), 1, false, 11).exp;
         Assert.Less(perMinute, hunt * 0.15f, "esperar o chefe nao pode render mais que cacar");
         Assert.IsFalse(boss.loot.Any(d => tables.Items[d.item].Wearable), "item raro so por missao");

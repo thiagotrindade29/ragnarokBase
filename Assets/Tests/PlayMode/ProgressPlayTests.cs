@@ -102,7 +102,7 @@ public class ProgressPlayTests
 
     private static void Give(int gold, int level, params string[] items)
     {
-        var save = new CharacterSave { gold = gold, level = level, weapon = "espada_treino", items = items.Select(i => new Stack { item = i, count = 3 }).ToList() };
+        var save = new CharacterSave { classId = "guerreiro", gold = gold, level = level, classLevel = level, weapon = "espada_treino", items = items.Select(i => new Stack { item = i, count = 3 }).ToList() };
         new SaveFile(TestSession.SavePath).Write(JsonUtility.ToJson(save));
         Progress.UseFile(TestSession.SavePath);
     }
@@ -248,8 +248,13 @@ public class ProgressPlayTests
         yield return Open(City);
         yield return null;
         var sprite = Hero.GetComponent<SpriteRenderer>();
-        StringAssert.StartsWith("guerreiro_", sprite.sprite.name, "personagem novo");
-        Assert.AreEqual("guerreiro", Progress.Hero.Class.id);
+        Assert.AreEqual("aprendiz", Progress.Hero.Class.id);
+        StringAssert.StartsWith("hero_", sprite.sprite.name, "o Aprendiz ainda usa o protagonista anterior");
+        Give(0, 5);
+        yield return Open(City);
+        yield return null;
+        sprite = Hero.GetComponent<SpriteRenderer>();
+        StringAssert.StartsWith("guerreiro_", sprite.sprite.name, "Guerreiro");
         int level = Progress.Hero.Level, gold = Progress.Hero.Gold;
         Hero.Mover.Animator.Face(Vector2.left);
         PlayerLook.UsePrevious = true;
@@ -361,7 +366,7 @@ public class ProgressPlayTests
     [UnityTest]
     public IEnumerator DornRefinaPelaInterface()
     {
-        var save = new CharacterSave { gold = 900, level = 7, weapon = "espada_ferro", items = new[] { ("espada_aco", 1), ("basalto", 30), ("nucleo", 2) }.Select(i => new Stack { item = i.Item1, count = i.Item2 }).ToList() };
+        var save = new CharacterSave { classId = "guerreiro", gold = 900, level = 7, classLevel = 7, weapon = "espada_ferro", items = new[] { ("espada_aco", 1), ("basalto", 30), ("nucleo", 2) }.Select(i => new Stack { item = i.Item1, count = i.Item2 }).ToList() };
         new SaveFile(TestSession.SavePath).Write(JsonUtility.ToJson(save));
         Progress.UseFile(TestSession.SavePath);
         yield return Open(City);

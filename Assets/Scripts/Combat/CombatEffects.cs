@@ -11,8 +11,8 @@ namespace Solverde
         private int next;
 
         public void Setup(SpriteLoop[] pool, SpriteLoop column) { sparks = pool; levelUp = column; }
-        private void OnEnable() { Combatant.AnyStruck += Show; Progress.LeveledUp += levelUp.Restart; }
-        private void OnDisable() { Combatant.AnyStruck -= Show; Progress.LeveledUp -= levelUp.Restart; }
+        private void OnEnable() { Combatant.AnyStruck += Show; Progress.LeveledUp += levelUp.Restart; Progress.Promoted += levelUp.Restart; }
+        private void OnDisable() { Combatant.AnyStruck -= Show; Progress.LeveledUp -= levelUp.Restart; Progress.Promoted -= levelUp.Restart; }
 
         private void Show(Combatant victim, HitResult hit)
         {

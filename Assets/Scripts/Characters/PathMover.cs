@@ -13,6 +13,9 @@ namespace Solverde
 
         public CharacterAnimator Animator { get; private set; }
         public float Speed { set => speed = value; }
+        private float dragged;
+        /// <summary>Um golpe atrapalha os passos por um instante.</summary>
+        public void Stumble(float seconds) => dragged = Time.time + seconds;
         public bool IsMoving => step < path.Count;
         public Vector2 Destination => path.Count > 0 ? path[path.Count - 1] : (Vector2)transform.position;
 
@@ -37,7 +40,7 @@ namespace Solverde
         {
             if (!IsMoving) { Animator.SetMoving(false); return; }
             Vector2 position = transform.position, target = path[step], delta = target - position;
-            float distance = delta.magnitude, move = speed * Time.deltaTime;
+            float distance = delta.magnitude, move = speed * (Time.time < dragged ? 0.45f : 1f) * Time.deltaTime;
             if (distance > 0.02f) Animator.Face(delta);
             if (distance <= move) { transform.position = target; step++; }
             else transform.position = position + delta / distance * move;

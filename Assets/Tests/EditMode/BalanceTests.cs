@@ -79,15 +79,16 @@ public partial class BalanceTests
         public List<string> bought = new List<string>(); public int gearDrops, totalKills;
         public Stats[] stats = new Stats[11];
         public int[] tries = new int[11], fails = new int[11], paid = new int[11], shards = new int[11]; public string[] grades = new string[11];
+        public int[] studied = new int[11]; public float promoted; public int promotedAt; // hora e nivel da troca de classe
     }
 
     /// <summary>So ha companhia onde a area tem mais de um monstro agressivo; cada Basatu guarda um territorio sozinho.</summary>
     private bool Crowds(MonsterData m) => m.Has(MonsterTraits.Aggressive) && zones.Any(z => z.monster == m.id && z.max > 1);
 
-    private Career Play(string[] build, int seed, string[] learn = null, string[] refine = null, int routine = 0)
+    private Career Play(string[] build, int seed, string[] learn = null, string[] refine = null, int routine = 0, string start = "aprendiz")
     {
         var dice = new Dice(seed);
-        var a = new LocalAuthority(tables, new CharacterSave { weapon = "espada_treino", items = new List<Stack> { new Stack { item = "fruta", count = 3 } } }, () => dice);
+        var a = new LocalAuthority(tables, new CharacterSave { classId = start, weapon = "espada_treino", items = new List<Stack> { new Stack { item = "fruta", count = 3 } } }, () => dice);
         var c = new Career();
         var body = new Fighter(a.State.Stats);
         List<string> lessons = learn?.ToList();
@@ -98,13 +99,17 @@ public partial class BalanceTests
         var gone = monsters.ToDictionary(m => m, _ => new List<float>()); // horario em que cada derrotado volta
         while (a.State.Level < 10 && time < 6 * 3600f)
         {
+            Study(a, Novice.ToList());
+            Study(a, lessons);
+            ClassDef next = tables.Classes.Values.FirstOrDefault(q => q.from == a.State.Class.id);
+            if (next != null && a.Promote(next.trainer, next.id) == Refusal.None) { time += Trip; c.promoted = time; c.promotedAt = a.State.Level; ranking = null; }
             if (level != a.State.Level || ranking == null)
             {
                 level = a.State.Level;
                 Spend(a, build, ref turn);
                 Study(a, lessons);
                 body.Retune(a.State.Stats);
-                c.reached[level] = time;
+                c.reached[level] = time; c.studied[level] = a.State.ClassLevel;
                 c.stats[level] = a.State.Stats;
                 c.grades[level] = Grades(a);
                 // presas por rendimento, entre as que nao custam mais de 65% da vida
@@ -116,7 +121,8 @@ public partial class BalanceTests
             foreach (List<float> back in gone.Values) back.RemoveAll(t => t <= time);
             MonsterData prey = ranking.FirstOrDefault(m => gone[m].Count < zones.Where(z => z.monster == m.id).Sum(z => z.max)) ?? monsters[0];
             // descansa ate 70% e caminha ate o proximo
-            for (float w = 0f; w < Walk || body.Hp < body.Stats.maxHp * 0.7f; w += Step) { body.Tick(Step); time += Step; }
+            for (float w = 0f; w < Walk || body.Hp < body.Stats.maxHp * 0.7f; w += Step) { body.Seated = w >= Walk; body.Tick(Step); time += Step; } // descansa sentado
+            body.Seated = false;
             int foes = Crowds(prey) && dice.Roll() < (prey.Has(MonsterTraits.Assist) ? Pack : Company) ? 2 : 1;
             List<Fighter> enemies = Enumerable.Range(0, foes).Select(_ => new Fighter(prey.stats)).ToList();
             while (!body.Dead && enemies.Count > 0)
@@ -159,7 +165,7 @@ public partial class BalanceTests
             while (a.State.Count("pocao") < 3 && a.Buy("Sábia Nerith", "pocao", 1) == Refusal.None) { }
             body.Retune(a.State.Stats); body.Restore();
         }
-        c.reached[10] = time;
+        c.reached[10] = time; c.studied[10] = a.State.ClassLevel;
         c.stats[10] = a.State.Stats;
         return c;
     }
@@ -229,7 +235,7 @@ public partial class BalanceTests
         MonsterData moss = monsters.First(m => m.id == "mob_musgorra"), spine = monsters.First(m => m.id == "mob_espinhaco");
         Duel[] Row(string id)
         {
-            var save = new CharacterSave { level = 5, weapon = "espada_ferro" };
+            var save = new CharacterSave { classId = "guerreiro", level = 5, classLevel = 5, weapon = "espada_ferro" };
             var a = new LocalAuthority(tables, save, () => new Dice(1));
             for (int i = 0; i < 10 && id != null; i++) a.Raise(id);
             Duel[] d = { Fight(a.State.Stats, moss, 5), Fight(a.State.Stats, spine, 5) };
@@ -266,11 +272,29 @@ public partial class BalanceTests
 
     private LocalAuthority At(int level, string[] build, bool geared)
     {
-        var a = new LocalAuthority(tables, new CharacterSave { level = level, weapon = "espada_treino", gold = 99999 }, () => new Dice(1));
+        var a = new LocalAuthority(tables, new CharacterSave { classId = "guerreiro", level = level, classLevel = level, weapon = "espada_treino", gold = 99999 }, () => new Dice(1));
         int turn = 0;
         Spend(a, build, ref turn);
         for (Item up; geared && (up = Upgrade(a, 99999)) != null;) { a.Buy(tables.Shops.Values.First(s => s.sells.Contains(up.id)).npc, up.id, 1); a.Wear(up.id); }
         return a;
+    }
+
+    /// <summary>Quanto dura ser Aprendiz, e se comecar por ele deixa o caminho ate o nivel 10 mais lento.</summary>
+    [Test]
+    public void RitmoDoAprendizAoGuerreiro()
+    {
+        string[] build = Builds["Equilibrado"], learn = Styles["Equilibrado"];
+        Career[] path = Enumerable.Range(1, 10).Select(i => Play(build, i, learn)).ToArray(), before = Enumerable.Range(1, 10).Select(i => Play(build, i, learn, start: "guerreiro")).ToArray();
+        var text = new StringBuilder("| Nível | Começando como Guerreiro (antes) | Começando como Aprendiz | Mortes antes / agora | Nível de classe ao chegar |\n|---|---|---|---|---|\n");
+        for (int l = 2; l <= 10; l++)
+        {
+            int at = l;
+            text.AppendLine($"| {l} | {Clock(before.Average(c => c.reached[at]))} | {Clock(path.Average(c => c.reached[at]))} | {N(before.Average(c => (float)c.deaths[at - 1]), 2)} / {N(path.Average(c => (float)c.deaths[at - 1]), 2)} | {(path.All(c => c.promotedAt < at) ? "Guerreiro" : path.All(c => c.promotedAt >= at) ? "Aprendiz" : "Aprendiz ou Guerreiro")} {N(path.Average(c => (float)c.studied[at]), 1)} |");
+        }
+        text.AppendLine($"\nTroca de classe: aos {Clock(path.Average(c => c.promoted))} em média (de {Clock(path.Min(c => c.promoted))} a {Clock(path.Max(c => c.promoted))}), no nível {path.Min(c => c.promotedAt)} a {path.Max(c => c.promotedAt)}.");
+        Write("classe", text);
+        Assert.IsTrue(path.All(c => c.promoted > 0f && c.promotedAt >= 4 && c.promotedAt <= 6));
+        Assert.Less(path.Average(c => c.reached[10]), before.Average(c => c.reached[10]) * 1.25f, "o caminho novo nao pode virar castigo");
     }
 
     private static void Write(string name, StringBuilder text) => File.WriteAllText("Temp/balanceamento_" + name + ".md", text.ToString());

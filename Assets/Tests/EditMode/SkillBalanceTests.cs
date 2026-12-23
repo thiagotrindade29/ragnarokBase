@@ -15,8 +15,12 @@ public partial class BalanceTests
         { "Equilibrado", new[] { "talho", "guarda", "talho", "folego", "giro", "brado", "talho", "guarda" } },
         { "Ataque", new[] { "talho", "talho", "giro", "talho", "giro", "talho", "giro", "talho" } },
         { "Defesa", new[] { "guarda", "guarda", "folego", "guarda", "brado", "folego", "brado", "guarda", "talho" } },
+        { "Espadachim", new[] { "pericia", "talho", "pericia", "talho", "pericia", "pericia", "pericia", "talho" } },
         { "Só Talho", new[] { "talho", "talho", "talho", "talho", "talho" } }
     };
+
+    /// <summary>Os 9 pontos do Aprendiz compram tudo o que ele tem: a ordem so muda o caminho.</summary>
+    private static readonly string[] Novice = { "nocoes", "nocoes", "curativo", "corpo_mole", "nocoes", "curativo", "nocoes", "curativo", "nocoes" };
 
     private static void Study(LocalAuthority a, List<string> lessons)
     {
@@ -31,10 +35,13 @@ public partial class BalanceTests
         {
             if (who.CanUse(s) != Refusal.None) continue;
             SkillRank r = who.Skills.Current(s);
+            if (s.use == SkillUse.Mend) { if (a.Hp < a.Stats.maxHp * 0.75f && a.TryCast(s, r)) { a.Mend(r.heal); return true; } continue; }
+            if (s.use == SkillUse.Dare) { if (foes[0].Hp > 4f * blow && foes[0].Effects.All(e => e.Id != s.id) && a.TryCast(s, r)) { if (!foes[0].Boss) foes[0].Apply(new Effect(s.id, r)); return true; } continue; }
+            if (s.use == SkillUse.Feign || s.use == SkillUse.Stance && r.guard <= 0f) continue; // para fugir e para andar: a simulacao nao foge nem anda
             bool wise = s.use == SkillUse.Spin ? foes.Count > 1 : s.use == SkillUse.Strike ? foes[0].Hp > blow : foes.Sum(f => f.Hp) > 2.5f * blow && worst > 0.05f && a.Hp < a.Stats.maxHp * 0.85f;
             if (!wise || !a.TryCast(s, r)) continue;
-            if (s.use == SkillUse.Strike) a.Strike(foes[0], dice, r.power);
-            if (s.use == SkillUse.Spin) foreach (Fighter f in foes) a.Strike(f, dice, r.power);
+            if (s.use == SkillUse.Strike) a.Strike(foes[0], dice, s, r);
+            if (s.use == SkillUse.Spin) foreach (Fighter f in foes) a.Strike(f, dice, s, r);
             if (s.use == SkillUse.Stance) a.Apply(new Effect(s.id, r));
             if (s.use == SkillUse.Shout) foreach (Fighter f in foes) f.Apply(new Effect(s.id, r));
             return true;
@@ -49,7 +56,7 @@ public partial class BalanceTests
     public void HabilidadesNaoEncurtamDemaisOsNiveis5A8()
     {
         Career[] plain = Enumerable.Range(1, 5).Select(s => Play(Builds["Equilibrado"], s)).ToArray();
-        foreach (string style in new[] { "Equilibrado", "Ataque", "Defesa" })
+        foreach (string style in new[] { "Equilibrado", "Ataque", "Defesa", "Espadachim" })
         {
             Career[] c = Enumerable.Range(1, 5).Select(s => Play(Builds["Equilibrado"], s, Styles[style])).ToArray();
             double ratio = Span(c, 5, 9) / Span(plain, 5, 9);
@@ -86,7 +93,7 @@ public partial class BalanceTests
                     if (style != null)
                     {
                         // mesmas pecas e pontos da carreira sem habilidades; so o aprendizado muda
-                        var a = new LocalAuthority(tables, new CharacterSave { level = l, shield = "broquel" }, () => new Dice(1));
+                        var a = new LocalAuthority(tables, new CharacterSave { classId = "guerreiro", level = l, classLevel = l, shield = "broquel" }, () => new Dice(1));
                         Study(a, Styles[style].ToList());
                         Stats s = Copy(worn.stats[l]);
                         s.regen = a.State.Stats.regen; s.energyRegen = a.State.Stats.energyRegen;
@@ -99,5 +106,5 @@ public partial class BalanceTests
         Write("habilidades_cenarios", text);
     }
 
-    private static Stats Copy(Stats s) => new Stats { maxHp = s.maxHp, attack = s.attack, defense = s.defense, accuracy = s.accuracy, evasion = s.evasion, critical = s.critical, interval = s.interval, range = s.range, regen = s.regen, maxEnergy = s.maxEnergy, energyRegen = s.energyRegen };
+    private static Stats Copy(Stats s) => new Stats { maxHp = s.maxHp, attack = s.attack, defense = s.defense, accuracy = s.accuracy, evasion = s.evasion, critical = s.critical, interval = s.interval, range = s.range, regen = s.regen, maxEnergy = s.maxEnergy, energyRegen = s.energyRegen, pulse = s.pulse, stride = s.stride, rest = s.rest };
 }

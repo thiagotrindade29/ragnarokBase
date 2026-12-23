@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Solverde.Rules;
 using UnityEngine;
 
@@ -21,6 +22,10 @@ namespace Solverde
         private static bool dirty;
 
         public static event Action LeveledUp;
+        /// <summary>Subiu so o nivel de classe; ou trocou de classe.</summary>
+        public static event Action ClassLeveledUp, Promoted;
+        /// <summary>A classe que vem depois da atual, ou nulo.</summary>
+        public static ClassDef NextClass => Data.Tables.Classes.Values.FirstOrDefault(c => c.from == Hero.Class.id);
         /// <summary>Avisos para o jogador, lidos pela interface.</summary>
         public static Queue<string> Notices { get; } = new Queue<string>();
 
@@ -71,7 +76,7 @@ namespace Solverde
 
         private static void Load()
         {
-            LoadOutcome outcome = file.Read(GameData.ParseSave, out CharacterSave save);
+            LoadOutcome outcome = file.Read(Data.ParseSave, out CharacterSave save);
             if (outcome == LoadOutcome.FromBackup) Notices.Enqueue("O progresso foi recuperado da cópia anterior.");
             if (outcome == LoadOutcome.Unreadable) Notices.Enqueue("O progresso gravado não pôde ser lido. O arquivo foi guardado.");
             save ??= Data.NewCharacter();
@@ -120,9 +125,17 @@ namespace Solverde
             {
                 Retune();
                 PlayerController.Body.Fighter.Restore();
-                Notices.Enqueue($"Você chegou ao nível {Hero.Level}! Pontos livres: {Hero.Points} de atributo e {Hero.SkillPoints} de habilidade.");
-                LeveledUp?.Invoke();
+                Notices.Enqueue($"Você chegou ao nível {Hero.Level}! Pontos de atributo livres: {Hero.Points}.");
             }
+            if (reward.classLevels > 0)
+            {
+                Retune();
+                Notices.Enqueue($"{Hero.Class.name} nível {Hero.ClassLevel}! Pontos de habilidade livres: {Hero.SkillPoints}.");
+                ClassDef next = NextClass;
+                if (Hero.AtMaxClassLevel && next != null) Notices.Enqueue($"Você aprendeu tudo como {Hero.Class.name}. Procure o {next.trainer} na praça de Solverde.");
+            }
+            if (reward.levels > 0) LeveledUp?.Invoke();
+            else if (reward.classLevels > 0) ClassLeveledUp?.Invoke();
             return reward;
         }
 
@@ -167,6 +180,25 @@ namespace Solverde
             Retune();
             Notices.Enqueue(Hero.Skills.RankOf(skill.id) == 1 ? "Você aprendeu " + skill.name + "." : $"{skill.name} subiu para o grau {Hero.Skills.RankOf(skill.id)}.");
         }
+
+        public static void Promote(ClassDef to)
+        {
+            if (!Accepted(Authority.Promote(to.trainer, to.id))) return;
+            sinceSave = SaveInterval;
+            Retune();
+            PlayerController.Body.Fighter.Restore();
+            Notices.Enqueue($"Você agora é {to.name}! O nível de classe recomeça em 1; tudo o que você sabe continua.");
+            Promoted?.Invoke();
+        }
+
+        public static void DoFavor(SkillDef skill)
+        {
+            if (!Accepted(Authority.DoFavor(skill.favor.npc, skill.id))) return;
+            sinceSave = SaveInterval;
+            Retune();
+            Notices.Enqueue("Você aprendeu " + skill.name + ".");
+        }
+
         public static void TakeOff(string kind) { if (Accepted(Authority.TakeOff(kind))) Retune(); }
 
         /// <summary>A pocao mais fraca que cobre a vida perdida; se nenhuma cobre, a mais forte.</summary>
@@ -222,7 +254,9 @@ namespace Solverde
                 case Refusal.ShopRefuses: return "Este comerciante não faz esse negócio.";
                 case Refusal.NotRefinable: return "Essa peça não pode ser refinada.";
                 case Refusal.RefineAtMax: return "Essa peça já está no grau máximo.";
-                case Refusal.NoMaterial: return "Faltam minerais para esse refino.";
+                case Refusal.NoMaterial: return "Faltam materiais.";
+                case Refusal.NeedsFavor: return "Essa habilidade se aprende ajudando alguém.";
+                case Refusal.ClassLevelTooLow: return "Seu nível de classe ainda é baixo para isso.";
                 case Refusal.NotOwned: return "Você não tem esse item.";
                 case Refusal.UnknownDrop: return "O item não está mais aqui.";
                 default: return "Não é possível usar esse item.";

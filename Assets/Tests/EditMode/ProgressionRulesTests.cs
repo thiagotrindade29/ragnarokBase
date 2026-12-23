@@ -21,13 +21,13 @@ public class ProgressionRulesTests
     [TearDown]
     public void Clean() { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
 
-    private LocalAuthority New(int gold = 0, int level = 1, float dice = 0f, params string[] items) => new LocalAuthority(tables, new CharacterSave { gold = gold, level = level, weapon = "espada_treino", items = items.Select(i => new Stack { item = i, count = 1 }).ToList() }, () => new Always(dice));
+    private LocalAuthority New(int gold = 0, int level = 1, float dice = 0f, params string[] items) => new LocalAuthority(tables, new CharacterSave { classId = "guerreiro", gold = gold, level = level, classLevel = level, weapon = "espada_treino", items = items.Select(i => new Stack { item = i, count = 1 }).ToList() }, () => new Always(dice));
 
     // ---------- progressao
     [Test]
     public void ExperienciaAcumulaESobeVariosNiveis()
     {
-        var c = new Character(tables, new CharacterSave());
+        var c = new Character(tables, new CharacterSave { classId = "guerreiro" });
         int need = c.ExpToNext;
         Assert.AreEqual(0, c.GainExp(need - 1));
         Assert.AreEqual(1, c.GainExp(1));
@@ -43,7 +43,7 @@ public class ProgressionRulesTests
     [Test]
     public void AtributosCrescemEOParamNoNivelMaximo()
     {
-        var c = new Character(tables, new CharacterSave());
+        var c = new Character(tables, new CharacterSave { classId = "guerreiro" });
         Stats one = c.Stats;
         Assert.AreEqual(Warrior.stats.maxHp, one.maxHp);
         c.GainExp(int.MaxValue / 2);
@@ -72,7 +72,7 @@ public class ProgressionRulesTests
     [Test]
     public void ClasseEstaCompletaNosDados()
     {
-        Assert.AreEqual("guerreiro", tables.DefaultClass);
+        Assert.AreEqual("aprendiz", tables.DefaultClass);
         Assert.IsNotEmpty(Warrior.name);
         CollectionAssert.AreEquivalent(tables.Attributes.Select(a => a.id), Warrior.attributes.Select(a => a.id));
         foreach (Item i in tables.Items.Values.Where(i => i.Wearable)) CollectionAssert.Contains(Warrior.gear, i.type, i.id);
@@ -312,7 +312,7 @@ public class ProgressionRulesTests
     {
         var filler = Enumerable.Range(0, Bag.Slots - 1).Select(i => new Item { id = "peso" + i, kind = ItemKind.Material, price = 1 }).ToArray();
         AddItems(filler.Append(new Item { id = "montante_teste", kind = ItemKind.Weapon, type = "espada", hands = 2 }).ToArray());
-        var save = new CharacterSave { level = 8, weapon = "espada_treino", shield = "broquel", items = filler.Select(i => new Stack { item = i.id, count = 1 }).Append(new Stack { item = "montante_teste", count = 1 }).ToList() };
+        var save = new CharacterSave { classId = "guerreiro", level = 8, classLevel = 8, weapon = "espada_treino", shield = "broquel", items = filler.Select(i => new Stack { item = i.id, count = 1 }).Append(new Stack { item = "montante_teste", count = 1 }).ToList() };
         var a = new LocalAuthority(tables, save, () => new Always(0f));
         string before = JsonUtility.ToJson(a.Snapshot(1)); // a arma entra, mas espada e escudo precisariam de 2 lugares e so sobra 1
         Assert.AreEqual(Refusal.BagFull, a.Wear("montante_teste"));
@@ -414,7 +414,7 @@ public class ProgressionRulesTests
     }
 
     // ---------- gravacao
-    private static CharacterSave Parse(int version, string json) => GameData.ParseSave(version, json);
+    private static CharacterSave Parse(int version, string json) => GameData.Load().ParseSave(version, json);
 
     [Test]
     public void GravarELerDevolveOMesmoPersonagem()
@@ -469,7 +469,7 @@ public class ProgressionRulesTests
         Assert.AreEqual(Warrior.PointsAt(5), a.State.Points, "pontos dos niveis ja conquistados");
         for (int i = 0; i < 3; i++) file.Write(JsonUtility.ToJson(a.Snapshot(150))); // o .bak ja foi trocado
         Assert.AreEqual(original, File.ReadAllText(file.FilePath + ".v1"), "a copia antiga permanece");
-        StringAssert.StartsWith("SOLVERDE 2 ", File.ReadAllText(file.FilePath));
+        StringAssert.StartsWith($"SOLVERDE {SaveFile.Version} ", File.ReadAllText(file.FilePath));
         Assert.AreEqual(LoadOutcome.Loaded, file.Read(Parse, out s));
         Assert.AreEqual(5, s.level);
         Assert.AreEqual(0, Directory.GetFiles(folder, "*.invalido").Length);
@@ -506,10 +506,10 @@ public class ProgressionRulesTests
     [Test]
     public void PontosImpossiveisVoltamParaDistribuir()
     {
-        var c = new Character(tables, new CharacterSave { level = 3, points = 500, spent = new List<AttributeValue> { new AttributeValue { id = "forca", value = 6 }, new AttributeValue { id = "sorte", value = 5 } } });
+        var c = new Character(tables, new CharacterSave { classId = "guerreiro", level = 3, classLevel = 3, points = 500, spent = new List<AttributeValue> { new AttributeValue { id = "forca", value = 6 }, new AttributeValue { id = "sorte", value = 5 } } });
         Assert.AreEqual(6, c.Points);
         Assert.AreEqual(0, c.Attributes.Sum(a => a.Spent));
-        c = new Character(tables, new CharacterSave { level = 3, spent = new List<AttributeValue> { new AttributeValue { id = "intelecto", value = 2 }, new AttributeValue { id = "forca", value = int.MaxValue }, new AttributeValue { id = "vigor", value = -4 } } });
+        c = new Character(tables, new CharacterSave { classId = "guerreiro", level = 3, classLevel = 3, spent = new List<AttributeValue> { new AttributeValue { id = "intelecto", value = 2 }, new AttributeValue { id = "forca", value = int.MaxValue }, new AttributeValue { id = "vigor", value = -4 } } });
         Assert.AreEqual(6, c.Points);
     }
 
@@ -517,7 +517,7 @@ public class ProgressionRulesTests
     public void PecaGravadaDeOutraClasseVaiParaAMochila()
     {
         AddItems(new Item { id = "arco_teste", kind = ItemKind.Weapon, type = "arco" });
-        var c = new Character(tables, new CharacterSave { level = 3, weapon = "arco_teste" });
+        var c = new Character(tables, new CharacterSave { classId = "guerreiro", level = 3, classLevel = 3, weapon = "arco_teste" });
         Assert.IsNull(c.Worn(ItemKind.Weapon));
         Assert.AreEqual(1, c.Count("arco_teste"));
     }
@@ -526,8 +526,8 @@ public class ProgressionRulesTests
     public void ArquivoDanificadoUsaACopiaEPreservaOOriginal([Values("", "lixo", "SOLVERDE 1 00000000\n{}", "corte")] string damage)
     {
         var file = new SaveFile(Path.Combine(folder, "p.sav"));
-        file.Write(JsonUtility.ToJson(new CharacterSave { level = 3 }));
-        file.Write(JsonUtility.ToJson(new CharacterSave { level = 4 }));
+        file.Write(JsonUtility.ToJson(new CharacterSave { classId = "guerreiro", level = 3, classLevel = 3 }));
+        file.Write(JsonUtility.ToJson(new CharacterSave { classId = "guerreiro", level = 4, classLevel = 4 }));
         if (damage == "corte") { byte[] all = File.ReadAllBytes(file.FilePath); File.WriteAllBytes(file.FilePath, all.Take(all.Length / 2).ToArray()); }
         else File.WriteAllText(file.FilePath, damage);
         Assert.AreEqual(LoadOutcome.FromBackup, file.Read(Parse, out CharacterSave s));
@@ -563,7 +563,7 @@ public class ProgressionRulesTests
     [Test]
     public void ValoresAbsurdosSaoCorrigidosAoCarregar()
     {
-        var save = new CharacterSave { level = 9999, exp = -5, gold = -100, weapon = "folha", armor = "nao_existe", items = new List<Stack> { new Stack { item = "nao_existe", count = 5 }, new Stack { item = "folha", count = 5000 }, new Stack { item = "pocao", count = -3 } } };
+        var save = new CharacterSave { classId = "guerreiro", level = 9999, classLevel = 9999, exp = -5, gold = -100, weapon = "folha", armor = "nao_existe", items = new List<Stack> { new Stack { item = "nao_existe", count = 5 }, new Stack { item = "folha", count = 5000 }, new Stack { item = "pocao", count = -3 } } };
         var c = new Character(tables, save);
         Assert.AreEqual(Warrior.growth.maxLevel, c.Level);
         Assert.AreEqual(0, c.Gold);
@@ -576,7 +576,7 @@ public class ProgressionRulesTests
     [Test]
     public void PrimeiraEspadaSaiEmPoucosMinutosDeCaca()
     {
-        var a = new LocalAuthority(tables, new CharacterSave { gold = 50 }, () => shared);
+        var a = new LocalAuthority(tables, new CharacterSave { classId = "guerreiro", gold = 50 }, () => shared);
         int kills = 0;
         while (kills < 500 && (a.State.Gold < tables.Items["espada_ferro"].price || a.State.Level < 2))
         {

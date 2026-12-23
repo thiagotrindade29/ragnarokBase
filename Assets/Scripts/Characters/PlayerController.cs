@@ -25,6 +25,8 @@ namespace Solverde
         private bool holding, demo;
         private float holdTimer, repath, demoTime, defeatedFor;
         private SkillDef wanted; // habilidade pedida, esperando a vez ou o alcance
+        private bool feigning;
+        public bool Seated => Body.Fighter.Seated;
 
         public void Setup(SpriteLoop marker, Hud overlay) { clickMarker = marker; hud = overlay; }
 
@@ -37,6 +39,8 @@ namespace Solverde
             Body.Rivals = reach => MonsterController.All.Where(m => !m.Body.Dead && !m.Body.Sheltered && Vector2.Distance(m.Body.Position, Body.Position) <= reach).Select(m => m.Body);
             gameObject.AddComponent<SkillEffects>();
             gameObject.AddComponent<MobEffects>();
+            gameObject.AddComponent<Fx>();
+            Body.Attacked += (by, damage) => StandUp();
             SceneTravel.Arrive(transform, GetComponent<CharacterAnimator>());
         }
 
@@ -58,7 +62,7 @@ namespace Solverde
                 else if (GameInput.ClickDown) hud.Advance();
                 return;
             }
-            if (hud.Windows.Shopping)
+            if (hud.Windows.Modal)
             {
                 if (GameInput.Cancel) hud.Windows.Close();
                 else if (GameInput.ClickDown) hud.Windows.Click(GameInput.Pointer);
@@ -69,6 +73,8 @@ namespace Solverde
             if (GameInput.Skills) hud.Windows.ToggleSkills();
             if (GameInput.Potion) Progress.Drink();
             if (GameInput.Cast > 0) Use(Progress.Hero.Skills.All.Where(s => s.Active).ElementAtOrDefault(GameInput.Cast - 1));
+            if (GameInput.Sit) ToggleSit();
+            if (feigning && !Body.Hidden) StandUp(); // o tempo de fingir acabou
             if (Demonstrating()) return;
 
             if (GameInput.Cancel && hud.Windows.Open) hud.Windows.Close();
@@ -85,10 +91,32 @@ namespace Solverde
             else if (Foe != null) Fight();
         }
 
+        /// <summary>Senta para descansar ou levanta. So quem aprendeu as Nocoes sabe.</summary>
+        public void ToggleSit()
+        {
+            if (Seated || feigning) { StandUp(); return; }
+            if (Progress.Hero.Stats.rest <= 0f) { Progress.Notices.Enqueue("Aprenda Noções de Viagem para se sentar (K)."); return; }
+            if (Body.IsActing || Body.Dead) return;
+            Foe = null; target = null; loot = null; queued = null; wanted = null;
+            mover.Stop();
+            Body.Fighter.Seated = true;
+            mover.Animator.Pose(CharacterAnimator.SitPose);
+        }
+
+        /// <summary>Qualquer ordem, ou um golpe, tira do descanso e do fingimento.</summary>
+        private void StandUp()
+        {
+            if (!Seated && !feigning) return;
+            foreach (Effect e in Body.Fighter.Effects.Where(e => e.Hide).ToArray()) Body.Fighter.End(e.Id);
+            Body.Fighter.Seated = feigning = false;
+            mover.Animator.Rise();
+        }
+
         private void Click(Vector2 pointer)
         {
+            StandUp();
             target = hud.Hovered;
-            if (wanted != null && wanted.use == SkillUse.Strike) wanted = null; // mudou de ideia
+            if (wanted != null && Aimed(wanted)) wanted = null; // mudou de ideia
             Foe = hud.HoveredMonster != null ? hud.HoveredMonster.Body : null;
             loot = hud.HoveredLoot;
             holding = target == null && Foe == null && loot == null;
@@ -110,20 +138,24 @@ namespace Solverde
             Refusal no = Progress.Hero.CanUse(skill);
             if (no == Refusal.None) no = Body.Fighter.CanCast(skill.id, Progress.Hero.Skills.Current(skill));
             if (no != Refusal.None) { Progress.Notices.Enqueue(Progress.Explain(no)); return; }
-            if (skill.use == SkillUse.Strike)
+            if (Aimed(skill))
             {
                 if ((Foe == null || Foe.Dead) && hud.HoveredMonster != null) Foe = hud.HoveredMonster.Body;
                 if (Foe == null || Foe.Dead) { Progress.Notices.Enqueue("Escolha um inimigo primeiro."); return; }
                 target = null; loot = null; queued = null; repath = 0f;
             }
+            StandUp();
             wanted = skill;
         }
+
+        private static bool Aimed(SkillDef s) => s.use == SkillUse.Strike || s.use == SkillUse.Dare;
 
         /// <summary>Posturas, brados e giros saem onde o jogador esta. Golpes continuam em Fight, que cuida do alcance.</summary>
         private bool Casting()
         {
-            if (wanted.use == SkillUse.Strike) { if (Foe == null || Foe.Dead) wanted = null; return false; }
+            if (Aimed(wanted)) { if (Foe == null || Foe.Dead) wanted = null; return false; }
             if (!Body.TryCast(wanted, Progress.Hero.Skills.Current(wanted), Foe != null && !Foe.Dead ? Foe : null)) return false;
+            if (wanted.use == SkillUse.Feign) { Foe = null; queued = null; feigning = true; mover.Animator.Pose(CharacterAnimator.LiePose); }
             wanted = null;
             return true;
         }
@@ -132,7 +164,7 @@ namespace Solverde
         {
             if (Foe.Dead) { Foe = null; return; }
             Vector2 delta = Foe.Position - Body.Position;
-            float range = Body.Fighter.Stats.range;
+            float range = wanted != null && wanted.use == SkillUse.Dare ? wanted.radius : Body.Fighter.Stats.range;
             if (delta.magnitude <= range)
             {
                 if (mover.IsMoving) mover.Stop();
@@ -144,7 +176,7 @@ namespace Solverde
 
         private void Defeated()
         {
-            Foe = null; wanted = null; target = null; loot = null; queued = null;
+            Foe = null; wanted = null; target = null; loot = null; queued = null; Body.Fighter.Seated = feigning = false;
             hud.Windows.Close();
             defeatedFor += Time.deltaTime;
             hud.ShowDefeat = defeatedFor > DefeatPause;
@@ -157,6 +189,7 @@ namespace Solverde
             if (demo) { demo = (demoTime += Time.deltaTime) < 0.1f || mover.Animator.Busy; return demo; }
             CharacterAction? action = WorldMap.Current.HasMonsters ? null : GameInput.DemoAction();
             if (!action.HasValue || mover.Animator.Busy) return false;
+            StandUp();
             mover.Stop();
             mover.Animator.Play(action.Value);
             target = null; queued = null;

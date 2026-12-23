@@ -29,6 +29,24 @@ namespace Solverde
         public int StartDirection { set => startDirection = value; }
         public bool Busy { get { AnimatorStateInfo s = animator.GetCurrentAnimatorStateInfo(0); return animator.IsInTransition(0) || !s.IsName("Idle") && !s.IsName("Walk"); } }
 
+        /// <summary>Momento da queda usado como pose: sentado e estendido no chao.</summary>
+        public const float SitPose = 0.5f, LiePose = 0.95f;
+        private float pose = -1f, frozen;
+        public bool Posing => pose >= 0f;
+
+        /// <summary>Segura um quadro da queda ate <see cref="Rise"/>.</summary>
+        public void Pose(float moment) { pose = moment; animator.SetBool(Moving, false); Hold(); }
+        public void Rise() { if (!Posing) return; pose = -1f; animator.speed = 1f; animator.Play("Idle", 0, 0f); }
+        private void Hold() { animator.Play("Death", 0, pose); animator.Update(0f); animator.speed = 0f; }
+
+        /// <summary>Congela a animacao por um instante, no impacto de um golpe.</summary>
+        public void Freeze(float seconds) { if (Posing) return; frozen = Mathf.Max(frozen, seconds); animator.speed = 0f; enabled = true; }
+        private void Update()
+        {
+            if (frozen <= 0f) { enabled = false; return; }
+            if ((frozen -= Time.deltaTime) <= 0f && !Posing) animator.speed = 1f;
+        }
+
         private void Awake() => animator = GetComponent<Animator>();
         private void Start() => SetDirection(startDirection);
 
@@ -50,6 +68,7 @@ namespace Solverde
             animator.SetFloat(DirY, y);
             animator.SetBool(Moving, moving);
             if (dead) Die();
+            if (Posing) Hold();
         }
 
         private void SetDirection(int index)
@@ -58,8 +77,8 @@ namespace Solverde
             animator.SetFloat(DirY, Directions[index].y);
         }
 
-        public void SetMoving(bool value) => animator.SetBool(Moving, value);
-        public void Play(CharacterAction action) => animator.SetTrigger(action.ToString());
+        public void SetMoving(bool value) => animator.SetBool(Moving, value && !Posing);
+        public void Play(CharacterAction action) { Rise(); animator.SetTrigger(action.ToString()); }
         /// <summary>Cai e permanece caido.</summary>
         public void Die() { animator.ResetTrigger("Attack"); animator.ResetTrigger("Hit"); animator.SetBool(Dead, true); Play(CharacterAction.Death); }
     }

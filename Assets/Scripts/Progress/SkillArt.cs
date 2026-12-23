@@ -8,9 +8,13 @@ namespace Solverde
     {
         public string[] ids;
         public Sprite[] icons, slash, spin, ward, shout;
+        /// <summary>Efeitos curtos de 4 quadros, tingidos na hora, e marcas em ciclo sobre a cabeca.</summary>
+        public Sprite[] arc, ring, rise, stars, mark;
         /// <summary>Habilidades dos monstros, na ordem de Resources/Data/combat.json.</summary>
         public MobSkillArt[] mobs;
         public Material material;
+        /// <summary>Pinta o recorte de um sprite com uma cor so.</summary>
+        public Material silhouette;
 
         private static SkillArt current;
         public static SkillArt Current => current != null ? current : current = Resources.Load<SkillArt>("Data/SkillArt");

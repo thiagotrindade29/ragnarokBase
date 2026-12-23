@@ -2,13 +2,18 @@
   "skills": [
     {
       "id": "talho", "name": "Talho Firme", "use": "golpe", "level": 2,
-      "text": "Um golpe com todo o peso do corpo. Vence couraças.",
+      "text": "Um golpe com todo o peso do corpo. Treinado a fundo, atordoa.",
       "ranks": [
         {"power": 1.4, "energy": 10, "cooldown": 7},
         {"power": 1.5, "energy": 11, "cooldown": 7},
         {"power": 1.6, "energy": 12, "cooldown": 7},
         {"power": 1.7, "energy": 13, "cooldown": 7},
-        {"power": 1.8, "energy": 14, "cooldown": 7}
+        {"power": 1.8, "energy": 14, "cooldown": 7},
+        {"power": 1.9, "aim": 0.05, "stun": 0.1, "stunSeconds": 1.5, "energy": 15, "cooldown": 7},
+        {"power": 2.0, "aim": 0.1, "stun": 0.15, "stunSeconds": 1.5, "energy": 16, "cooldown": 7},
+        {"power": 2.15, "aim": 0.15, "stun": 0.2, "stunSeconds": 2, "energy": 17, "cooldown": 7},
+        {"power": 2.3, "aim": 0.2, "stun": 0.25, "stunSeconds": 2, "energy": 18, "cooldown": 7},
+        {"power": 2.5, "aim": 0.25, "stun": 0.3, "stunSeconds": 2.5, "energy": 19, "cooldown": 7}
       ]
     },
     {
@@ -44,14 +49,70 @@
     },
     {
       "id": "folego", "name": "Fôlego de Veterano", "use": "passiva", "level": 5,
-      "text": "Sempre ativa. Recupera vida e energia mais depressa.",
+      "text": "Sempre ativa. Parado, a vida volta em pulsos até na luta.",
       "ranks": [
-        {"regen": 0.004, "energyRegen": 0.15},
-        {"regen": 0.008, "energyRegen": 0.3},
-        {"regen": 0.012, "energyRegen": 0.45},
-        {"regen": 0.016, "energyRegen": 0.6},
-        {"regen": 0.02, "energyRegen": 0.75}
+        {"regen": 0.004, "energyRegen": 0.15, "pulse": 2, "pulsePart": 0.005},
+        {"regen": 0.008, "energyRegen": 0.3, "pulse": 4, "pulsePart": 0.01},
+        {"regen": 0.012, "energyRegen": 0.45, "pulse": 6, "pulsePart": 0.015},
+        {"regen": 0.016, "energyRegen": 0.6, "pulse": 8, "pulsePart": 0.02},
+        {"regen": 0.02, "energyRegen": 0.75, "pulse": 10, "pulsePart": 0.025}
       ]
+    },
+    {
+      "id": "pericia", "name": "Mão de Espadachim", "use": "passiva", "level": 2, "weapon": "espada",
+      "text": "Sempre ativa. Mais ataque com uma espada na mão.",
+      "ranks": [{"attack": 2}, {"attack": 4}, {"attack": 6}, {"attack": 8}, {"attack": 10}]
+    },
+    {
+      "id": "afronta", "name": "Afronta", "use": "afronta", "level": 4, "radius": 7,
+      "text": "De longe, tira um inimigo do sério: ele bate mais e se defende menos.",
+      "ranks": [
+        {"sunder": 0.12, "rage": 0.04, "seconds": 18, "energy": 5, "cooldown": 5},
+        {"sunder": 0.2, "rage": 0.08, "seconds": 18, "energy": 6, "cooldown": 5},
+        {"sunder": 0.28, "rage": 0.12, "seconds": 18, "energy": 7, "cooldown": 5},
+        {"sunder": 0.36, "rage": 0.16, "seconds": 18, "energy": 8, "cooldown": 5},
+        {"sunder": 0.45, "rage": 0.2, "seconds": 18, "energy": 9, "cooldown": 5}
+      ]
+    },
+    {
+      "id": "fibra", "name": "Fibra de Aço", "use": "postura", "level": 7,
+      "text": "Golpes não atrasam seus passos e a magia entra menos.",
+      "ranks": [
+        {"ward": 0.1, "hits": 7, "seconds": 10, "energy": 9, "cooldown": 20},
+        {"ward": 0.17, "hits": 7, "seconds": 12, "energy": 10, "cooldown": 20},
+        {"ward": 0.24, "hits": 7, "seconds": 14, "energy": 11, "cooldown": 20},
+        {"ward": 0.31, "hits": 7, "seconds": 16, "energy": 12, "cooldown": 20},
+        {"ward": 0.4, "hits": 7, "seconds": 18, "energy": 13, "cooldown": 20}
+      ]
+    },
+    {
+      "id": "marcha", "name": "Passo de Marcha", "use": "passiva", "level": 1,
+      "text": "Sempre ativa. Os pulsos do Fôlego também valem andando.",
+      "favor": {
+        "npc": "Iara", "needs": [{"item": "musgo", "count": 6}, {"item": "folha", "count": 8}],
+        "ask": ["Guerreiro! A terra cansou e as abóboras pararam de crescer.", "Casco de Musgorra e folha de Brotolho dão o melhor adubo. Traz para mim?"],
+        "thanks": ["As abóboras já estão respondendo! Obrigada.", "Lembre: calcanhar, ponta, respira. Assim eu ando o dia todo."]
+      },
+      "ranks": [{"stride": 0.75}]
+    },
+    {
+      "id": "nocoes", "name": "Noções de Viagem", "use": "passiva", "level": 1,
+      "text": "Ensina a se sentar (X) para descansar bem mais rápido.",
+      "ranks": [{"rest": 1.5}, {"rest": 1.75}, {"rest": 2}, {"rest": 2.25}, {"rest": 2.5}]
+    },
+    {
+      "id": "curativo", "name": "Curativo de Campo", "use": "cura", "level": 3,
+      "text": "Fecha um arranhão na hora, sem gastar poção.",
+      "ranks": [
+        {"heal": 10, "energy": 5, "cooldown": 6},
+        {"heal": 14, "energy": 5, "cooldown": 6},
+        {"heal": 18, "energy": 5, "cooldown": 6}
+      ]
+    },
+    {
+      "id": "corpo_mole", "name": "Corpo Mole", "use": "fingir", "level": 5, "needs": "nocoes", "needsRank": 2,
+      "text": "Cai de mentira. Os monstros perdem o interesse e vão embora.",
+      "ranks": [{"seconds": 12, "energy": 6, "cooldown": 20}]
     }
   ]
 }

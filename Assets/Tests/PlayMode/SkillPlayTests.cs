@@ -23,7 +23,7 @@ public class SkillPlayTests
 
     private IEnumerator Open(string scene, int level, string shield, params string[] learn)
     {
-        new SaveFile(TestSession.SavePath).Write(JsonUtility.ToJson(new CharacterSave { level = level, weapon = "espada_ferro", armor = "colete", shield = shield }));
+        new SaveFile(TestSession.SavePath).Write(JsonUtility.ToJson(new CharacterSave { classId = "guerreiro", level = level, classLevel = level, weapon = "espada_ferro", armor = "colete", shield = shield }));
         Progress.UseFile(TestSession.SavePath);
         foreach (string id in learn) Assert.AreEqual(Refusal.None, Progress.Authority.Learn(id), id);
         yield return SceneManager.LoadSceneAsync(scene);

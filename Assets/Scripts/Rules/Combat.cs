@@ -20,6 +20,11 @@ namespace Solverde.Rules
         /// <summary>Energia para habilidades e quanto dela volta por segundo, tambem em combate.</summary>
         public int maxEnergy;
         public float energyRegen;
+        /// <summary>Vida que volta a cada pulso para quem esta parado, e a parte dela que vale ao andar.</summary>
+        public int pulse;
+        public float stride;
+        /// <summary>Quantas vezes mais rapido se descansa sentado; 0 = ainda nao sabe se sentar.</summary>
+        public float rest;
     }
 
     /// <summary>Sorteio de 0 (incluso) a 1 (excluso). Testes fornecem valores fixos.</summary>
@@ -41,17 +46,17 @@ namespace Solverde.Rules
 
     public static class CombatRules
     {
-        public const float CriticalPower = 1.5f, Spread = 0.15f, CalmSeconds = 4f, PotionSeconds = 1f;
+        public const float CriticalPower = 1.5f, Spread = 0.15f, CalmSeconds = 4f, PotionSeconds = 1f, PulseSeconds = 8f;
         /// <summary>O golpe mais rapido possivel: a animacao de ataque precisa caber no intervalo.</summary>
         public const float FastestStrike = 0.55f;
 
-        public static float HitChance(Stats attacker, Stats target) => Math.Max(0.1f, Math.Min(0.98f, 0.85f + (attacker.accuracy - target.evasion) * 0.01f));
+        public static float HitChance(Stats attacker, Stats target, float aim = 0f) => Math.Max(0.1f, Math.Min(0.98f, 0.85f + (attacker.accuracy - target.evasion) * 0.01f + aim));
 
-        /// <summary>Critico nunca erra e ignora a defesa. skill multiplica o ataque; through e a parte do dano que passa por posturas e brados.</summary>
-        public static int Damage(Stats attacker, Stats target, bool critical, float roll, float skill = 1f, float through = 1f)
+        /// <summary>Critico nunca erra e ignora a defesa. skill multiplica o ataque; through e a parte do dano que passa por posturas e brados; armor, a parte da defesa que ainda vale.</summary>
+        public static int Damage(Stats attacker, Stats target, bool critical, float roll, float skill = 1f, float through = 1f, float armor = 1f)
         {
             float power = attacker.attack * skill * (1f - Spread + 2f * Spread * roll);
-            return Math.Max(1, (int)Math.Round((critical ? power * CriticalPower : power - target.defense) * through));
+            return Math.Max(1, (int)Math.Round((critical ? power * CriticalPower : power - target.defense * armor) * through));
         }
     }
 
@@ -61,8 +66,19 @@ namespace Solverde.Rules
         public Stats Stats { get; private set; }
         public int Hp { get; private set; }
         public bool Dead => Hp <= 0;
-        public bool Ready => !Dead && cooldown <= 0f;
-        private float cooldown, calm = CombatRules.CalmSeconds, healing, potion;
+        public bool Ready => !Dead && cooldown <= 0f && !Stunned;
+        private float cooldown, calm = CombatRules.CalmSeconds, healing, potion, pulse;
+
+        /// <summary>Andando ou sentado: quem controla o corpo informa. Muda como a vida volta.</summary>
+        public bool Walking { get; set; }
+        public bool Seated { get; set; }
+        /// <summary>Chefe: nao fica atordoado, nao tropeca e so se irrita com uma provocacao.</summary>
+        public bool Boss { get; set; }
+        public bool Stunned => effects.Count > 0 && effects.Any(e => e.Stun);
+        public bool Steady => Boss || effects.Count > 0 && effects.Any(e => e.Steady);
+        public bool Hidden => effects.Count > 0 && effects.Any(e => e.Hide);
+        /// <summary>Um pulso devolveu esta vida agora.</summary>
+        public event Action<int> Pulsed;
 
         public float Energy { get; private set; }
         public IReadOnlyList<Effect> Effects => effects;
@@ -84,15 +100,28 @@ namespace Solverde.Rules
             cooldown = Math.Max(0f, cooldown - seconds);
             potion = Math.Max(0f, potion - seconds);
             calm += seconds;
-            Energy = Math.Min(Stats.maxEnergy, Energy + Stats.energyRegen * seconds);
+            float ease = Seated && Stats.rest > 0f ? Stats.rest : 1f;
+            Energy = Math.Min(Stats.maxEnergy, Energy + Stats.energyRegen * ease * seconds);
             if (resting.Count > 0) foreach (string id in resting.Keys.ToArray()) if ((resting[id] -= seconds) <= 0f) resting.Remove(id);
             for (int i = effects.Count - 1; i >= 0; i--) if (effects[i].Drain > 0f) Bleed(effects[i], seconds);
             for (int i = effects.Count - 1; i >= 0; i--) if ((effects[i].Left -= seconds) <= 0f) effects.RemoveAt(i);
+            Pulse(seconds);
             if (calm < CombatRules.CalmSeconds || Hp >= Stats.maxHp || Stats.regen <= 0f) { healing = 0f; return; }
-            healing += Stats.maxHp * Stats.regen * seconds;
+            healing += Stats.maxHp * Stats.regen * ease * seconds;
             int whole = (int)healing;
             healing -= whole;
             Hp = Math.Min(Stats.maxHp, Hp + whole);
+        }
+
+        /// <summary>O folego volta em pulsos. A contagem so anda com vida a recuperar e, ao andar, para quem aprendeu a marchar.</summary>
+        private void Pulse(float seconds)
+        {
+            int amount = (int)Math.Round(Stats.pulse * (Walking ? Stats.stride : 1f));
+            if (amount <= 0 || Hp >= Stats.maxHp || (pulse += seconds) < CombatRules.PulseSeconds) return;
+            pulse = 0f;
+            amount = Math.Min(amount, Stats.maxHp - Hp);
+            Hp += amount;
+            Pulsed?.Invoke(amount);
         }
 
         /// <summary>O veneno enfraquece, mas nunca derruba: para em 1 de vida.</summary>
@@ -131,6 +160,9 @@ namespace Solverde.Rules
             return true;
         }
 
+        /// <summary>Curativo: devolve vida sem passar pela espera das pocoes.</summary>
+        public int Mend(int amount) { if (Dead) return 0; int healed = Math.Min(amount, Stats.maxHp - Hp); Hp += healed; return healed; }
+
         /// <summary>Poe um efeito passageiro; repetir o mesmo recomeca a contagem.</summary>
         public void Apply(Effect e) { if (Dead) return; effects.RemoveAll(o => o.Id == e.Id); effects.Add(e); }
 
@@ -143,25 +175,44 @@ namespace Solverde.Rules
         /// <summary>Quanto do dano passa pelos brados que ele ouviu e pelas posturas do alvo.</summary>
         private float Through(Fighter target) => effects.Aggregate(1f, (p, e) => p * (1f - e.Weaken)) * target.effects.Aggregate(1f, (p, e) => p * (1f - e.Guard));
 
+        private float Fury => 1f + effects.Sum(e => e.Rage);
+        private float Armor => effects.Aggregate(1f, (p, e) => p * (1f - e.Sunder));
+
+        /// <summary>Tira a vida e gasta as posturas que aguentam um numero de golpes.</summary>
+        private void Suffer(int damage)
+        {
+            Hp = Math.Max(0, Hp - damage);
+            for (int i = effects.Count - 1; i >= 0; i--) if (effects[i].Hits > 0 && --effects[i].Hits == 0) effects.RemoveAt(i);
+        }
+
         /// <summary>Magia de area: nao erra nem da critico, mas a defesa, a guarda e o brado valem.</summary>
         public HitResult Blast(Fighter target, IDice dice, float power)
         {
             if (Dead || target.Dead) return default;
             target.calm = 0f;
-            int damage = CombatRules.Damage(Stats, target.Stats, false, dice.Roll(), power, Through(target));
-            target.Hp = Math.Max(0, target.Hp - damage);
+            float ward = target.effects.Aggregate(1f, (p, e) => p * (1f - e.Ward));
+            int damage = CombatRules.Damage(Stats, target.Stats, false, dice.Roll(), power * Fury, Through(target) * ward, target.Armor);
+            target.Suffer(damage);
             return new HitResult(true, false, damage, target.Dead);
         }
 
+        /// <summary>Golpe de habilidade: alem da potencia, mira melhor e pode atordoar.</summary>
+        public HitResult Strike(Fighter target, IDice dice, SkillDef skill, SkillRank rank)
+        {
+            HitResult hit = Strike(target, dice, rank.power, rank.aim);
+            if (hit.Landed && !hit.Killed && !target.Boss && rank.stun > 0f && dice.Roll() < rank.stun) target.Apply(new Effect(skill.id, rank.stunSeconds, false));
+            return hit;
+        }
+
         /// <summary>Um golpe comum (power 1) ou de habilidade.</summary>
-        public HitResult Strike(Fighter target, IDice dice, float power = 1f)
+        public HitResult Strike(Fighter target, IDice dice, float power = 1f, float aim = 0f)
         {
             if (Dead || target.Dead) return default;
             target.calm = 0f;
             bool critical = dice.Roll() < Stats.critical;
-            if (!critical && dice.Roll() >= CombatRules.HitChance(Stats, target.Stats)) return default;
-            int damage = CombatRules.Damage(Stats, target.Stats, critical, dice.Roll(), power, Through(target));
-            target.Hp = Math.Max(0, target.Hp - damage);
+            if (!critical && dice.Roll() >= CombatRules.HitChance(Stats, target.Stats, aim)) return default;
+            int damage = CombatRules.Damage(Stats, target.Stats, critical, dice.Roll(), power * Fury, Through(target), target.Armor);
+            target.Suffer(damage);
             return new HitResult(true, critical, damage, target.Dead);
         }
 

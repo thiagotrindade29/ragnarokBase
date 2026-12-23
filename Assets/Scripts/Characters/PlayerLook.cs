@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Solverde
 {
     /// <summary>
-    /// Aparencia do jogador: o Guerreiro, com o escudo visivel quando ha um equipado.
+    /// Aparencia do jogador: o Guerreiro, com o escudo visivel quando ha um equipado. O Aprendiz veste por enquanto o protagonista anterior, ate ter arte propria.
     /// O protagonista anterior fica como recuperacao: abrir o jogo com -protagonista-anterior o traz de volta, sem mexer no progresso.
     /// </summary>
     [RequireComponent(typeof(CharacterAnimator))]
@@ -29,6 +29,6 @@ namespace Solverde
         private void Start() => Apply();
         private void Update() => Apply();
 
-        private void Apply() => body.Swap(UsePrevious ? previous : Progress.Hero.Worn(ItemKind.Shield) != null ? shielded : plain);
+        private void Apply() => body.Swap(UsePrevious || string.IsNullOrEmpty(Progress.Hero.Class.from) ? previous : Progress.Hero.Worn(ItemKind.Shield) != null ? shielded : plain);
     }
 }

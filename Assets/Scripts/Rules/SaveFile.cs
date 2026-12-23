@@ -13,7 +13,7 @@ namespace Solverde.Rules
     /// </summary>
     public class SaveFile
     {
-        public const int Version = 2;
+        public const int Version = 3;
         private const string Magic = "SOLVERDE";
         public string FilePath { get; }
         public string Backup => FilePath + ".bak";
@@ -77,7 +77,7 @@ namespace Solverde.Rules
         }
 
         /// <summary>FNV-1a: acusa arquivo cortado ou alterado por acidente. Nao e protecao contra trapaca.</summary>
-        private static uint Checksum(string s)
+        public static uint Checksum(string s)
         {
             uint h = 2166136261;
             foreach (byte b in Encoding.UTF8.GetBytes(s)) h = unchecked((h ^ b) * 16777619);

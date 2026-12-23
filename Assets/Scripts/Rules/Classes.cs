@@ -44,17 +44,29 @@ namespace Solverde.Rules
         public string[] skills;
         public int skillPointsPerLevel;
 
+        // ---------- nivel de classe: anda separado do nivel do personagem e recomeca em 1 a cada promocao
+        public int maxClassLevel, firstClassExp;
+        public float classCurve;
+        /// <summary>Atributo que ganha +1 ao chegar a cada nivel de classe. Vale so enquanto se esta na classe.</summary>
+        public AttributeValue[] mastery;
+        /// <summary>Classe de onde se chega a esta e quem promove. Vazio = classe inicial.</summary>
+        public string from, trainer;
+        /// <summary>O que o instrutor diz: antes da hora, na hora e depois.</summary>
+        public string[] tooSoon, ready, done;
+
         public int PointsAt(int level) => pointsPerLevel * (level - 1);
-        public int SkillPointsAt(int level) => skillPointsPerLevel * (level - 1);
+        /// <summary>Pontos de habilidade recebidos ate um nivel de classe.</summary>
+        public int SkillPointsAt(int classLevel) => skillPointsPerLevel * (classLevel - 1);
+        public int ClassExpToNext(int classLevel) => (int)Math.Round(firstClassExp * Math.Pow(classLevel, classCurve));
     }
 
     /// <summary>Um atributo do personagem, separado pela origem.</summary>
     public class AttributeScore
     {
         public AttributeDef Def;
-        public int Base, Spent, Gear;
-        public int Total => Base + Spent + Gear;
+        public int Base, Spent, Gear, Mastery;
+        public int Total => Base + Spent + Gear + Mastery;
         /// <summary>Pontos que geram bonus: o valor inicial ja esta nos numeros da classe.</summary>
-        public int Extra => Spent + Gear;
+        public int Extra => Spent + Gear + Mastery;
     }
 }

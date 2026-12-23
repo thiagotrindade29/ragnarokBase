@@ -33,7 +33,34 @@ const ICONS = {
     const y = v + 1.4, x = abs(u), d = y < -1 ? hypot(x - 3.9, y + 2.4) - 4.5 : x + y * .92 - 8.4;
     if (d > 0) return null;
     const [w] = seg(u, v, 0, -4, 0, 4), [q] = seg(u, v, -4, 0, 4, 0);
-    return min(w, q) < 1.1 ? [P.white[6]] : [tone(P.green, 4.4 - (u + v) * .22 + (d > -1.4 ? -1.4 : 0))]; }
+    return min(w, q) < 1.1 ? [P.white[6]] : [tone(P.green, 4.4 - (u + v) * .22 + (d > -1.4 ? -1.4 : 0))]; },
+  pericia: (u, v) => { // espada erguida entre dois sinais de subida
+    if (abs(u) < 1.9 - max(0, -v - 7) * .9 && v < 3 && v > -10) return [tone(P.silver, u < 0 ? 6 : 4)];
+    if (abs(v - 3.8) < 1.1 && abs(u) < 4.6) return [tone(P.gold, 4)];
+    if (abs(u) < 1.2 && v >= 4 && v < 9) return [tone(P.wood, 3)];
+    const x = abs(abs(u) - 7.4), y = v + 5; return y > 0 && y < 3.6 && x < y ? [P.gold[5]] : y >= 3.6 && y < 9 && x < 1.3 ? [P.gold[4]] : null; },
+  afronta: (u, v) => { // escudo vermelho rachado ao meio
+    const z = ((v + 40) % 6.4) / 3.2, crack = (z < 1 ? z : 2 - z) * 3.6 - 1.8, side = u < crack ? -1 : 1, d = shield(u - side * 1.6, v, .92); if (d > 0 || abs(u - crack) < 1.7) return null;
+    return [d > -1.7 ? tone(P.gold, side < 0 ? 5 : 3.4) : tone(P.red, side < 0 ? 4 : 2.8)]; },
+  fibra: (u, v) => { // peitoral dourado com um raio de luz
+    const w = v < -4 ? 8.6 - (v + 4) * -.5 : 6.6 - (v + 4) * .14, neck = hypot(u, v + 9.5) < 3.6; if (neck || abs(u) > w || v < -8.6 || v > 8.4) return null;
+    if (abs(u + v * .5) < 1.2) return [P.white[6]];
+    return [tone(P.gold, 4.6 - u * .22 - (abs(u) > w - 1.4 ? 1.4 : 0) - (v > 5 ? .8 : 0))]; },
+  marcha: (u, v) => { // bota e vento
+    if (u > -3 && u < 3.4 && v > -8.5 && v < 4) return [v < -6 ? tone(P.dirt, 5) : tone(P.wood, 4.2 - (u - 1) * .4)];
+    if (u > -3 && u < 9.4 && v >= 4 && v < 8.6 - max(0, 0) && !(u > 5.4 && v < 5.6)) return [v > 7 ? P.wood[0] : tone(P.wood, 4.4 - (v - 4) * .3)];
+    return u < -4.4 && [-5, 0, 5].some((y, i) => abs(v - y) < .9 && u > -10 + i) ? [tone(P.silver, 5)] : null; },
+  nocoes: (u, v) => { // fogueira de acampamento
+    const [a] = seg(u, v, -7.4, 8, 6, 4.6), [b] = seg(u, v, 7.4, 8, -6, 4.6); if (min(a, b) < 1.5) return [tone(P.wood, a < b ? 4 : 3)];
+    const y = 5 - v, w = 5.6 * sin(min(1, y / 14 + .24) * PI) * (1 - y / 24) + sin(y * .8) * .7; if (y < 0 || y > 14.5 || abs(u) > w) return null;
+    return [abs(u) < w * .45 && y < 8 ? P.gold[6] : abs(u) < w * .8 && y < 11 ? P.orange[4] : P.red[3]]; },
+  curativo: (u, v) => { // faixa cruzada com uma folha
+    const a = (u + v) * .7071, b = (u - v) * .7071; if (abs(b) < 3.4 && abs(a) < 10.4) { if (abs(a) < 3.4) return [abs(a) < 1 || abs(b) < 1 ? P.green[3] : P.white[6]]; return [abs(b) > 2.2 ? P.dirt[4] : (floor(a) % 3 ? P.dirt[6] : P.dirt[5])]; }
+    return abs(a) < 3.4 && abs(b) < 10.4 ? [abs(a) > 2.2 ? P.dirt[4] : (floor(b) % 3 ? P.dirt[6] : P.dirt[5])] : null; },
+  corpo_mole: (u, v) => { // rosto zonzo, com a lingua de fora
+    if (hypot(u, v) > 9.4) return null; const eye = [-3.8, 3.8].some(x => { const a = abs(u - x), b = abs(v + 1.6); return a < 2.4 && b < 2.4 && abs(a - b) < .9; });
+    if (eye) return [P.black[1]]; if (u > 0 && u < 4 && v > 3.6 && v < 7.4) return [P.pink[3]]; if (abs(v - 3.2) < .7 && abs(u) < 4.6) return [P.black[1]];
+    return [tone(P.skin, 4.6 - (u + v) * .14)]; }
 };
 const { skills } = JSON.parse(fs.readFileSync(path.join(ROOT, 'Assets/Resources/Data/skills.json'), 'utf8'));
 let icons = new Img(24 * skills.length, 24); skills.forEach((s, i) => paint(icons, i * 24, 24, 24, ICONS[s.id])); icons = outline(icons);
@@ -76,6 +103,35 @@ for (let k = 0; k < 7; k++) paint(shout, k * 288, 288, 232, (u, v, x, y) => {
   for (let n = 0; n < 3; n++) { const R = (k + 1.4) * 24 - n * 17, w = 3.4 - n * .8; if (R < 8 || R > 142) continue; const d = abs(r - R - sin(a * 14 + n) * 1.6); if (d < w && !(k > 4 && hash(x, y, k) < (k - 4) * .28)) return [tone(n ? P.orange : P.glow, 6 - d - n * .8), n === 2 ? 190 : 255]; }
   return null; });
 out(shout, 'shout.png');
+
+// ---------- efeitos curtos e reaproveitaveis (Fx.cs): 4 quadros claros e neutros, a cor vem do jogo
+// arc: corte que abre e some (56 x 56)
+const arc = new Img(56 * 4, 56);
+for (let k = 0; k < 4; k++) paint(arc, k * 56, 56, 56, (u, v, x, y) => {
+  const cx = u + 12, cy = v + 12, r = hypot(cx, cy), a = atan2(cy, cx), head = [.7, 1.5, 1.85, 1.9][k], tail = [-.4, -.4, .1, .8][k]; if (a > head || a < tail) return null;
+  const t = (a - tail) / (head - tail), w = [6, 10, 8, 4][k] * sin(PI * min(1, t * .9 + .06)), d = 30 - r; if (d < 0 || d > w || k === 3 && hash(x, y, k) < .35) return null;
+  return [d < 1.6 ? P.white[6] : P.white[5], d > w - 1.6 ? 150 : 255]; });
+out(arc, 'arc.png');
+// ring: onda no chao (96 x 78)
+const ring = new Img(96 * 4, 78);
+for (let k = 0; k < 4; k++) paint(ring, k * 96, 96, 78, (u, v, x, y) => {
+  const r = hypot(u, v / .8), R = [17, 28, 38, 45][k], w = [7, 5.4, 3.6, 2][k], d = R - r; if (d < 0 || d > w * 1.7 || k === 3 && hash(x >> 1, y >> 1, k) < .4) return null;
+  return [d < w * .55 ? P.white[6] : P.white[5], d > w ? 90 : [255, 235, 205, 170][k]]; });
+out(ring, 'ring.png');
+// rise: fios de luz que sobem em volta do corpo (72 x 88)
+const rise = new Img(72 * 4, 88);
+for (let k = 0; k < 4; k++) paint(rise, k * 72, 72, 88, (u, v, x, y) => {
+  for (let i = 0; i < 11; i++) { const a = i / 11 * TAU + .3, bx = cos(a) * 27, by = 30 + sin(a) * 9 - k * (12 + hash(i, 6) * 8), len = (15 + hash(i, 3) * 13) * [.6, 1, 1, .6][k], up = by - v; if (up < 0 || up > len) continue; const w = 1.9 * (1 - up / len) + .5; if (abs(u - bx) < w) return [P.white[6], 255 - up / len * 150 - (k === 3 ? 70 : 0)]; }
+  const r = hypot(u, (v - 30) / .38), R = 29 - k * 2; return k < 3 && abs(r - R) < 2 - k * .4 ? [P.white[5], 200 - k * 50] : null; });
+out(rise, 'rise.png');
+// stars: estrelinhas girando sobre quem ficou atordoado (48 x 22, em ciclo)
+const stars = new Img(48 * 4, 22);
+for (let k = 0; k < 4; k++) { const row = new Img(48, 22); paint(row, 0, 48, 22, (u, v) => { for (let i = 0; i < 3; i++) { const a = (i + k / 4) / 3 * TAU, sx = cos(a) * 17, sy = sin(a) * 5.4, z = sin(a) > 0 ? 5.2 : 3.8, dx = abs(u - sx), dy = abs(v - sy); if (dx + dy < z && min(dx, dy) < 1.5) return [min(dx, dy) < .7 && dx + dy < z - 1.4 ? P.gold[6] : P.gold[4]]; } return null; });
+  const edge = new Img(48, 22); for (let y = 0; y < 22; y++) for (let x = 0; x < 48; x++) if (!row.alpha(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => row.alpha(x + a, y + b) > 200)) edge.set(x, y, P.black[0]); edge.blit(row, 0, 0); stars.blit(edge, k * 48, 0); }
+out(stars, 'stars.png');
+// mark: escudo partido sobre quem aceitou a afronta (24 x 24, em ciclo: o proprio icone, balancando)
+const mark = new Img(24 * 4, 24), broken = icons.crop(24 * skills.findIndex(s => s.id === 'afronta'), 0, 24, 24); [0, 1, 2, 1].forEach((d, k) => mark.blit(broken, k * 24, -d));
+out(mark, 'mark.png');
 
 // ---------- habilidades de monstros (Resources/Data/combat.json): icones e uma folha por habilidade
 // linha 0: aviso no chao, que enche ate a hora do efeito; linhas 1 e 2: o efeito, metade de tras e metade da frente do corpo
@@ -127,7 +183,8 @@ const mobSheets = mobSkills.map(s => {
 });
 
 if (process.argv[2]?.endsWith('.png')) {
-  const o = new Img(820, 420); o.blit(icons.scale(2), 4, 4); o.blit(slash, 250, 4); o.blit(spin, 0, 84); o.blit(ward, 0, 200, 0, 0, 480, 90); [1, 3, 5].forEach((k, i) => o.blit(shout.crop(k * 288, 0, 288, 232), 384 + i * 140 - 40, 190));
+  const o = new Img(820, 560); o.blit(icons.scale(2), 4, 4); o.blit(slash, 340, 90); o.blit(spin, 0, 84); o.blit(ward, 0, 200, 0, 0, 480, 90); [1, 3, 5].forEach((k, i) => o.blit(shout.crop(k * 288, 0, 288, 232), 384 + i * 140 - 40, 190));
+  o.blit(arc, 4, 440); o.blit(ring, 236, 430); o.blit(rise, 4, 300); o.blit(stars, 630, 440); o.blit(mark, 630, 480);
   o.bg([116, 150, 96]).scale(2).save(process.argv[2]);
   const m = new Img(1000, 700); m.blit(mobIcons.scale(2), 4, 4); let top = 56;
   for (const { w, h, im } of mobSheets) { [1, 6].forEach((k, i) => m.blit(im.crop(k * w, 0, w, h), i * w, top)); [1, 3, 5].forEach((k, i) => { for (const r of [1, 2]) m.blit(im.crop(k * w, r * h, w, h), (i + 2) * w, top); }); top += h + 2; }

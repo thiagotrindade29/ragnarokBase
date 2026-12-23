@@ -7,14 +7,14 @@ namespace Solverde.Rules
     /// <summary>Por que um pedido foi recusado. None = aceito.</summary>
     public enum Refusal { None, UnknownItem, NotOwned, BagFull, LevelTooLow, NotUsable, NotNeeded, NotEnoughGold, ShopRefuses, UnknownDrop, WrongClass, NoPoints, UnknownAttribute,
         UnknownSkill, SkillAtMax, NeedsSkill, NoSkillPoints, SkillNotLearned, NeedsShield, SkillResting, NoEnergy,
-        NotRefinable, RefineAtMax, NoMaterial }
+        NotRefinable, RefineAtMax, NoMaterial, NeedsFavor, ClassLevelTooLow }
 
     [Serializable]
     public class Drop { public int id; public string item; }
 
-    /// <summary>Resultado de uma vitoria: experiencia, niveis e os itens que cairam.</summary>
+    /// <summary>Resultado de uma vitoria: experiencia, niveis (do personagem e da classe) e os itens que cairam.</summary>
     [Serializable]
-    public class Reward { public int exp, levels; public List<Drop> drops = new List<Drop>(); }
+    public class Reward { public int exp, levels, classLevels; public List<Drop> drops = new List<Drop>(); }
 
     /// <summary>
     /// Contrato do progresso. A tela so faz pedidos e le o estado: nunca altera nivel, dinheiro ou mochila.
@@ -35,6 +35,10 @@ namespace Solverde.Rules
         Refusal Raise(string attribute);
         /// <summary>Gasta um ponto de habilidade para aprender ou subir um grau.</summary>
         Refusal Learn(string skill);
+        /// <summary>Troca de classe com o instrutor dela, no ultimo nivel da classe atual.</summary>
+        Refusal Promote(string npc, string classId);
+        /// <summary>Entrega o que um favor pede e aprende a habilidade.</summary>
+        Refusal DoFavor(string npc, string skill);
         Refusal Discard(string item, int count);
         /// <summary>Agrupa a mochila por tipo de item.</summary>
         void SortBag();
@@ -59,6 +63,12 @@ namespace Solverde.Rules
         int Count(string item);
         Item Worn(string kind);
         ClassDef Class { get; }
+        /// <summary>Classe atual e as anteriores, da mais nova para a mais antiga.</summary>
+        IReadOnlyList<ClassDef> Lineage { get; }
+        int ClassLevel { get; }
+        int ClassExp { get; }
+        int ClassExpToNext { get; }
+        bool AtMaxClassLevel { get; }
         /// <summary>Pontos de atributo ainda nao distribuidos.</summary>
         int Points { get; }
         IReadOnlyList<AttributeScore> Attributes { get; }
@@ -70,8 +80,13 @@ namespace Solverde.Rules
         Stats Preview(Item item);
         Stats PreviewRaise(string attribute);
         SkillBook Skills { get; }
+        /// <summary>Pontos de habilidade livres da classe atual, e os de qualquer classe do caminho.</summary>
         int SkillPoints { get; }
+        int SkillPointsIn(ClassDef c);
         Refusal CanLearn(string skill);
+        Refusal CanPromote(ClassDef to);
+        /// <summary>None = tem tudo o que o favor pede.</summary>
+        Refusal CanDoFavor(SkillDef skill);
         Refusal CanUse(SkillDef skill);
         /// <summary>None = tem a peca, o material e as moedas para tentar agora.</summary>
         Refusal CanRefine(Item piece, bool wearing);
@@ -115,7 +130,7 @@ namespace Solverde.Rules
         public Reward Defeat(string monsterId)
         {
             Bounty b = tables.Bounties[monsterId];
-            var reward = new Reward { exp = who.AtMaxLevel ? 0 : b.exp, levels = who.GainExp(b.exp) };
+            var reward = new Reward { exp = who.AtMaxLevel ? 0 : b.exp, levels = who.GainExp(b.exp), classLevels = who.GainClassExp(b.exp) };
             foreach (string item in Loot.Roll(b.loot, dice())) { ground[nextDrop] = item; reward.drops.Add(new Drop { id = nextDrop++, item = item }); }
             return reward;
         }
@@ -144,6 +159,8 @@ namespace Solverde.Rules
         public Refusal TakeOff(string kind) => who.TakeOff(kind);
         public Refusal Raise(string attribute) => who.Raise(attribute);
         public Refusal Learn(string skill) => who.Learn(skill);
+        public Refusal Promote(string npc, string id) => !tables.Classes.TryGetValue(id ?? "", out ClassDef to) ? Refusal.WrongClass : npc != to.trainer ? Refusal.ShopRefuses : who.Promote(to);
+        public Refusal DoFavor(string npc, string id) => !tables.Skills.TryGetValue(id ?? "", out SkillDef s) || !s.Gift ? Refusal.UnknownSkill : npc != s.favor.npc ? Refusal.ShopRefuses : who.DoFavor(s);
 
         public Refusal Discard(string id, int count) => !tables.Items.ContainsKey(id) ? Refusal.UnknownItem : who.Bag.Remove(id, count) ? Refusal.None : Refusal.NotOwned;
 

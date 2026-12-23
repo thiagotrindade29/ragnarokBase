@@ -225,6 +225,7 @@ namespace Solverde.EditorTools
             ArtImporter.Slice("Skills/spin.png", 136, 112, center);
             ArtImporter.Slice("Skills/ward.png", 80, 90, center);
             ArtImporter.Slice("Skills/shout.png", 288, 232, center);
+            foreach ((string file, int w, int h) in new[] { ("arc", 56, 56), ("ring", 96, 78), ("rise", 72, 88), ("stars", 48, 22), ("mark", 24, 24) }) ArtImporter.Slice($"Skills/{file}.png", w, h, center);
             var mobs = CombatData.Load().monsters.Where(m => m.skills != null).SelectMany(m => m.skills).ToArray();
             ArtImporter.Slice("Skills/mob_icons.png", 24, 24, center);
             foreach (var s in mobs) ArtImporter.SliceGrid($"Skills/mob_{s.id}.png", 8, 3, center);
@@ -236,6 +237,12 @@ namespace Solverde.EditorTools
             art.spin = ArtImporter.Load("Skills/spin.png");
             art.ward = ArtImporter.Load("Skills/ward.png");
             art.shout = ArtImporter.Load("Skills/shout.png");
+            art.arc = ArtImporter.Load("Skills/arc.png");
+            art.ring = ArtImporter.Load("Skills/ring.png");
+            art.rise = ArtImporter.Load("Skills/rise.png");
+            art.stars = ArtImporter.Load("Skills/stars.png");
+            art.mark = ArtImporter.Load("Skills/mark.png");
+            art.silhouette = ProjectSetup.Material("Silhueta", "Ardelume/Silhueta");
             Sprite[] faces = ArtImporter.Load("Skills/mob_icons.png");
             art.mobs = mobs.Select((s, i) => { Sprite[] all = ArtImporter.Load($"Skills/mob_{s.id}.png"); return new MobSkillArt { id = s.id, icon = faces[i], warning = all.Take(8).ToArray(), back = all.Skip(8).Take(8).ToArray(), front = all.Skip(16).ToArray() }; }).ToArray();
             art.material = ProjectSetup.Material("SpriteUnlit", "Universal Render Pipeline/2D/Sprite-Unlit-Default");

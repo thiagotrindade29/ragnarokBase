@@ -25,7 +25,7 @@ public class RamaltoPlayTests
         GameInput.Use(input);
         Combatant.Dice = new Dice(8);
         Random.InitState(21);
-        var save = new CharacterSave { level = 9, gold = 100, weapon = "espada_aco", armor = "malha", boots = "botas_trilha", items = { new Stack { item = "pocao", count = 3 } } };
+        var save = new CharacterSave { classId = "guerreiro", level = 9, classLevel = 9, gold = 100, weapon = "espada_aco", armor = "malha", boots = "botas_trilha", items = { new Stack { item = "pocao", count = 3 } } };
         new SaveFile(TestSession.SavePath).Write(JsonUtility.ToJson(save));
         Progress.UseFile(TestSession.SavePath);
         for (int i = 0; Progress.Hero.Points > 0 && i < 60; i++) Progress.Authority.Raise(new[] { "forca", "vigor", "agilidade" }[i % 3]);

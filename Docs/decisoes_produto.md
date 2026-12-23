@@ -111,3 +111,12 @@ Enquanto o alcance desta decisão não for detalhado, continuam valendo os limit
 - **Quatro moradores aprovados:** guarda, ferreiro, quitandeira e maga, gerados no PixelLab com autorização pontual (8 gerações). Os outros sete NPCs mantêm o desenho anterior até nova decisão.
 - **Nome do jogo: Ardelume**, aprovado em 2026-12-23. Solverde continua sendo a cidade. Pesquisa de marca pendente.
 - **Testes:** checagem rápida e relatório em cada etapa; a jogabilidade é testada pelo responsável. A suíte completa fica para antes de juntar na `main`.
+
+## 2026-12-23: Aprendiz, nível de classe e troca para Guerreiro
+
+**Decisão:** o responsável do produto pediu a progressão de Aprendiz a Guerreiro, o conjunto completo de habilidades e golpes com mais peso. Detalhes no [relatório](relatorio_aprendiz_guerreiro.md).
+
+- Todo personagem novo começa Aprendiz; quem já jogava continua Guerreiro, sem perda.
+- Nomes, textos e números próprios. Troca de itens e grupo esperam o multiplayer.
+- Outras classes só depois que este ciclo for validado.
+- O Aprendiz ainda não tem arte própria.
