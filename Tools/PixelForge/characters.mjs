@@ -178,14 +178,18 @@ export const CAST = {
   npc_noble: { hair: 'hairBlue', style: 'long', main: 'pink', trim: 'white', wide: 1, hem: 1.8, flare: 10, trimH: 3, vest: 'white', belt: 'gold', eye: 'blue' },
 };
 export const animsOf = n => CAST[n].full ? Object.keys(ANIMS) : CAST[n].monster ? ['idle', 'walk', 'attack', 'hit', 'death'] : ['idle', 'walk'];
+/** Tamanho de herois, NPCs e monstros. Tem de ser igual a CharacterAnimator.Scale no jogo. Os sprites sao redesenhados no tamanho final, nunca esticados. */
+export const SCALE = 1.25;
+const grow = v => Math.ceil(v * SCALE / 2) * 2;
 export function build(name, a) { // uma animacao por chamada, para paralelizar
-  const c = CAST[name], [fw, fh, ax, ay] = c.full ? [112, 96, 56, 66] : c.monster ? [88, 80, 44, 56] : [72, 80, 36, 68], [n, fps] = ANIMS[a], s = new Img(fw * n, fh * 8);
+  const o = CAST[name], c = { ...o, size: (o.size || 1) * SCALE }, [w, h, x, y] = c.full ? [112, 96, 56, 66] : c.monster ? [88, 80, 44, 56] : [72, 80, 36, 68];
+  const [fw, fh, ax, ay] = [grow(w), grow(h), Math.round(x * SCALE), Math.round(y * SCALE)], [n, fps] = ANIMS[a], s = new Img(fw * n, fh * 8);
   for (let d = 0; d < 8; d++) for (let i = 0; i < n; i++) s.blit(frame(c, a, i, d, fw, fh, ax, ay), i * fw, d * fh);
   const f = `Characters/${name}/${name}_${a}.png`; s.save(path.join(ART, f));
   return { id: name, fw, fh, ax, ay, anims: [{ name: a, file: f, frames: n, fps, loop: a === 'idle' || a === 'walk' }] };
 }
 export function fx() { // sombra de personagem e marcador de clique
-  const s = new Img(30, 14); for (let y = 0; y < 14; y++) for (let x = 0; x < 30; x++) if (hypot((x - 14.5) / 14.5, (y - 6.5) / 6.5) < 1) s.set(x, y, SHADOW); s.save(path.join(ART, 'Effects', 'char_shadow.png'));
+  const sw = grow(30), sh = grow(14), s = new Img(sw, sh); for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) if (hypot((x - (sw - 1) / 2) / ((sw - 1) / 2), (y - (sh - 1) / 2) / ((sh - 1) / 2)) < 1) s.set(x, y, SHADOW); s.save(path.join(ART, 'Effects', 'char_shadow.png'));
   const m = new Img(40 * 4, 24); for (let k = 0; k < 4; k++) for (let y = 0; y < 24; y++) for (let x = 0; x < 40; x++) { const u = (x - 19.5), v = (y - 11.5) * 1.75, r = hypot(u, v), R = 18 - k * 3, a = Math.atan2(v, u); if (abs(r - R) < 1.5 && abs(sin(a * 2 + k * 0.3)) > 0.35) m.set(k * 40 + x, y, tone(P.gold, 5.4 - (r > R ? 1.6 : 0))); else if (r < 2.6) m.set(k * 40 + x, y, P.gold[6]); } m.save(path.join(ART, 'Effects', 'click_marker.png'));
   // saida de mapa: anel de luz no chao com fagulhas subindo
   const e = new Img(104 * 6, 64); for (let k = 0; k < 6; k++) { for (let y = 0; y < 64; y++) for (let x = 0; x < 104; x++) { const u = x - 51.5, v = (y - 45.5) * 2.7, r = hypot(u, v), a = Math.atan2(v, u) + k * PI / 18; if (abs(r - 44) < 2 && sin(a * 6) > -.35) e.set(k * 104 + x, y, tone(P.gold, sin(a * 6) > .5 ? 6 : 4.6)); else if (abs(r - 34) < 1.4 && sin(a * 9 + 1) > .2) e.set(k * 104 + x, y, tone(P.gold, 5)); else if (r < 44) e.set(k * 104 + x, y, P.glow[5], (x + y) % 2 ? 46 : 84); }

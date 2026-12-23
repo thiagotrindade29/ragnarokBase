@@ -33,7 +33,7 @@ namespace Solverde
             mind = new MonsterMind(data.aggressive, data.sight, data.leash);
             sprites = GetComponentsInChildren<SpriteRenderer>();
             Body = GetComponent<Combatant>();
-            Body.Setup(data.name, data.height, new Fighter(data.stats));
+            Body.Setup(data.name, data.height * CharacterAnimator.Scale, new Fighter(data.stats));
             Body.Attacked += _ => mind.Provoke();
             Body.Died += Reward;
         }
@@ -95,7 +95,7 @@ namespace Solverde
             if (Body.LastAttacker == null || Body.LastAttacker != PlayerController.Body) return;
             Reward reward = Progress.Defeat(Data.id);
             LootDrop.Scatter(reward.drops, Body.Position);
-            if (reward.exp > 0) Hud.Current.Float(Body.Position + Vector2.up * (Data.height + 0.35f), "+" + reward.exp + " exp", new Color32(255, 227, 154, 255), 12f);
+            if (reward.exp > 0) Hud.Current.Float(Body.Position + Vector2.up * (Body.Height + 0.35f), "+" + reward.exp + " exp", new Color32(255, 227, 154, 255), 12f);
         }
 
         private void Vanish()
@@ -113,7 +113,7 @@ namespace Solverde
             foreach (MonsterController m in all)
             {
                 Vector2 d = p - m.Body.Position;
-                if (!m.Body.Dead && Mathf.Abs(d.x) < 0.65f && d.y > -0.25f && d.y < m.Data.height && (best == null || m.Body.Position.y < best.Body.Position.y)) best = m;
+                if (!m.Body.Dead && Mathf.Abs(d.x) < 0.65f * CharacterAnimator.Scale && d.y > -0.25f * CharacterAnimator.Scale && d.y < m.Body.Height && (best == null || m.Body.Position.y < best.Body.Position.y)) best = m;
             }
             return best;
         }

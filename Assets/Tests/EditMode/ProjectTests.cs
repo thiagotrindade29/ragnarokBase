@@ -78,6 +78,35 @@ public class ProjectTests
         }
     }
 
+    /// <summary>A escala do gerador de arte e a do codigo andam juntas, e nenhum quadro encosta na borda da celula (membro cortado).</summary>
+    [Test]
+    public void TodosOsPersonagensUsamAMesmaEscalaSemCortes()
+    {
+        CharacterMeta[] cast = JsonUtility.FromJson<CharacterMetaList>(System.IO.File.ReadAllText("Assets/Sprites/characters.json")).characters;
+        Assert.AreEqual(18, cast.Length);
+        var texture = new Texture2D(2, 2);
+        foreach (CharacterMeta c in cast)
+        {
+            bool monster = c.id.StartsWith("mob_"), npc = c.id.StartsWith("npc_");
+            Vector2 cell = monster ? new Vector2(88, 80) : npc ? new Vector2(72, 80) : new Vector2(112, 96);
+            Assert.AreEqual(cell.x * CharacterAnimator.Scale, c.fw, 1.01f, c.id);
+            Assert.AreEqual(cell.y * CharacterAnimator.Scale, c.fh, 1.01f, c.id);
+            foreach (AnimMeta a in c.anims)
+            {
+                texture.LoadImage(System.IO.File.ReadAllBytes("Assets/Sprites/" + a.file));
+                Assert.AreEqual(new Vector2Int(c.fw * a.frames, c.fh * 8), new Vector2Int(texture.width, texture.height), a.file);
+                Color32[] px = texture.GetPixels32();
+                for (int i = 0; i < px.Length; i++)
+                {
+                    if (px[i].a == 0) continue;
+                    int x = i % texture.width % c.fw, y = i / texture.width % c.fh;
+                    if (x == 0 || y == 0 || x == c.fw - 1 || y == c.fh - 1) Assert.Fail(a.file + ": desenho cortado na borda da celula");
+                }
+            }
+        }
+        Object.DestroyImmediate(texture);
+    }
+
     private static Sprite[] Sheet(string id, string anim) => AssetDatabase.LoadAllAssetsAtPath($"Assets/Sprites/Characters/{id}/{id}_{anim}.png").OfType<Sprite>().OrderBy(s => int.Parse(s.name.Substring(s.name.LastIndexOf('_') + 1))).ToArray();
 
     [TestCase("mob_brotolho")] [TestCase("mob_musgorra")] [TestCase("mob_espinhaco")] [TestCase("mob_basatu")]

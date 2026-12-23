@@ -60,12 +60,12 @@ for (let k = 0; k < 6; k++) paint(spin, k * 136, 136, 112, (u, v, x, y) => {
   return [d < 2.2 ? P.white[6] : tone(P.silver, 6.4 - d * .3)]; });
 out(spin, 'spin.png');
 
-// guarda: escudo de luz que pulsa em volta do corpo enquanto a postura dura (64 x 72, 6 quadros em ciclo)
-const ward = new Img(64 * 6, 72);
-for (let k = 0; k < 6; k++) paint(ward, k * 64, 64, 72, (u, v, x, y) => {
-  const p = 1 + sin(k / 6 * TAU) * .035, d = shield(u, v + 1, 3.55 * p); if (d > 0) return null;
+// guarda: escudo de luz que pulsa em volta do corpo enquanto a postura dura (80 x 90, 6 quadros em ciclo)
+const ward = new Img(80 * 6, 90);
+for (let k = 0; k < 6; k++) paint(ward, k * 80, 80, 90, (u, v, x, y) => {
+  const p = 1 + sin(k / 6 * TAU) * .035, d = shield(u, v + 1, 4.44 * p); if (d > 0) return null;
   if (d > -2) return [tone(P.royal, v < 0 ? 6 : 5)];
-  const band = wrap((x + y) / 72 * TAU - k / 6 * TAU); if (band < .55 && d < -4) return [P.royal[6], 150];
+  const band = wrap((x + y) / 90 * TAU - k / 6 * TAU); if (band < .55 && d < -4) return [P.royal[6], 150];
   return d > -4 ? [P.royal[4], 150] : (x + y) % 2 ? [P.royal[5], 40] : null; });
 out(ward, 'ward.png');
 
@@ -78,6 +78,6 @@ for (let k = 0; k < 7; k++) paint(shout, k * 288, 288, 232, (u, v, x, y) => {
 out(shout, 'shout.png');
 
 if (process.argv[2]?.endsWith('.png')) {
-  const o = new Img(820, 420); o.blit(icons.scale(2), 4, 4); o.blit(slash, 250, 4); o.blit(spin, 0, 84); o.blit(ward, 0, 200, 0, 0, 384, 72); [1, 3, 5].forEach((k, i) => o.blit(shout.crop(k * 288, 0, 288, 232), 384 + i * 140 - 40, 190));
+  const o = new Img(820, 420); o.blit(icons.scale(2), 4, 4); o.blit(slash, 250, 4); o.blit(spin, 0, 84); o.blit(ward, 0, 200, 0, 0, 480, 90); [1, 3, 5].forEach((k, i) => o.blit(shout.crop(k * 288, 0, 288, 232), 384 + i * 140 - 40, 190));
   o.bg([116, 150, 96]).scale(2).save(process.argv[2]);
 }

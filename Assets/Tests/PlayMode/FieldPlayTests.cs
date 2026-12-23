@@ -78,6 +78,22 @@ public class FieldPlayTests
         Assert.AreEqual(m.Body, Hero.GetComponent<PlayerController>().Foe, "o clique nao escolheu o monstro");
     }
 
+    /// <summary>O corpo cresceu na tela; alcance, velocidade e atributos continuam os da tabela.</summary>
+    [UnityTest]
+    public IEnumerator TamanhoMaiorNaoMudaAsRegrasDoCombate()
+    {
+        yield return Until(() => MonsterController.All.Count > 0, 5f, "monstros");
+        CombatData table = CombatData.Load();
+        foreach (MonsterController m in MonsterController.All)
+        {
+            MonsterData original = table.Monster(m.Data.id);
+            Assert.AreEqual(original.height * CharacterAnimator.Scale, m.Body.Height, 0.001f, m.Data.name);
+            Assert.AreEqual(original.stats.range, m.Body.Fighter.Stats.range, m.Data.name);
+            Assert.AreEqual(original.speed, m.Data.speed, m.Data.name);
+            Assert.AreEqual(original.stats.maxHp, m.Body.Fighter.Stats.maxHp, m.Data.name);
+        }
+    }
+
     [UnityTest]
     public IEnumerator CampoNasceComMonstrosEmLugarLivre()
     {

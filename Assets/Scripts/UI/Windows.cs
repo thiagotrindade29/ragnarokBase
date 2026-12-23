@@ -226,7 +226,7 @@ namespace Solverde
         }
 
         // ---------- personagem
-        private const int PortraitSize = 64;
+        private const int PortraitSize = 80;
 
         private void Body()
         {
@@ -239,7 +239,7 @@ namespace Solverde
             // retrato: o proprio sprite do jogador, ao vivo
             var pic = new Rect(Mathf.Round(frame.center.x - portrait / 2f), Mathf.Round(y + 1.5f * cell - portrait / 2f - 8f * K), portrait, portrait);
             Box(pic, WellEdge, Well, 1f, 5f);
-            Icon(pic, PlayerController.Body.GetComponent<SpriteRenderer>().sprite, new Rect(24f, 18f, PortraitSize, PortraitSize));
+            Icon(pic, PlayerController.Body.GetComponent<SpriteRenderer>().sprite, new Rect(30f, 23f, PortraitSize, PortraitSize));
             Text(new Rect(pic.x, pic.yMax + 2f * K, pic.width, 15f * K), "Nível " + hero.Level, 11f, FontStyle.Bold, Ink, TextAnchor.MiddleCenter);
 
             y += 3f * cell + 4f * K;

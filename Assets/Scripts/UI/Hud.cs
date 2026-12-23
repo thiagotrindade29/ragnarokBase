@@ -166,7 +166,7 @@ namespace Solverde
 
         private static void Name(Vector3 world, string text, Color color) => Outlined(world, 3f * K, text, 10f, color);
 
-        private static void NpcSign(NpcController npc) => Paint.Sign(npc.sign, npc.transform.position + Vector3.up * 1.95f);
+        private static void NpcSign(NpcController npc) => Paint.Sign(npc.sign, npc.transform.position + Vector3.up * (1.95f * CharacterAnimator.Scale));
 
     }
 }

@@ -192,6 +192,22 @@ public class CityPlayTests
         }
     }
 
+    /// <summary>A area de clique cobre o corpo desenhado, da cabeca aos pes, e nao vai muito alem dele.</summary>
+    [UnityTest]
+    public IEnumerator CliqueAcompanhaOTamanhoDosPersonagens()
+    {
+        foreach (NpcController n in NpcController.All.ToArray()) n.wanderRadius = 0f;
+        NpcController guard = NpcController.All.First(n => n.GetComponent<SpriteRenderer>().sprite.name.StartsWith("npc_guard"));
+        foreach (NpcController n in NpcController.All.Where(n => n != guard).ToArray()) n.gameObject.SetActive(false);
+        Vector2 feet = guard.transform.position;
+        Assert.AreEqual(guard, NpcController.At(feet + Vector2.up * 1.9f), "cabeca");
+        Assert.AreEqual(guard, NpcController.At(feet + new Vector2(0.5f, 0.6f)), "ombro");
+        Assert.IsNull(NpcController.At(feet + Vector2.up * 2.4f), "acima da cabeca");
+        Assert.IsNull(NpcController.At(feet + new Vector2(0.8f, 0.6f)), "ao lado");
+        Assert.AreEqual(1.6f * CharacterAnimator.Scale, PlayerController.Body.Height, 0.001f);
+        yield return null;
+    }
+
     [UnityTest]
     public IEnumerator OrdemVisualSegueOsPes()
     {

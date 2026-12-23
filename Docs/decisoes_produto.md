@@ -79,3 +79,11 @@ Enquanto o alcance desta decisão não for detalhado, continuam valendo os limit
 - Feita no ramo `refino-equipamentos`. Merge em `main` e envio ao GitHub dependem de nova autorização.
 
 **Resultado:** etapa aprovada pelo responsável do produto em 2026-12-22. A aprovação não incluiu merge nem envio.
+
+## 2026-12-22: personagens em 1,25x
+
+**Decisão:** depois do laboratório artístico (ramo `art-direction-lab`), o responsável do produto escolheu o 2D HD aprimorado com personagens em 1,25x e mandou começar pelos [personagens](personagens_125.md).
+
+- Regras, balanceamento, mapas e progresso salvo sem alteração.
+- O cenário e a interface são passos seguintes, cada um com aprovação própria.
+- Feita no ramo `personagens-125`. Merge em `main` e envio ao GitHub dependem de nova autorização.

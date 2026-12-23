@@ -8,6 +8,12 @@ namespace Solverde
     [RequireComponent(typeof(Animator))]
     public class CharacterAnimator : MonoBehaviour
     {
+        /// <summary>
+        /// Tamanho desenhado de herois, NPCs e monstros em relacao a arte original. Igual a SCALE em Tools/PixelForge/characters.mjs.
+        /// So afeta o que se ve e a area de clique: alcance, velocidade e colisao nao mudam.
+        /// </summary>
+        public const float Scale = 1.25f;
+
         // Ordem das linhas nos spritesheets: S, SW, W, NW, N, NE, E, SE
         public static readonly Vector2[] Directions =
         {

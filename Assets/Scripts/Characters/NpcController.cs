@@ -42,7 +42,7 @@ namespace Solverde
             foreach (NpcController n in all)
             {
                 Vector2 d = p - (Vector2)n.transform.position;
-                if (Mathf.Abs(d.x) < 0.47f && d.y > -0.12f && d.y < 1.7f && (best == null || n.transform.position.y < best.transform.position.y)) best = n;
+                if (Mathf.Abs(d.x) < 0.47f * CharacterAnimator.Scale && d.y > -0.12f * CharacterAnimator.Scale && d.y < 1.7f * CharacterAnimator.Scale && (best == null || n.transform.position.y < best.transform.position.y)) best = n;
             }
             return best;
         }

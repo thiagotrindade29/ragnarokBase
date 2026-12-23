@@ -217,7 +217,7 @@ namespace Solverde.EditorTools
             ArtImporter.Slice("Skills/skills.png", 24, 24, center);
             ArtImporter.Slice("Skills/slash.png", 72, 72, center);
             ArtImporter.Slice("Skills/spin.png", 136, 112, center);
-            ArtImporter.Slice("Skills/ward.png", 64, 72, center);
+            ArtImporter.Slice("Skills/ward.png", 80, 90, center);
             ArtImporter.Slice("Skills/shout.png", 288, 232, center);
             var art = AssetDatabase.LoadAssetAtPath<SkillArt>(path);
             if (art == null) { art = ScriptableObject.CreateInstance<SkillArt>(); AssetDatabase.CreateAsset(art, path); }
