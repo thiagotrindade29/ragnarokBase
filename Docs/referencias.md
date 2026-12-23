@@ -6,6 +6,7 @@ Toda base usada para estudo entra aqui **antes** de ser consultada. Nenhuma dela
 |---|---|---|---|---|
 | Equipamentos (`item_db_equip.yml`) | Projeto rAthena, fornecido por você | GPL v3 | Campos que descrevem uma peça | Fora do projeto. Estudo em [referencia_equipamentos.md](referencia_equipamentos.md) |
 | rAthena completo | Projeto rAthena, fornecido por você | GPL v3 (arquivo `LICENSE` da pasta) | Quais sistemas existem e como se relacionam | Fora do projeto. Uso em [plano_sistemas.md](plano_sistemas.md) e auditoria em [referencia_bancos_dados.md](referencia_bancos_dados.md) |
+| Divine Pride (divine-pride.net/database) | Site indicado por você em 2026-12-23 | Termos não localizados; o conteúdo descreve Ragnarok Online | Como mapas, mobs, itens e missões se relacionam | Só consulta no navegador, página a página. Uso em [plano_mundo_e_raros.md](plano_mundo_e_raros.md) |
 
 A pasta ao lado do rAthena traz clientes do jogo original e pacotes gráficos. **Está fora do escopo:** não foi aberta e não deve ser usada.
 
