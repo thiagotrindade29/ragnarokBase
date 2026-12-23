@@ -1,6 +1,6 @@
 # Ficha da primeira leva de arte: 3 mobs e 7 NPCs
 
-**Situação em 2026-12-23:** aprovada pelo responsável e plano PixelLab ativo. Os 7 NPCs foram aprovados e estão na cidade, no ramo de trabalho: [relatório](relatorio_sete_moradores.md). Gastas 83 gerações. Os mobs ainda não foram gerados; o próximo é o Ramalto, como piloto.
+**Situação em 2026-12-23:** aprovada pelo responsável e plano PixelLab ativo. Os 7 NPCs foram aprovados e estão na cidade, no ramo de trabalho: [relatório](relatorio_sete_moradores.md). Gastas 83 gerações. O Ramalto parado foi gerado nas 8 direções por 7 gerações e aguarda aprovação visual antes de animar: [no campo](elenco_novo/ramalto_campo.png), [direções](elenco_novo/ramalto_direcoes.png). Lontrisca e Carranco vêm depois do piloto.
 
 Regra acrescentada na aprovação: item raro só por missão. O Kaleb deixará de vender os raros; ver [plano_mundo_e_raros.md](plano_mundo_e_raros.md).
 
