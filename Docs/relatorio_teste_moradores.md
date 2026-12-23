@@ -53,3 +53,12 @@ Marque OK ou escreva o que viu.
 - Os moradores novos movem só as pernas ao andar; braços, cabelo e roupa ficam parados.
 - Os outros sete NPCs têm o desenho antigo, e a diferença aparece.
 - Bram e Ilse usam o mesmo guarda; Pípia e Lís, a mesma quitandeira; Nerith e Orvan, a mesma maga.
+
+## Resultado do primeiro teste do responsável (2026-12-23)
+
+- Ataque aos monstros, itens caídos e caminhada pela cidade: **OK**.
+- Morrer e voltar à cidade: **o jogo congelou.** O progresso já estava gravado, no nível 10.
+
+**Causa provável:** o cálculo que afasta as placas dos NPCs podia repetir para sempre quando duas se encostavam, por arredondamento. Numa simulação com 200 mil posições, 23.510 (cerca de 12%) ficariam presas. Podia acontecer em qualquer momento na cidade, não só ao morrer.
+
+**Correção:** em `Paint.cs`, o cálculo só repete se a placa subiu de verdade. Teste novo com 80 mil posições, teste de queda e 12 voltas seguidas à cidade no Unity: OK. O executável corrigido abre e responde; a queda nele ainda precisa ser repetida pelo responsável.

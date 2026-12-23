@@ -134,6 +134,23 @@ public class ProjectTests
         foreach (Rect r in placed) Assert.IsFalse(moved.Overlaps(r));
     }
 
+    /// <summary>O arredondamento deixava duas placas encostadas para sempre e congelava o jogo ao chegar na cidade.</summary>
+    [Test, Timeout(20000)]
+    public void PlacasEncostadasSempreEncontramLugar()
+    {
+        var dice = new System.Random(7);
+        foreach (float k in new[] { 1f, 1.0666667f, 1.25f, 1.5f })
+            for (int n = 0; n < 20000; n++)
+            {
+                float y = (float)(dice.NextDouble() * 1000), h = 16f * k;
+                var placed = new List<Rect> { new Rect(100f, y, 120f, h), new Rect(180f, y - h * 1.3f, 120f, h) };
+                var sign = new Rect(130f, y + (float)(dice.NextDouble() * 2 - 1) * h, 120f, h);
+                sign.y -= Paint.LiftOver(sign, placed, 3f * k);
+                foreach (Rect p in placed) Assert.IsTrue(sign.yMax <= p.y + 0.01f || sign.y >= p.yMax - 0.01f, $"placas cobertas: {sign} e {p}");
+            }
+        Paint.LiftOver(new Rect(0f, float.NaN, 10f, 16f), new List<Rect> { new Rect(0f, 0f, 10f, 16f) }, 3f);
+    }
+
     [TestCase("solverde")] [TestCase("campos_do_sul")]
     public void ConstrucoesEArvoresNaoFechamNenhumCaminho(string mapId)
     {

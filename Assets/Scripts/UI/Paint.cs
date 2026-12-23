@@ -53,7 +53,10 @@ namespace Solverde
             {
                 Rect p = placed[i];
                 if (sign.x >= p.xMax + gap || sign.xMax + gap <= p.x || sign.y >= p.yMax + gap || sign.yMax + gap <= p.y) continue;
-                sign.y = p.y - gap - sign.height;
+                float above = p.y - gap - sign.height;
+                // so repete se subiu de verdade: o arredondamento podia manter as duas encostadas e travar o jogo aqui
+                if (!(above < sign.y)) continue;
+                sign.y = above;
                 i = -1; // subiu: confere todas de novo
             }
             return start - sign.y;
