@@ -62,3 +62,5 @@ Marque OK ou escreva o que viu.
 **Causa provável:** o cálculo que afasta as placas dos NPCs podia repetir para sempre quando duas se encostavam, por arredondamento. Numa simulação com 200 mil posições, 23.510 (cerca de 12%) ficariam presas. Podia acontecer em qualquer momento na cidade, não só ao morrer.
 
 **Correção:** em `Paint.cs`, o cálculo só repete se a placa subiu de verdade. Teste novo com 80 mil posições, teste de queda e 12 voltas seguidas à cidade no Unity: OK. O executável corrigido abre e responde; a queda nele ainda precisa ser repetida pelo responsável.
+
+**Segundo teste do responsável (2026-12-23):** com o executável corrigido, "Deu certo".
