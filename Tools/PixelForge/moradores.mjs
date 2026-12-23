@@ -14,7 +14,7 @@ export const MORADORES = {
 };
 const cache = new Map();
 /** Desenho original com o contorno quase preto trocado pelo contorno do Guerreiro. */
-function arte(file) { if (cache.has(file)) return cache.get(file); const im = load(path.join(HERE, 'pixellab', file)), o = new Img(im.w, im.h); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) if (im.alpha(x, y) > 127) { const c = im.get(x, y).slice(0, 3); o.set(x, y, c[0] * .3 + c[1] * .59 + c[2] * .11 < 20 ? LINE : c); }
+export function arte(file) { if (cache.has(file)) return cache.get(file); const im = load(path.join(HERE, 'pixellab', file)), o = new Img(im.w, im.h); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) if (im.alpha(x, y) > 127) { const c = im.get(x, y).slice(0, 3); o.set(x, y, c[0] * .3 + c[1] * .59 + c[2] * .11 < 20 ? LINE : c); }
   // alto da cabeca serrilhado: fecha os furos da primeira linha
   for (let y = 0; y < o.h; y++) { const row = []; for (let x = 0; x < o.w; x++) if (o.alpha(x, y) > 127) row.push(x); if (!row.length) continue; if (row.filter((x, i) => !i || x > row[i - 1] + 1).length > 3) row.forEach((x, i) => { if (i && x - row[i - 1] <= 3) for (let q = row[i - 1] + 1; q < x; q++) o.set(q, y, LINE); }); break; }
   cache.set(file, o); return o; }

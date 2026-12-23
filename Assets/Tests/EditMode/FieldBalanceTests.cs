@@ -57,7 +57,8 @@ public partial class BalanceTests
     [Test]
     public void CamposDoSulComESemOBasatu()
     {
-        MonsterData[] all = monsters;
+        // compara a chegada do Basatu; o Ramalto veio depois e tem a propria comparacao, logo abaixo
+        MonsterData[] all = monsters = monsters.Where(m => m.id != "mob_ramalto").ToArray();
         Career[] Run() => Enumerable.Range(1, Careers).Select(s => Play(Builds["Equilibrado"], s)).ToArray();
         monsters = all.Where(m => m.id != Basatu).ToArray();
         Career[] before = Run();
@@ -97,5 +98,49 @@ public partial class BalanceTests
         Assert.Greater(foe.taken, old.taken * 1.5f, "o Basatu precisa ameacar mais que o Espinhaco");
         Assert.Less(foe.gold, old.gold * 1.1f, "o Basatu nao pode ser a melhor fonte de dinheiro");
         Assert.AreEqual(0, table[$"7 inicial {Basatu} 1 False"].falls, "um contra um precisa ser possivel ate com a espada de treino");
+    }
+
+    /// <summary>O Ramalto e do nivel 9: nao pode mudar o ritmo dos niveis 1 a 7 nem virar atalho de experiencia ou de dinheiro nos seguintes. A terceira carreira ignora o Basatu e insiste no Ramalto.</summary>
+    [Test]
+    public void CamposDoSulComESemORamalto()
+    {
+        MonsterData[] all = monsters;
+        MonsterData stag = all.First(m => m.id == "mob_ramalto");
+        Career[] Run() => Enumerable.Range(1, Careers).Select(s => Play(Builds["Equilibrado"], s)).ToArray();
+        monsters = all.Where(m => m != stag).ToArray();
+        Career[] before = Run();
+        monsters = all.Where(m => m.id != Basatu).ToArray();
+        Career[] keen = Run();
+        monsters = all;
+        Career[] after = Run();
+        double Spent(Career[] c, int l) => c.Average(x => x.reached[l + 1] - x.reached[l]);
+        double Money(Career[] c, int l) => c.Average(x => x.earned[l]) / Spent(c, l) * 60;
+        double Share(int l) => 100.0 * after.Sum(x => x.prey[l].TryGetValue(stag.name, out int n) ? n : 0) / after.Sum(x => x.kills[l]);
+        var text = new StringBuilder("| Nível | Tempo sem ele | Tempo com ele | Insistindo nele | Dinheiro/min sem | Dinheiro/min com | Insistindo nele | Ramaltos entre as caças | Derrotas sem / com / insistindo |\n|---|---|---|---|---|---|---|---|---|\n");
+        for (int l = 1; l <= 9; l++) text.AppendLine($"| {l} | {Clock(Spent(before, l))} | {Clock(Spent(after, l))} | {Clock(Spent(keen, l))} | {N(Money(before, l))} | {N(Money(after, l))} | {N(Money(keen, l))} | {N(Share(l))}% | {N(before.Average(c => c.deaths[l]), 2)} / {N(after.Average(c => c.deaths[l]), 2)} / {N(keen.Average(c => c.deaths[l]), 2)} |");
+        text.AppendLine("\n| Nível | Equipamento | Contra um | Vida perdida |\n|---|---|---|---|");
+        foreach (int l in new[] { 7, 8, 9 })
+            foreach (string gear in new[] { "inicial", "comprado", "melhor" })
+            {
+                Stats s = Dressed(after[0], l, gear);
+                Duel d = Fight(s, stag, 7);
+                text.AppendLine($"| {l} | {gear} | {Verdict(d, s)} | {N(100 * d.taken / s.maxHp)}% |");
+            }
+        Write("ramalto", text);
+
+        for (int l = 1; l <= 7; l++) Assert.That(Spent(after, l) / Spent(before, l), Is.InRange(0.85, 1.15), "o ritmo mudou no nivel " + l);
+        for (int l = 5; l <= 9; l++)
+        {
+            Assert.Greater(Spent(keen, l), Spent(before, l) * 0.7, "insistir no Ramalto virou atalho no nivel " + l);
+            Assert.Less(Money(keen, l), Money(before, l) * 1.25, "insistir no Ramalto virou inflacao no nivel " + l);
+        }
+        for (int l = 8; l <= 9; l++)
+        {
+            Assert.Greater(Spent(after, l), Spent(before, l) * 0.7, "experiencia de graca no nivel " + l);
+            Assert.Less(Money(after, l), Money(before, l) * 1.25, "inflacao no nivel " + l);
+            Assert.Less(after.Average(c => c.deaths[l]), 0.5, "mortal demais no nivel " + l);
+        }
+        Stats nine = Dressed(after[0], 9, "melhor");
+        Assert.That(Verdict(Fight(nine, stag, 7), nine), Is.EqualTo("fácil").Or.EqualTo("justo"), "e a caca segura do nivel 9");
     }
 }

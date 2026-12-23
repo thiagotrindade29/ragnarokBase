@@ -25,10 +25,12 @@ for (let k = 0; k < 900; k++) { const x = R() * W * T, y = (2.4 + R() * (H - 2.4
 sow(['bush_a', 'bush_big', 'bush_lime', 'bush_red', 'bush_white', 'bush_blue'], 34, 16, 70, .45); sow(['rock_small'], 18, 8, 60);
 sow(['plant_flowers_pink', 'plant_flowers_red', 'plant_flowers_violet', 'plant_flowers_gold'], 130, 9, 24, .5); sow(['plant_fern_a', 'plant_fern_b'], 60, 9, 30, .42); sow(['plant_grass_a', 'plant_grass_b'], 240, 8, 20, .3); sow(['plant_mushrooms'], 16, 6, 30);
 
-const npcs = [n('npc_hunter', 'Batedora Yara', 23, 6.4, 1, 0, '', 'Brotolhos e Musgorras só brigam se você começar.', 'Os Espinhaços das ruínas atacam sem aviso. Vá descansado!', 'Os Basatús guardam as pedras de basalto. Só chegue perto a partir do nível 6!')];
+const npcs = [n('npc_hunter', 'Batedora Yara', 23, 6.4, 1, 0, '', 'Brotolhos e Musgorras só brigam se você começar.', 'Os Espinhaços das ruínas atacam sem aviso. Vá descansado!', 'Os Basatús guardam as pedras de basalto. Só chegue perto a partir do nível 6!', 'Os Ramaltos dos pinheiros são mansos, mas a chifrada derruba até veterano. Deixe para o nível 9!')];
 const zone = (id, monster, x, y, w, h, max) => ({ id, monster, ...rect(x, y, w, h), max });
 const zones = [zone('campina', 'mob_brotolho', 4, 9, 16, 11, 4), zone('roca', 'mob_brotolho', 27, 9, 17, 10, 5), zone('lago', 'mob_musgorra', 3, 21, 15, 14, 4), zone('ruinas', 'mob_espinhaco', 29, 28, 16, 12, 4),
   // um Basatu por territorio, longe da saida e dos outros
-  zone('pedreira', 'mob_basatu', 18.5, 35.5, 4, 3, 1), zone('pedreira_leste', 'mob_basatu', 24.5, 32.5, 3, 3, 1), zone('rochas_norte', 'mob_basatu', 33.5, 24.5, 4, 2.6, 1), zone('rochas_sul', 'mob_basatu', 37, 40.4, 4, 1.9, 1)];
+  zone('pedreira', 'mob_basatu', 18.5, 35.5, 4, 3, 1), zone('pedreira_leste', 'mob_basatu', 24.5, 32.5, 3, 3, 1), zone('rochas_norte', 'mob_basatu', 33.5, 24.5, 4, 2.6, 1), zone('rochas_sul', 'mob_basatu', 37, 40.4, 4, 1.9, 1),
+  // Ramaltos: pinheiros do sudoeste e clareira do leste, ate a Serra Clararrio existir
+  zone('pinheiros', 'mob_ramalto', 4, 36.3, 11.5, 5, 2), zone('clareira', 'mob_ramalto', 39, 20.2, 6.4, 6.6, 1)];
 const exits = [{ ...rect(16.5, 1.4, 5, 1.2), to: 'Solverde_City', label: 'Solverde', toX: 43.4 * T, toY: 81.2 * T, toDir: 4 }];
 finish({ id: 'campos_do_sul', name: 'Campos do Sul', scene: 'Campos_do_Sul', spawn: at(19, 4.6), npcs, zones, exits, edge: (x, y, w, h) => x < 2 || x >= w - 2 || y >= h - 2 || y < 3 || (y < 7 && (x < 28 || x > 50)) });

@@ -84,13 +84,13 @@ public class ProjectTests
     public void TodosOsPersonagensUsamAMesmaEscalaSemCortes()
     {
         CharacterMeta[] cast = JsonUtility.FromJson<CharacterMetaList>(System.IO.File.ReadAllText("Assets/Sprites/characters.json")).characters;
-        Assert.AreEqual(18, cast.Length);
+        Assert.AreEqual(19, cast.Length);
         var texture = new Texture2D(2, 2);
         foreach (CharacterMeta c in cast)
         {
             bool monster = c.id.StartsWith("mob_"), npc = c.id.StartsWith("npc_");
-            // os moradores tem celula propria, com folga para chapeu, elmo e cajado
-            Vector2 cell = npc ? new Vector2(112, 112) : (monster ? new Vector2(88, 80) : new Vector2(112, 96)) * CharacterAnimator.Scale;
+            // os moradores e o Ramalto tem celula propria, com folga para chapeu, elmo, cajado e galhada
+            Vector2 cell = npc || c.id == "mob_ramalto" ? new Vector2(112, 112) : (monster ? new Vector2(88, 80) : new Vector2(112, 96)) * CharacterAnimator.Scale;
             Assert.AreEqual(cell.x, c.fw, 1.01f, c.id);
             Assert.AreEqual(cell.y, c.fh, 1.01f, c.id);
             foreach (AnimMeta a in c.anims)
@@ -111,7 +111,7 @@ public class ProjectTests
 
     private static Sprite[] Sheet(string id, string anim) => AssetDatabase.LoadAllAssetsAtPath($"Assets/Sprites/Characters/{id}/{id}_{anim}.png").OfType<Sprite>().OrderBy(s => int.Parse(s.name.Substring(s.name.LastIndexOf('_') + 1))).ToArray();
 
-    [TestCase("mob_brotolho")] [TestCase("mob_musgorra")] [TestCase("mob_espinhaco")] [TestCase("mob_basatu")]
+    [TestCase("mob_brotolho")] [TestCase("mob_musgorra")] [TestCase("mob_espinhaco")] [TestCase("mob_basatu")] [TestCase("mob_ramalto")]
     public void MonstroTemAnimacoesDadosEPrefab(string id)
     {
         var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Animations/" + id + ".controller");

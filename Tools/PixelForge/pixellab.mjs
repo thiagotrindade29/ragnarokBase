@@ -1,6 +1,6 @@
-// Guerreiro e moradores desenhados no PixelLab -> folhas no formato do jogo: node pixellab.mjs [filtro]
+// Guerreiro, moradores e Ramalto desenhados no PixelLab -> folhas no formato do jogo: node pixellab.mjs [filtro]
 // Os quadros originais ficam em pixellab/guerreiro/{rotacoes,walk,attack,death}; nada e redimensionado, so escolhido, corrigido e encaixado na celula.
-import fs from 'node:fs'; import path from 'node:path'; import { Img, ART } from './core.mjs'; import { load } from './png.mjs'; import { DIRS, LINE, T, crown, hsv } from './elenco.mjs'; import { MORADORES, andar, passo, pose } from './moradores.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import { Img, ART } from './core.mjs'; import { load } from './png.mjs'; import { DIRS, LINE, T, crown, hsv } from './elenco.mjs'; import { MORADORES, andar, arte, passo, pose } from './moradores.mjs';
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1')), SRC = process.env.FONTE || path.join(HERE, 'pixellab', 'guerreiro'), OUT = process.env.SAIDA || ART;
 const FEET = 73, WAIST = 43, REST = 76; // linha dos pes, cintura e altura da tela parada
 /** Quadros usados em cada direcao. No ataque, o quarto e o do impacto (0,25 s). */
@@ -45,5 +45,18 @@ for (const [id, m] of Object.entries(MORADORES)) { if (!want.test(id)) continue;
   made.push({ id, fw: NPC[0], fh: NPC[1], ax: NPC[2], ay: NPC[3], anims: [
     sheet(id, 'idle', NPC, 4, 3, true, (d, i) => ({ im: i < 2 ? pose(id, d) : low(pose(id, d)), feet: m.pes })),
     sheet(id, 'walk', NPC, 8, 12, true, (d, i) => m.anda ? andar(id, d, i) : { im: passo(id, d, i), feet: m.pes })] }); }
+/** Monstros: quadros escolhidos em cada direcao. No ataque, o quarto e o do impacto (0,25 s). */
+const MOBS = { mob_ramalto: { de: 'ramalto', cintura: 63, pes: { south: 85, 'south-west': 86, west: 87, 'north-west': 87, north: 87, 'north-east': 87, east: 86, 'south-east': 86 },
+  golpe: d => d === 'north-west' ? [7, 6, 0, 1, 3, 5] : [0, 1, 2, 3, 5, 7], queda: d => d === 'south-west' ? [1, 3, 5, 6, 8] : [1, 2, 3, 5, 8] } };
+for (const [id, m] of Object.entries(MOBS)) { if (!want.test(id)) continue;
+  const still = d => arte(`${m.de}/rotacoes/${d}.png`), low = im => pull(im, (x, y) => [x, y > m.cintura ? y : y - 1]);
+  const at = (a, d, f) => { const im = arte(`${m.de}/${a}/${d}_${f}.png`); return { im, feet: m.pes[d] + ((im.h - still(d).h) >> 1) }; };
+  const back = (d, px) => { const sx = d.includes('west') ? 1 : d.includes('east') ? -1 : 0, sy = d === 'south' ? -1 : d === 'north' ? 1 : 0; return pull(still(d), (x, y) => { const k = Math.round(px * Math.max(0, m.pes[d] - y) / 60); return [x - sx * k, y - Math.round(sy * k * .5)]; }); };
+  made.push({ id, fw: NPC[0], fh: NPC[1], ax: NPC[2], ay: NPC[3], anims: [
+    sheet(id, 'idle', NPC, 4, 3, true, (d, i) => ({ im: i < 2 ? still(d) : low(still(d)), feet: m.pes[d] })),
+    sheet(id, 'walk', NPC, 8, 12, true, (d, i) => at('walk', d, i)),
+    sheet(id, 'attack', NPC, 6, 12, false, (d, i) => at('attack', d, m.golpe(d)[i])),
+    sheet(id, 'hit', NPC, 2, 8, false, (d, i) => ({ im: back(d, i ? 2 : 4), feet: m.pes[d] })),
+    sheet(id, 'death', NPC, 5, 8, false, (d, i) => at('death', d, m.queda(d)[i]))] }); }
 const file = path.join(ART, 'characters.json'), list = JSON.parse(fs.readFileSync(file, 'utf8')).characters.filter(q => !made.some(m => m.id === q.id)).concat(made).sort((a, b) => a.id < b.id ? -1 : 1);
 if (OUT === ART) fs.writeFileSync(file, JSON.stringify({ characters: list }, null, 1)); console.log(made.length, 'personagens');
