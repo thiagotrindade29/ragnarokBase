@@ -87,3 +87,5 @@ Enquanto o alcance desta decisão não for detalhado, continuam valendo os limit
 - Regras, balanceamento, mapas e progresso salvo sem alteração.
 - O cenário e a interface são passos seguintes, cada um com aprovação própria.
 - Feita no ramo `personagens-125`. Merge em `main` e envio ao GitHub dependem de nova autorização.
+
+**Resultado:** etapa aprovada pelo responsável do produto em 2026-12-22. A aprovação não incluiu merge nem envio.
