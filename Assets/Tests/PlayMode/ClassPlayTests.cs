@@ -167,6 +167,7 @@ public class ClassPlayTests
         input.Sit = true; yield return null; input.Sit = false;
         yield return new WaitForSeconds(0.4f);
         Assert.IsTrue(me.Seated);
+        StringAssert.StartsWith("aprendiz_sit", Hero.GetComponent<SpriteRenderer>().sprite.name, "tem o proprio desenho de sentar");
         yield return Photo("sentado");
         input.Sit = true; yield return null; input.Sit = false;
         yield return null;

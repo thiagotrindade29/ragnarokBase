@@ -101,7 +101,7 @@ namespace Solverde
             Foe = null; target = null; loot = null; queued = null; wanted = null;
             mover.Stop();
             Body.Fighter.Seated = true;
-            mover.Animator.Pose(CharacterAnimator.SitPose);
+            mover.Animator.Sit();
         }
 
         /// <summary>Qualquer ordem, ou um golpe, tira do descanso e do fingimento.</summary>
@@ -156,7 +156,7 @@ namespace Solverde
         {
             if (Aimed(wanted)) { if (Foe == null || Foe.Dead) wanted = null; return false; }
             if (!Body.TryCast(wanted, Progress.Hero.Skills.Current(wanted), Foe != null && !Foe.Dead ? Foe : null)) return false;
-            if (wanted.use == SkillUse.Feign) { Foe = null; queued = null; feigning = true; mover.Animator.Pose(CharacterAnimator.LiePose); }
+            if (wanted.use == SkillUse.Feign) { Foe = null; queued = null; feigning = true; mover.Animator.Lie(); }
             wanted = null;
             return true;
         }

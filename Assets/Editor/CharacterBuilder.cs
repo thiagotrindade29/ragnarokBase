@@ -66,6 +66,7 @@ namespace Solverde.EditorTools
             foreach (AnimMeta a in c.anims.Where(a => !a.loop))
             {
                 AnimatorState state = State(controller, c, a.name);
+                if (a.name == "sit") continue; // tocado e encerrado pelo CharacterAnimator
                 controller.AddParameter(state.name, AnimatorControllerParameterType.Trigger);
                 AnimatorStateTransition enter = Instant(machine.AddAnyStateTransition(state));
                 enter.canTransitionToSelf = false;

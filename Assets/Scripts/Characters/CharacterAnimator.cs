@@ -21,7 +21,7 @@ namespace Solverde
             new Vector2(0f, 1f), new Vector2(0.7071f, 0.7071f), new Vector2(1f, 0f), new Vector2(0.7071f, -0.7071f)
         };
 
-        private static readonly int DirX = Animator.StringToHash("DirX"), DirY = Animator.StringToHash("DirY"), Moving = Animator.StringToHash("Moving"), Dead = Animator.StringToHash("Dead");
+        private static readonly int DirX = Animator.StringToHash("DirX"), DirY = Animator.StringToHash("DirY"), Moving = Animator.StringToHash("Moving"), Dead = Animator.StringToHash("Dead"), SitState = Animator.StringToHash("Sit"), DeathState = Animator.StringToHash("Death");
 
         [SerializeField, Range(0, 7)] private int startDirection;
         private Animator animator;
@@ -29,15 +29,26 @@ namespace Solverde
         public int StartDirection { set => startDirection = value; }
         public bool Busy { get { AnimatorStateInfo s = animator.GetCurrentAnimatorStateInfo(0); return animator.IsInTransition(0) || !s.IsName("Idle") && !s.IsName("Walk"); } }
 
-        /// <summary>Momento da queda usado como pose: sentado e estendido no chao.</summary>
-        public const float SitPose = 0.5f, LiePose = 0.95f;
-        private float pose = -1f, frozen;
-        public bool Posing => pose >= 0f;
+        private enum Rest { None, Sit, Lie }
+        /// <summary>Momentos da queda: meio caido, para quem nao tem o desenho de sentar, e estendido no chao.</summary>
+        private const float HalfDown = 0.5f, Down = 0.95f;
+        private Rest rest;
+        private float frozen;
+        public bool Posing => rest != Rest.None;
+        private bool CanSit => animator.HasState(0, SitState);
 
-        /// <summary>Segura um quadro da queda ate <see cref="Rise"/>.</summary>
-        public void Pose(float moment) { pose = moment; animator.SetBool(Moving, false); Hold(); }
-        public void Rise() { if (!Posing) return; pose = -1f; animator.speed = 1f; animator.Play("Idle", 0, 0f); }
-        private void Hold() { animator.Play("Death", 0, pose); animator.Update(0f); animator.speed = 0f; }
+        /// <summary>Senta e fica sentado ate <see cref="Rise"/>.</summary>
+        public void Sit() { rest = Rest.Sit; animator.SetBool(Moving, false); if (CanSit) { animator.speed = 1f; animator.Play(SitState, 0, 0f); } else Hold(); }
+        /// <summary>Fica estendido no chao ate <see cref="Rise"/>.</summary>
+        public void Lie() { rest = Rest.Lie; animator.SetBool(Moving, false); Hold(); }
+        public void Rise() { if (!Posing) return; rest = Rest.None; animator.speed = 1f; animator.Play("Idle", 0, 0f); }
+        private void Hold()
+        {
+            bool sit = rest == Rest.Sit && CanSit;
+            animator.Play(sit ? SitState : DeathState, 0, sit ? 1f : rest == Rest.Sit ? HalfDown : Down);
+            animator.Update(0f);
+            animator.speed = 0f;
+        }
 
         /// <summary>Congela a animacao por um instante, no impacto de um golpe.</summary>
         public void Freeze(float seconds) { if (Posing) return; frozen = Mathf.Max(frozen, seconds); animator.speed = 0f; enabled = true; }

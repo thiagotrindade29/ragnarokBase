@@ -90,15 +90,25 @@ A conferência que limita a magia mais forte do chefe foi de 70% para 72% da vid
 - **No jogo gerado (`Ardelume.exe`):** abri uma cópia de um progresso real de nível 9. Nível, experiência, moedas, equipamento e atributos ficaram iguais, e a cópia `.v2` é idêntica ao arquivo antigo. Um personagem novo abre como Aprendiz. O registro repete a linha de erro do driver de vídeo (GpuFence), já conhecida.
 - **Uma queda do Unity** no meio dos testes, junto com erros de processador registrados pelo Windows. Repetidos, os testes passaram.
 - **Segunda leva (rascunho, pontos gastos e barra):** passaram os 108 testes de regras, 2 deles novos; os 29 de classes, habilidades e progresso dentro do Unity; e a simulação de ritmo, que deu os mesmos tempos. No meio do caminho, a janela "Project" do próprio Unity quebrou e derrubou 11 testes; reaberta, eles voltaram a rodar. Dois testes antigos usavam teclas fixas e foram adaptados. No `Ardelume.exe`, a mesma cópia de nível 9 abriu igual, com cada habilidade na tecla de sempre. Os testes de cidade, campos e chefes não foram repetidos nesta leva.
+- **Terceira leva (desenho do Aprendiz):** dentro do Unity passaram as 35 conferências do projeto e os 29 testes de classes, habilidades e progresso. No `Ardelume.exe`, um personagem novo abriu com o desenho novo, e a cópia de nível 9 abriu como Guerreiro, com tudo no lugar. O Unity caiu uma vez no meio, com nove erros de processador no mesmo minuto; repetidos, os testes passaram. Cidade, campos e chefes não foram repetidos.
 - **Não testado:** a troca de classe jogada do começo ao fim por uma pessoa, e a sensação dos golpes.
+
+## O Aprendiz desenhado
+
+O desenho parado foi aprovado em 2026-12-23 e já está no jogo, animado nas 8 direções, com e sem escudo.
+
+![Andar, atacar, sentar e cair; embaixo, com escudo](classes/aprendiz_animado.png)
+
+- Todo personagem novo aparece com mochila, lenço e colete. Ao virar Guerreiro com o Ulric, a aparência muda na hora.
+- Parado, andar, atacar, habilidade, levar golpe, cair e sentar têm a mesma medida e o mesmo tempo do Guerreiro. O golpe acerta no mesmo instante de antes.
+- Acertos sobre o que o gerador entregou: olhos do mesmo azul do Guerreiro, verde vivo do colete corrigido, uma mecha solta no andar de costas e o rastro ciano da espada, agora branco.
+- Foram 32 gerações do PixelLab para as animações. Os originais estão em `Tools/PixelForge/pixellab/aprendiz`.
+
+![Sentado nos Campos do Sul](classes/aprendiz_sentado.png)
 
 ## O que ainda é provisório
 
-- **O desenho próprio do Aprendiz já existe parado, nas 8 direções, e espera aprovação.** No jogo ele ainda usa o protagonista antigo. As animações vêm depois da aprovação.
-
-![Aprendiz em cima, Guerreiro embaixo](classes/aprendiz_prova.png)
-
-- **Sentar e fingir** usam quadros da animação de queda.
+- **O Guerreiro ainda senta com um quadro da queda.** O Aprendiz já tem o próprio desenho de sentar. Fingir usa a queda nos dois, de propósito.
 - O retrato e as janelas seguem o visual atual; a reforma da interface vem depois.
 - A planilha enviada é privada e não abriu; usei a tabela colada na mensagem.
 

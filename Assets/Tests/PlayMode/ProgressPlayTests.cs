@@ -249,7 +249,7 @@ public class ProgressPlayTests
         yield return null;
         var sprite = Hero.GetComponent<SpriteRenderer>();
         Assert.AreEqual("aprendiz", Progress.Hero.Class.id);
-        StringAssert.StartsWith("hero_", sprite.sprite.name, "o Aprendiz ainda usa o protagonista anterior");
+        StringAssert.StartsWith("aprendiz_idle", sprite.sprite.name);
         Give(0, 5);
         yield return Open(City);
         yield return null;
