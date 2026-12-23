@@ -1,6 +1,6 @@
 # Ficha da primeira leva de arte: 3 mobs e 7 NPCs
 
-**Situação em 2026-12-23:** aprovada pelo responsável e plano PixelLab ativo. Os 7 NPCs parados foram gerados e aguardam aprovação visual: [as 8 direções](elenco_novo/sete_moradores.png) e [em escala, no calçamento](elenco_novo/sete_na_cidade.png). Gastas 28 gerações: 14 na primeira leva, 12 refazendo três e 2 no teste de caminhada. Nada mudou no jogo.
+**Situação em 2026-12-23:** aprovada pelo responsável e plano PixelLab ativo. Os 7 NPCs foram aprovados e estão na cidade, no ramo de trabalho: [relatório](relatorio_sete_moradores.md). Gastas 83 gerações. Os mobs ainda não foram gerados; o próximo é o Ramalto, como piloto.
 
 Regra acrescentada na aprovação: item raro só por missão. O Kaleb deixará de vender os raros; ver [plano_mundo_e_raros.md](plano_mundo_e_raros.md).
 

@@ -1,6 +1,6 @@
 // Guerreiro e moradores desenhados no PixelLab -> folhas no formato do jogo: node pixellab.mjs [filtro]
 // Os quadros originais ficam em pixellab/guerreiro/{rotacoes,walk,attack,death}; nada e redimensionado, so escolhido, corrigido e encaixado na celula.
-import fs from 'node:fs'; import path from 'node:path'; import { Img, ART } from './core.mjs'; import { load } from './png.mjs'; import { DIRS, LINE, T, crown, hsv } from './elenco.mjs'; import { MORADORES, passo, pose } from './moradores.mjs';
+import fs from 'node:fs'; import path from 'node:path'; import { Img, ART } from './core.mjs'; import { load } from './png.mjs'; import { DIRS, LINE, T, crown, hsv } from './elenco.mjs'; import { MORADORES, andar, passo, pose } from './moradores.mjs';
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1')), SRC = process.env.FONTE || path.join(HERE, 'pixellab', 'guerreiro'), OUT = process.env.SAIDA || ART;
 const FEET = 73, WAIST = 43, REST = 76; // linha dos pes, cintura e altura da tela parada
 /** Quadros usados em cada direcao. No ataque, o quarto e o do impacto (0,25 s). */
@@ -44,6 +44,6 @@ for (const [id, m] of Object.entries(MORADORES)) { if (!want.test(id)) continue;
   const low = im => { const o = new Img(im.w, im.h); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { const from = y > m.cintura ? y : y - 1; if (from >= 0 && im.alpha(x, from) > 127) o.set(x, y, im.get(x, from).slice(0, 3)); } return o; };
   made.push({ id, fw: NPC[0], fh: NPC[1], ax: NPC[2], ay: NPC[3], anims: [
     sheet(id, 'idle', NPC, 4, 3, true, (d, i) => ({ im: i < 2 ? pose(id, d) : low(pose(id, d)), feet: m.pes })),
-    sheet(id, 'walk', NPC, 8, 12, true, (d, i) => ({ im: passo(id, d, i), feet: m.pes }))] }); }
+    sheet(id, 'walk', NPC, 8, 12, true, (d, i) => m.anda ? andar(id, d, i) : { im: passo(id, d, i), feet: m.pes })] }); }
 const file = path.join(ART, 'characters.json'), list = JSON.parse(fs.readFileSync(file, 'utf8')).characters.filter(q => !made.some(m => m.id === q.id)).concat(made).sort((a, b) => a.id < b.id ? -1 : 1);
 if (OUT === ART) fs.writeFileSync(file, JSON.stringify({ characters: list }, null, 1)); console.log(made.length, 'personagens');
