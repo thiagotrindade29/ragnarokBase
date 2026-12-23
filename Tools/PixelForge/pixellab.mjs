@@ -1,0 +1,49 @@
+// Guerreiro e moradores desenhados no PixelLab -> folhas no formato do jogo: node pixellab.mjs [filtro]
+// Os quadros originais ficam em pixellab/guerreiro/{rotacoes,walk,attack,death}; nada e redimensionado, so escolhido, corrigido e encaixado na celula.
+import fs from 'node:fs'; import path from 'node:path'; import { Img, ART } from './core.mjs'; import { load } from './png.mjs'; import { DIRS, LINE, T, crown, hsv } from './elenco.mjs'; import { MORADORES, passo, pose } from './moradores.mjs';
+const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1')), SRC = process.env.FONTE || path.join(HERE, 'pixellab', 'guerreiro'), OUT = process.env.SAIDA || ART;
+const FEET = 73, WAIST = 43, REST = 76; // linha dos pes, cintura e altura da tela parada
+/** Quadros usados em cada direcao. No ataque, o quarto e o do impacto (0,25 s). */
+const ATTACK = { south: [0, 3, 4, 5, 6, 7], 'south-west': [7, 0, 1, 2, 4, 5], west: [0, 2, 4, 5, 6, 7], 'north-west': [6, 4, 2, 1, 0, 7], north: [7, 0, 1, 2, 3, 7], 'north-east': [7, 4, 2, 1, 0, 7], east: [1, 2, 3, 4, 0, 7], 'south-east': [7, 4, 3, 2, 5, 6] };
+const RAISE = { south: 3, 'south-west': 0, west: 0, 'north-west': 6, north: 3, 'north-east': 3, east: 2, 'south-east': 1 }, 
+  FALL = { south: [0, 3, 4, 5, 7], 'south-west': [0, 2, 3, 4, 5], west: [0, 1, 2, 3, 7], 'north-west': [0, 2, 3, 4, 7], north: [0, 1, 2, 4, 7], 'north-east': [0, 2, 3, 4, 7], east: [0, 3, 4, 5, 7], 'south-east': [0, 3, 4, 5, 7] };
+/** Escudo no braco esquerdo: deslocamento a partir da cabeca, meia largura e se fica atras do corpo. */
+const SHIELD = { south: [16, 51, 7], 'south-west': [11, 52, 7], west: [3, 52, 7], 'north-west': [-10, 51, 5], north: [-17, 50, 5, 1], 'north-east': [-13, 47, 4, 1], east: [9, 50, 5, 1], 'south-east': [14, 50, 6] };
+
+const cache = new Map(), raw = f => { if (!cache.has(f)) cache.set(f, load(path.join(SRC, f + '.png'))); return cache.get(f); };
+/** Cores que o gerador inventou no golpe: brilho ciano vira o branco do arco, verde vira a tunica. */
+function clean(im) { const o = new Img(im.w, im.h); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { if (im.alpha(x, y) < 128) continue; let c = im.get(x, y).slice(0, 3); const [H, s, v] = hsv(c); if (H > 165 && H < 200 && s > .12 && v > 150) c = v > 235 && s < .3 ? [249, 253, 252] : [201, 211, 219]; else if (H > 62 && H < 165 && s > .25) c = v > 80 ? [70, 88, 122] : [57, 51, 83]; o.set(x, y, c); } return o; }
+/** Desloca lendo da origem, para nunca abrir frestas. */
+const pull = (im, f) => { const o = new Img(im.w, im.h); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { const [a, b] = f(x, y); if (a >= 0 && b >= 0 && a < im.w && b < im.h && im.alpha(a, b) > 127) o.set(x, y, im.get(a, b).slice(0, 3)); } return o; };
+const pad = im => (im.h - REST) >> 1;
+function breathe(im) { const o = new Img(im.w, im.h), w = WAIST + pad(im); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { const from = y > w ? y : y - 1; if (from >= 0 && im.alpha(x, from) > 127) o.set(x, y, im.get(x, from).slice(0, 3)); } return o; }
+/** Recuo do golpe recebido: o corpo inclina para tras, os pes ficam. */
+const recoil = (im, d, px) => { const sx = d.includes('west') ? 1 : d.includes('east') ? -1 : 0, sy = d === 'south' ? -1 : d === 'north' ? 1 : 0, foot = FEET + pad(im); return pull(im, (x, y) => { const k = Math.round(px * Math.max(0, foot - y) / 60); return [x - sx * k, y - Math.round(sy * k * .5)]; }); };
+
+function shield(o, X, Y, hw) { const h = 11, half = v => v < -.1 ? 1 : Math.sqrt(Math.max(0, 1 - ((v + .1) / 1.1) ** 2.2)), inside = (x, y) => Math.abs(y) <= h && Math.abs(x) <= hw * half(y / h) + .3;
+  for (let y = -h; y <= h; y++) for (let x = -hw; x <= hw; x++) { if (!inside(x, y)) continue; const near = r => !inside(x - r, y) || !inside(x + r, y) || !inside(x, y - r) || !inside(x, y + r), u = x / hw, sun = Math.hypot(x * 7 / hw, y + 1.5); let c = near(1) ? LINE : near(2) ? T.loiro[u < 0 ? 4 : 2] : T.azulC[u < -.25 ? 3 : u < .35 ? 2 : 1]; if (!near(2) && (sun < 2.3 || sun < 5 && (Math.abs(x) < .6 || Math.abs(y + 1.5) < .6))) c = T.loiro[sun < 1.5 ? 5 : 4]; o.set(X + x, Y + y, c); } }
+function armed(im, d, ground) { const o = new Img(im.w + 24, im.h), top = crown(im); let sx = 0, n = 0; for (let y = top; y < top + 26; y++) for (let x = 0; x < im.w; x++) if (im.alpha(x, y) > 127) { const [H, s, v] = hsv(im.get(x, y)); if ((H < 45 || H > 335) && s > .4 && v > 60) { sx += x; n++; } }
+  const cx = Math.round(sx / n) + 12, [dx, dy, hw, behind] = SHIELD[d], put = () => ground ? shield(o, (im.w >> 1) + 12 + (d.includes('west') ? 20 : -20), FEET + pad(im) - 8, 7) : shield(o, cx + dx, top + dy, hw), body = () => { for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) if (im.alpha(x, y) > 127) o.set(x + 12, y, im.get(x, y).slice(0, 3)); };
+  if (behind || ground) { put(); body(); } else { body(); put(); } return o; }
+
+function sheet(id, name, cell, frames, fps, loop, draw) { const [fw, fh, ax, ay] = cell, s = new Img(fw * frames, fh * 8);
+  DIRS.forEach((d, row) => { for (let i = 0; i < frames; i++) { const { im, feet } = draw(d, i), dx = ax - (im.w >> 1), dy = ay + 2 - feet; for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { if (im.alpha(x, y) < 128) continue; const cx = x + dx, cy = y + dy; if (cx < 1 || cy < 1 || cx > fw - 2 || cy > fh - 2) throw new Error(`${id} ${name}: fora da celula, ${d} quadro ${i} (${cx}, ${cy})`); s.set(i * fw + cx, row * fh + cy, im.get(x, y).slice(0, 3)); } } });
+  const file = `Characters/${id}/${id}_${name}.png`; fs.mkdirSync(path.join(OUT, 'Characters', id), { recursive: true }); s.save(path.join(OUT, file)); return { name, file, frames, fps, loop }; }
+
+const made = [], want = process.argv[2] ? new RegExp(process.argv[2]) : /./, HERO = [140, 120, 70, 83], NPC = [112, 112, 56, 93];
+for (const [id, withShield] of [['guerreiro', false], ['guerreiro_escudo', true]]) { if (!want.test(id)) continue;
+  const end = (im, d, ground) => { const o = withShield ? armed(im, d, ground) : im; return { im: o, feet: FEET + pad(im) }; }, still = d => raw('rotacoes/' + d), hit = (d, i) => clean(raw(`attack/${d}_${i}`));
+  made.push({ id, fw: HERO[0], fh: HERO[1], ax: HERO[2], ay: HERO[3], anims: [
+    sheet(id, 'idle', HERO, 4, 3, true, (d, i) => end(i < 2 ? still(d) : breathe(still(d)), d)),
+    sheet(id, 'walk', HERO, 8, 12, true, (d, i) => end(raw(`walk/${d}_${i}`), d)),
+    sheet(id, 'attack', HERO, 6, 12, false, (d, i) => end(hit(d, ATTACK[d][i]), d)),
+    sheet(id, 'hit', HERO, 2, 8, false, (d, i) => end(recoil(still(d), d, i ? 2 : 4), d)),
+    sheet(id, 'death', HERO, 5, 8, false, (d, i) => end(clean(raw(`death/${d}_${FALL[d][i]}`)), d, i > 1)),
+    sheet(id, 'skill', HERO, 6, 9, false, (d, i) => end(i === 0 || i === 5 ? still(d) : i % 2 ? hit(d, RAISE[d]) : breathe(hit(d, RAISE[d])), d))] }); }
+for (const [id, m] of Object.entries(MORADORES)) { if (!want.test(id)) continue;
+  const low = im => { const o = new Img(im.w, im.h); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { const from = y > m.cintura ? y : y - 1; if (from >= 0 && im.alpha(x, from) > 127) o.set(x, y, im.get(x, from).slice(0, 3)); } return o; };
+  made.push({ id, fw: NPC[0], fh: NPC[1], ax: NPC[2], ay: NPC[3], anims: [
+    sheet(id, 'idle', NPC, 4, 3, true, (d, i) => ({ im: i < 2 ? pose(id, d) : low(pose(id, d)), feet: m.pes })),
+    sheet(id, 'walk', NPC, 8, 12, true, (d, i) => ({ im: passo(id, d, i), feet: m.pes }))] }); }
+const file = path.join(ART, 'characters.json'), list = JSON.parse(fs.readFileSync(file, 'utf8')).characters.filter(q => !made.some(m => m.id === q.id)).concat(made).sort((a, b) => a.id < b.id ? -1 : 1);
+if (OUT === ART) fs.writeFileSync(file, JSON.stringify({ characters: list }, null, 1)); console.log(made.length, 'personagens');

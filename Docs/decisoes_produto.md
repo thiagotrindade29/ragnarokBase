@@ -97,3 +97,15 @@ Enquanto o alcance desta decisão não for detalhado, continuam valendo os limit
 - Regras, balanceamento e progresso salvo sem alteração. A circulação foi conferida nos dois mapas.
 - A interface é o passo seguinte e tem aprovação própria.
 - Feita no ramo `cenario-hd`. Merge em `main` e envio ao GitHub dependem de nova autorização.
+
+## 2026-12-23: duas frentes e recomeço dos personagens
+
+**Decisão:** o responsável do produto recusou o estudo de personagem gerado por fórmula e definiu [duas frentes](direcao_ardelume.md): laboratório 2D + 3D e pixel art 2D HD com apoio do PixelLab. Recomeçar por uma cidade e um campo; NPCs e o resto depois; mapas maiores mais adiante.
+
+- O cenário do ramo `cenario-hd` ainda não foi aprovado nem recusado.
+- **Guerreiro aprovado:** a prova 2 do PixelLab (compacta, cerca de 3 cabeças) é o padrão dos personagens.
+- **Ordem:** primeiro o pixel art 2D HD até uma gameplay completa; depois o laboratório 2D + 3D.
+- **PixelLab de lado:** depois do ataque e da queda do Guerreiro, nada mais é gerado nele. Todo o resto é feito por nós a partir do Guerreiro aprovado.
+- **Guerreiro novo oficial** no ramo `biblia-visual`.
+- **NPCs e classes:** o Guerreiro é a base de estilo, não um molde. Cada um tem rosto, corpo, cabelo, roupa e postura próprios. O elenco que só recoloria o Guerreiro foi recusado.
+- **Quatro moradores aprovados:** guarda, ferreiro, quitandeira e maga, gerados no PixelLab com autorização pontual (8 gerações). Os outros sete NPCs mantêm o desenho anterior até nova decisão.

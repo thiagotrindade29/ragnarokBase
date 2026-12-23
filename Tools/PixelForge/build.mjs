@@ -4,6 +4,8 @@ import os from 'node:os'; import fs from 'node:fs'; import path from 'node:path'
 import { ART } from './core.mjs';
 import { CATALOG, PLANTS, make } from './objects.mjs';
 const chars = await import('./characters.mjs').catch(e => { if (e.code !== 'ERR_MODULE_NOT_FOUND') throw e; return { CAST: {} }; });
+// o Guerreiro e quatro moradores agora saem de pixellab.mjs: aqui ficam os monstros, o protagonista anterior e os outros NPCs
+for (const id of Object.keys(chars.CAST)) if (/^guerreiro|^npc_(guard|smith|merchant|mage)$/.test(id)) delete chars.CAST[id];
 const dirOf = n => PLANTS[n] ? 'Vegetation' : /^(house|shop|inn|guild|wall|tower|gate|ruin|terrace|stairs|lowwall)/.test(n) ? 'Buildings' : 'Props';
 
 if (!isMainThread) {

@@ -88,10 +88,11 @@ public class ProjectTests
         var texture = new Texture2D(2, 2);
         foreach (CharacterMeta c in cast)
         {
-            bool monster = c.id.StartsWith("mob_"), npc = c.id.StartsWith("npc_");
-            Vector2 cell = monster ? new Vector2(88, 80) : npc ? new Vector2(72, 80) : new Vector2(112, 96);
-            Assert.AreEqual(cell.x * CharacterAnimator.Scale, c.fw, 1.01f, c.id);
-            Assert.AreEqual(cell.y * CharacterAnimator.Scale, c.fh, 1.01f, c.id);
+            bool monster = c.id.StartsWith("mob_"), npc = c.id.StartsWith("npc_"), wide = c.id is "npc_guard" or "npc_smith" or "npc_merchant" or "npc_mage";
+            // os moradores novos tem celula propria, com folga para chapeu, elmo e cajado
+            Vector2 cell = wide ? new Vector2(112, 112) : (monster ? new Vector2(88, 80) : npc ? new Vector2(72, 80) : new Vector2(112, 96)) * CharacterAnimator.Scale;
+            Assert.AreEqual(cell.x, c.fw, 1.01f, c.id);
+            Assert.AreEqual(cell.y, c.fh, 1.01f, c.id);
             foreach (AnimMeta a in c.anims)
             {
                 texture.LoadImage(System.IO.File.ReadAllBytes("Assets/Sprites/" + a.file));
