@@ -7,7 +7,7 @@ namespace Solverde.Rules
     /// <summary>Por que um pedido foi recusado. None = aceito.</summary>
     public enum Refusal { None, UnknownItem, NotOwned, BagFull, LevelTooLow, NotUsable, NotNeeded, NotEnoughGold, ShopRefuses, UnknownDrop, WrongClass, NoPoints, UnknownAttribute,
         UnknownSkill, SkillAtMax, NeedsSkill, NoSkillPoints, SkillNotLearned, NeedsShield, SkillResting, NoEnergy,
-        NotRefinable, RefineAtMax, NoMaterial, NeedsFavor, ClassLevelTooLow }
+        NotRefinable, RefineAtMax, NoMaterial, NeedsFavor, ClassLevelTooLow, PointsLeft }
 
     [Serializable]
     public class Drop { public int id; public string item; }
@@ -33,8 +33,10 @@ namespace Solverde.Rules
         Refusal TakeOff(string kind);
         /// <summary>Gasta pontos para subir um atributo em 1.</summary>
         Refusal Raise(string attribute);
-        /// <summary>Gasta um ponto de habilidade para aprender ou subir um grau.</summary>
-        Refusal Learn(string skill);
+        /// <summary>Gasta um ponto por habilidade da lista, na ordem, para aprender ou subir um grau. Tudo ou nada.</summary>
+        Refusal Learn(params string[] skills);
+        /// <summary>Poe uma habilidade aprendida num atalho da barra; vazio = tira a que esta la. A que ja estava em outro atalho troca de lugar.</summary>
+        Refusal Arrange(int slot, string skill);
         /// <summary>Troca de classe com o instrutor dela, no ultimo nivel da classe atual.</summary>
         Refusal Promote(string npc, string classId);
         /// <summary>Entrega o que um favor pede e aprende a habilidade.</summary>
@@ -83,7 +85,10 @@ namespace Solverde.Rules
         /// <summary>Pontos de habilidade livres da classe atual, e os de qualquer classe do caminho.</summary>
         int SkillPoints { get; }
         int SkillPointsIn(ClassDef c);
-        Refusal CanLearn(string skill);
+        /// <summary>None = pode gastar pontos nestes graus, nesta ordem.</summary>
+        Refusal CanLearn(params string[] skills);
+        /// <summary>Habilidade em cada atalho da barra; vazio = livre.</summary>
+        IReadOnlyList<string> Bar { get; }
         Refusal CanPromote(ClassDef to);
         /// <summary>None = tem tudo o que o favor pede.</summary>
         Refusal CanDoFavor(SkillDef skill);
@@ -158,7 +163,8 @@ namespace Solverde.Rules
         public Refusal Wear(string id) => tables.Items.TryGetValue(id, out Item item) ? who.Wear(item) : Refusal.UnknownItem;
         public Refusal TakeOff(string kind) => who.TakeOff(kind);
         public Refusal Raise(string attribute) => who.Raise(attribute);
-        public Refusal Learn(string skill) => who.Learn(skill);
+        public Refusal Learn(params string[] skills) => who.Learn(skills);
+        public Refusal Arrange(int slot, string skill) => who.Arrange(slot, skill);
         public Refusal Promote(string npc, string id) => !tables.Classes.TryGetValue(id ?? "", out ClassDef to) ? Refusal.WrongClass : npc != to.trainer ? Refusal.ShopRefuses : who.Promote(to);
         public Refusal DoFavor(string npc, string id) => !tables.Skills.TryGetValue(id ?? "", out SkillDef s) || !s.Gift ? Refusal.UnknownSkill : npc != s.favor.npc ? Refusal.ShopRefuses : who.DoFavor(s);
 

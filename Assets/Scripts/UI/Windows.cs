@@ -13,7 +13,12 @@ namespace Solverde
     /// </summary>
     public class Windows
     {
-        private class Spot { public string id; public Rect rect; public Action act; }
+        private class Spot
+        {
+            public string id; public Rect rect; public Action act;
+            /// <summary>Habilidade que se pode arrastar daqui, e atalho da barra (-1 = nao e um).</summary>
+            public string skill; public int bar = -1;
+        }
 
         private const int Columns = 6;
         private static readonly Color Well = new Color32(236, 221, 187, 255), WellEdge = new Color32(190, 163, 128, 255), Glow = new Color32(255, 246, 214, 255);
@@ -47,7 +52,7 @@ namespace Solverde
         public void OpenShop(Shop shop) { BagOpen = CharacterOpen = SkillsOpen = Forging = false; Shop = shop; selected = discarding = null; }
         public void Propose(Proposal offer) { Close(); Offer = offer; }
         public void ToggleForge() { Forging = !Forging; selected = discarding = null; forgedAt = -9f; }
-        public void Close() { BagOpen = CharacterOpen = SkillsOpen = Forging = false; Shop = null; Offer = null; selected = discarding = null; }
+        public void Close() { BagOpen = CharacterOpen = SkillsOpen = Forging = false; Shop = null; Offer = null; selected = discarding = null; held = null; }
 
         private static Vector2 Flip(Vector2 p) => new Vector2(p.x, Screen.height - p.y);
         /// <summary>O ponto da tela esta sobre a interface?</summary>
@@ -57,8 +62,28 @@ namespace Solverde
         {
             if (!Covers(screen)) return false;
             Vector2 p = Flip(screen);
-            spots.LastOrDefault(s => s.rect.Contains(p))?.act();
+            Spot s = spots.LastOrDefault(q => q.rect.Contains(p));
+            if (s?.skill != null) { held = s; heldAt = p; } // so se sabe se e clique ou arrasto ao soltar
+            else s?.act?.Invoke();
             return true;
+        }
+
+        private Spot held; // habilidade presa ao cursor
+        private Vector2 heldAt;
+        private bool Dragging => held != null && Vector2.Distance(pointer, heldAt) > 6f * K;
+
+        /// <summary>Acompanha o botao do mouse. Ao soltar: no mesmo lugar e um clique; num atalho, poe a habilidade; fora da interface, tira da barra.</summary>
+        public void Hold(Vector2 screen, bool down)
+        {
+            if (held == null || down) return;
+            Spot from = held;
+            held = null;
+            Vector2 p = Flip(screen);
+            if (!new Rect(0f, 0f, Screen.width, Screen.height).Contains(p)) return;
+            Spot to = spots.LastOrDefault(q => q.rect.Contains(p));
+            if (to != null && to.id == from.id) to.act?.Invoke();
+            else if (to != null && to.bar >= 0) Progress.Arrange(to.bar, from.skill);
+            else if (from.bar >= 0 && !Covers(screen)) Progress.Arrange(from.bar, "");
         }
         /// <summary>Centro de um botao na tela, ou nulo se ele nao esta visivel.</summary>
         public Vector2? Find(string id) { Spot s = spots.Find(q => q.id == id); return s == null ? (Vector2?)null : Flip(s.rect.center); }
@@ -71,6 +96,7 @@ namespace Solverde
             zoom = Mathf.Max(1, Mathf.RoundToInt(1.7f * K));
             slot = 24f * zoom + 8f * K;
             pad = 14f * K;
+            if (!SkillsOpen) draft.Clear(); // fechar a janela sem aplicar desiste do rascunho
             if (quickButtons && !Modal) { Quick(); SkillBar(); }
             if (Offer != null) Deal();
             else if (Shopping) Store();
@@ -80,6 +106,7 @@ namespace Solverde
                 if (CharacterOpen) Body();
                 if (SkillsOpen) Skills();
             }
+            if (Dragging) { float size = 24f * zoom; Icon(new Rect(Mathf.Round(pointer.x - size / 2f), Mathf.Round(pointer.y - size / 2f), size, size), SkillArt.Current.Icon(held.skill), 0.85f); }
         }
 
         // ---------- botoes rapidos
@@ -100,19 +127,28 @@ namespace Solverde
         }
 
         // ---------- habilidades
-        /// <summary>Habilidades ativas da classe, ao lado da pocao. As nao aprendidas aparecem apagadas. O centro da base fica livre: ali esta a saida sul da cidade.</summary>
+        /// <summary>Os oito atalhos, ao lado da pocao. O centro da base fica livre: ali esta a saida sul da cidade.</summary>
         private void SkillBar()
         {
             ICharacterView hero = Progress.Hero;
             Fighter body = PlayerController.Body.Fighter;
-            SkillDef[] bar = hero.Skills.All.Where(s => s.Active).ToArray();
-            float x = Screen.width - (bar.Length + 1) * slot - 20f * K, y = Screen.height - slot - 12f * K;
-            for (int i = 0; i < bar.Length; i++)
+            int slots = hero.Bar.Count;
+            float x = Screen.width - (slots + 1) * slot - 20f * K, y = Screen.height - slot - 12f * K;
+            for (int i = 0; i < slots; i++)
             {
-                SkillDef s = bar[i];
+                SkillDef s = Progress.InBar(i);
+                var place = new Rect(x + i * slot, y, slot, slot);
+                if (s == null)
+                {
+                    Rect empty = Frame(place, null, null, Dragging && place.Contains(pointer));
+                    spots.Add(new Spot { id = "bar:" + i, rect = empty, bar = i });
+                    Text(new Rect(empty.x + 3f * K, empty.y, slot, 14f * K), (i + 1).ToString(), 10f, FontStyle.Bold, Muted, TextAnchor.UpperLeft);
+                    continue;
+                }
                 SkillRank rank = hero.Skills.Current(s);
                 bool usable = hero.CanUse(s) == Refusal.None;
-                Rect r = Frame(new Rect(x + i * slot, y, slot, slot), "skill:" + s.id, () => PlayerController.Body.GetComponent<PlayerController>().Use(s), body.Effects.Any(e => e.Id == s.id));
+                Rect r = Frame(place, null, null, body.Effects.Any(e => e.Id == s.id) || Dragging && place.Contains(pointer));
+                spots.Add(new Spot { id = "bar:" + i, rect = r, bar = i, skill = s.id, act = () => PlayerController.Body.GetComponent<PlayerController>().Use(s) });
                 Picture(r, s, !usable ? 0.28f : body.Energy < rank.energy ? 0.5f : 1f);
                 float rest = usable ? body.Resting(s.id) : 0f;
                 if (rest > 0f)
@@ -123,7 +159,7 @@ namespace Solverde
                 }
                 Text(new Rect(r.x + 3f * K, r.y, slot, 14f * K), (i + 1).ToString(), 10f, FontStyle.Bold, Accent, TextAnchor.UpperLeft);
                 if (rank != null) Text(new Rect(r.x, r.yMax - 14f * K, r.width - 3f * K, 14f * K), rank.energy.ToString(), 9f, FontStyle.Bold, body.Energy < rank.energy ? Accent : EnergyInk, TextAnchor.LowerRight);
-                if (r.Contains(pointer)) Tip(s, r);
+                if (r.Contains(pointer) && !Dragging) Tip(s, r);
             }
         }
 
@@ -142,21 +178,32 @@ namespace Solverde
 
         private const int SkillRows = 5; // por coluna
         private string page; // classe mostrada na janela de habilidades
+        private readonly List<string> draft = new List<string>(); // graus escolhidos e ainda nao aplicados, na ordem
+
+        private void Unpick(string skill)
+        {
+            var rest = new List<string>(draft);
+            rest.RemoveAt(rest.LastIndexOf(skill));
+            if (Progress.Hero.CanLearn(rest.ToArray()) == Refusal.None) draft.RemoveAt(draft.LastIndexOf(skill));
+            else Progress.Notices.Enqueue("Outra habilidade escolhida depende desse grau.");
+        }
 
         private void Skills()
         {
             ICharacterView hero = Progress.Hero;
             ClassDef shown = hero.Lineage.FirstOrDefault(c => c.id == page) ?? hero.Class;
+            if (hero.CanLearn(draft.ToArray()) != Refusal.None) draft.Clear(); // o personagem mudou com a janela aberta
+            int Free(ClassDef c) => hero.SkillPointsIn(c) - draft.Count(c.skills.Contains);
             SkillDef[] list = shown.skills.Select(id => Progress.Data.Tables.Skills[id]).ToArray();
-            int columns = Mathf.CeilToInt(list.Length / (float)SkillRows), points = hero.SkillPointsIn(shown);
-            float row = slot + 26f * K, inner = 380f * K, w = columns * inner + (columns + 1) * pad;
-            float h = 66f * K + Mathf.Min(SkillRows, list.Length) * row + 6f * K;
+            int columns = Mathf.CeilToInt(list.Length / (float)SkillRows), points = Free(shown);
+            float row = Mathf.Max(slot, 62f * K) + 8f * K, inner = 380f * K, w = columns * inner + (columns + 1) * pad;
+            float h = 66f * K + Mathf.Min(SkillRows, list.Length) * row + 38f * K;
             Begin(new Rect(12f * K, Mathf.Min(PanelTop * K, Screen.height - h - 12f * K), w, h), "Habilidades");
             float x = frame.x + pad, y = frame.y + 36f * K, tab = x;
             if (hero.Lineage.Count > 1)
                 foreach (ClassDef c in hero.Lineage)
                 {
-                    string label = c.name + (hero.SkillPointsIn(c) > 0 ? "  +" + hero.SkillPointsIn(c) : "");
+                    string label = c.name + (Free(c) > 0 ? "  +" + Free(c) : "");
                     var t = new Rect(tab, y, Measure(label, 10.5f, FontStyle.Bold).x + 18f * K, 20f * K);
                     if (c == shown) { Box(t, Accent, Glow, 2f, 4f); Text(t, label, 10.5f, FontStyle.Bold, Accent, TextAnchor.MiddleCenter); }
                     else Button(t, "page:" + c.id, label, () => page = c.id);
@@ -169,20 +216,29 @@ namespace Solverde
             {
                 SkillDef s = list[i];
                 if (i > 0 && i % SkillRows == 0) { x += inner + pad; right = x + inner; y = top; }
-                int now = hero.Skills.RankOf(s.id);
-                Refusal no = hero.CanLearn(s.id);
+                int known = hero.Skills.RankOf(s.id), now = known + draft.Count(id => id == s.id);
+                Refusal no = hero.CanLearn(draft.Append(s.id).ToArray());
                 var r = new Rect(x, y, slot, slot);
-                Picture(Frame(r, null, null, false), s, now > 0 ? 1f : 0.35f);
+                bool grab = known > 0 && s.Active;
+                Rect cell = Frame(r, null, null, false);
+                if (grab) { if (cell.Contains(pointer)) Box(cell, WellEdge, Glow, 1f, 4f); spots.Add(new Spot { id = "drag:" + s.id, rect = cell, skill = s.id }); }
+                Picture(cell, s, now > 0 ? 1f : 0.35f);
                 float left = x + slot + 9f * K, wide = inner - slot - 9f * K;
                 Text(new Rect(left, y, wide, 16f * K), s.name, 12f, FontStyle.Bold, now > 0 ? Accent : Ink, TextAnchor.MiddleLeft);
-                Text(new Rect(left + Measure(s.name, 12f, FontStyle.Bold).x + 8f * K, y, 60f * K, 16f * K), now + " / " + s.ranks.Length, 10.5f, FontStyle.Bold, Muted, TextAnchor.MiddleLeft);
+                Text(new Rect(left + Measure(s.name, 12f, FontStyle.Bold).x + 8f * K, y, 60f * K, 16f * K), now + " / " + s.ranks.Length, 10.5f, FontStyle.Bold, now > known ? Better : Muted, TextAnchor.MiddleLeft);
                 Text(new Rect(left, y + 16f * K, wide, 15f * K), s.text, 10f, FontStyle.Normal, Ink, TextAnchor.MiddleLeft);
                 Text(new Rect(left, y + 31f * K, wide, 15f * K), Effects(s, s.ranks[Math.Max(0, now - 1)]), 10f, FontStyle.Bold, now > 0 ? Ink : Muted, TextAnchor.MiddleLeft);
                 if (now > 0 && now < s.ranks.Length) Text(new Rect(left, y + 46f * K, wide, 15f * K), "Próximo:  " + Effects(s, s.ranks[now]), 9.5f, FontStyle.Normal, Better, TextAnchor.MiddleLeft);
                 else if (now == 0) Text(new Rect(left, y + 46f * K, wide, 15f * K), Needs(s), 9.5f, FontStyle.Normal, no == Refusal.LevelTooLow || no == Refusal.NeedsSkill ? Accent : Muted, TextAnchor.MiddleLeft);
-                if (no == Refusal.None) Button(new Rect(right - 62f * K, y, 62f * K, 19f * K), "learn:" + s.id, now == 0 ? "Aprender" : "+1 grau", () => Progress.Learn(s));
+                if (no == Refusal.None) Button(new Rect(right - 24f * K, y - 1f * K, 24f * K, 17f * K), "learn:" + s.id, "+", () => draft.Add(s.id));
+                if (now > known) Button(new Rect(right - 52f * K, y - 1f * K, 24f * K, 17f * K), "unlearn:" + s.id, "-", () => Unpick(s.id));
                 y += row;
             }
+            y = frame.yMax - 32f * K;
+            Text(new Rect(frame.x + pad, y, w, 22f * K), draft.Count > 0 ? "Escolhas ainda não aplicadas." : "Arraste um ícone aprendido para a barra (1 a 8).", 10f, FontStyle.Normal, draft.Count > 0 ? Better : Muted, TextAnchor.MiddleLeft);
+            if (draft.Count == 0) return;
+            Button(new Rect(frame.xMax - pad - 84f * K, y, 84f * K, 22f * K), "do:apply", "Aplicar (" + draft.Count + ")", () => { if (Progress.Learn(draft.ToArray())) draft.Clear(); });
+            Button(new Rect(frame.xMax - pad - 160f * K, y, 70f * K, 22f * K), "do:reset", "Desfazer", draft.Clear);
         }
 
         private static string Needs(SkillDef s)

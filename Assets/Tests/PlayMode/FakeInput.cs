@@ -16,7 +16,7 @@ public class FakeInput : IInputSource
     public int Cast { get; set; }
     public bool Sit { get; set; }
     public bool ClickDown { get; set; }
-    public bool ClickHeld => false;
+    public bool ClickHeld { get; set; }
     public bool Cancel { get; set; }
     public int Zoom { get; set; }
     public CharacterAction? Action { get; set; }

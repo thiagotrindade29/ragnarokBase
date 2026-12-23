@@ -134,6 +134,9 @@ namespace Solverde.Rules
 
         internal void Learn(string id) => ranks[id] = RankOf(id) + 1;
 
+        /// <summary>Outro livro igual, para experimentar sem mexer neste.</summary>
+        internal SkillBook Copy() { var b = new SkillBook(All); foreach (KeyValuePair<string, int> r in ranks) b.ranks[r.Key] = r.Value; return b; }
+
         /// <summary>
         /// Refaz o aprendizado gravado, grau por grau e na ordem que as regras atuais aceitam.
         /// O que nao for mais possivel volta como ponto livre. can diz se o proximo grau pode ser aprendido.

@@ -25,6 +25,8 @@ namespace Solverde.Rules
         public float energy = -1f;
         /// <summary>Grau de cada habilidade aprendida.</summary>
         public List<AttributeValue> skills = new List<AttributeValue>();
+        /// <summary>Habilidade em cada atalho da barra. Arquivos de antes dos atalhos nao tem este campo.</summary>
+        public List<string> bar = new List<string>();
         /// <summary>Grau de refino das pecas vestidas, por lugar. Os campos de cada lugar guardam a peca comum.</summary>
         public List<AttributeValue> grades = new List<AttributeValue>();
         /// <summary>Pontos postos em cada atributo.</summary>
@@ -84,6 +86,7 @@ namespace Solverde.Rules
             ClassLevel = Math.Max(1, Math.Min(Class.maxClassLevel, save.classLevel));
             ClassExp = AtMaxClassLevel ? 0 : Math.Max(0, Math.Min(ClassExpToNext - 1, save.classExp));
             Study(save.skills);
+            Recall(save.bar);
             foreach (Stack s in save.items ?? new List<Stack>())
             {
                 string id = s?.item == null ? "" : Known(s.item, s.grade);
@@ -103,7 +106,7 @@ namespace Solverde.Rules
 
         public CharacterSave Save(int hp, float energy = -1f) => new CharacterSave
         {
-            classId = Class.id, classLevel = ClassLevel, classExp = ClassExp, level = Level, exp = Exp, gold = Gold, hp = hp, energy = energy, attributes = Stats, points = Points, skills = Skills.Saved.ToList(),
+            classId = Class.id, classLevel = ClassLevel, classExp = ClassExp, level = Level, exp = Exp, gold = Gold, hp = hp, energy = energy, attributes = Stats, points = Points, skills = Skills.Saved.ToList(), bar = bar.ToList(),
             spent = spent.Select(s => new AttributeValue { id = s.Key, value = s.Value }).ToList(),
             weapon = Id(ItemKind.Weapon), shield = Id(ItemKind.Shield), head = Id(ItemKind.Head), armor = Id(ItemKind.Armor), boots = Id(ItemKind.Boots), charm = Id(ItemKind.Charm),
             grades = worn.Where(w => Refining.Grade(w.Value) > 0).Select(w => new AttributeValue { id = w.Key, value = Refining.Grade(w.Value) }).ToList(),
@@ -147,7 +150,8 @@ namespace Solverde.Rules
             return ClassLevel - before;
         }
 
-        public Refusal CanPromote(ClassDef to) => to.from != Class.id ? Refusal.WrongClass : AtMaxClassLevel ? Refusal.None : Refusal.ClassLevelTooLow;
+        /// <summary>So no ultimo nivel de classe e sem pontos de habilidade guardados.</summary>
+        public Refusal CanPromote(ClassDef to) => to.from != Class.id ? Refusal.WrongClass : !AtMaxClassLevel ? Refusal.ClassLevelTooLow : SkillPoints > 0 ? Refusal.PointsLeft : Refusal.None;
 
         /// <summary>Comeca a classe nova no nivel 1. Nivel, atributos, equipamento e o que ja sabia continuam.</summary>
         internal Refusal Promote(ClassDef to)
@@ -170,7 +174,7 @@ namespace Solverde.Rules
             for (ClassDef c = Class; c != null && !path.Contains(c); c = string.IsNullOrEmpty(c.from) ? null : tables.Classes[c.from]) path.Add(c);
             Lineage = path;
             Skills = new SkillBook(path.SelectMany(c => c.skills ?? Array.Empty<string>()).Select(id => tables.Skills[id]).ToArray());
-            Skills.Relearn(known, CanLearn);
+            Skills.Relearn(known, id => CanLearn(id));
         }
 
         // ---------- atributos
@@ -188,10 +192,18 @@ namespace Solverde.Rules
         }
 
         // ---------- habilidades
-        public Refusal CanLearn(string skill)
+        public Refusal CanLearn(params string[] skills)
         {
-            ClassDef c = Lineage.FirstOrDefault(l => l.skills != null && l.skills.Contains(skill));
-            return c == null ? Refusal.UnknownSkill : Skills.CanLearn(skill, LevelIn(c), SkillPointsIn(c));
+            if (skills == null) return Refusal.UnknownSkill;
+            SkillBook trial = Skills.Copy();
+            foreach (string id in skills)
+            {
+                ClassDef c = Lineage.FirstOrDefault(l => l.skills != null && l.skills.Contains(id));
+                Refusal no = c == null ? Refusal.UnknownSkill : trial.CanLearn(id, LevelIn(c), c.SkillPointsAt(LevelIn(c)) - trial.SpentOn(c));
+                if (no != Refusal.None) return no;
+                trial.Learn(id);
+            }
+            return Refusal.None;
         }
 
         public Refusal CanDoFavor(SkillDef skill) => !Skills.Knows(skill.id) ? Refusal.WrongClass : Skills.RankOf(skill.id) > 0 ? Refusal.SkillAtMax : skill.favor.needs.Any(n => Count(n.item) < n.count) ? Refusal.NoMaterial : Refusal.None;
@@ -206,13 +218,45 @@ namespace Solverde.Rules
             return Refusal.None;
         }
 
-        public Refusal Learn(string skill)
+        public Refusal Learn(params string[] skills)
         {
-            Refusal no = CanLearn(skill);
+            Refusal no = CanLearn(skills);
             if (no != Refusal.None) return no;
-            Skills.Learn(skill);
+            foreach (string id in skills)
+            {
+                Skills.Learn(id);
+                // habilidade ativa nova entra no primeiro atalho livre
+                int free = Array.IndexOf(bar, "");
+                if (free >= 0 && Usable(id) && !bar.Contains(id)) bar[free] = id;
+            }
             Refresh();
             return Refusal.None;
+        }
+
+        // ---------- barra de atalhos
+        public const int BarSlots = 8;
+        private readonly string[] bar = Enumerable.Repeat("", BarSlots).ToArray();
+        public IReadOnlyList<string> Bar => bar;
+        /// <summary>Ativa e ja aprendida: pode ocupar um atalho.</summary>
+        private bool Usable(string id) => Skills.RankOf(id) > 0 && tables.Skills[id].Active;
+
+        public Refusal Arrange(int slot, string skill)
+        {
+            if (slot < 0 || slot >= BarSlots) return Refusal.NotUsable;
+            if (string.IsNullOrEmpty(skill)) { bar[slot] = ""; return Refusal.None; }
+            if (!Skills.Knows(skill)) return Refusal.UnknownSkill;
+            if (!Usable(skill)) return tables.Skills[skill].Active ? Refusal.SkillNotLearned : Refusal.NotUsable;
+            int old = Array.IndexOf(bar, skill);
+            if (old >= 0) bar[old] = bar[slot];
+            bar[slot] = skill;
+            return Refusal.None;
+        }
+
+        /// <summary>Refaz a barra gravada. Sem ela (arquivo antigo), cada habilidade fica na tecla que ja tinha: a da ordem da classe.</summary>
+        private void Recall(List<string> saved)
+        {
+            string[] from = saved != null && saved.Count > 0 ? saved.ToArray() : Skills.All.Where(s => s.Active).Select(s => s.id).ToArray();
+            for (int i = 0; i < Math.Min(BarSlots, from.Length); i++) if (Usable(from[i]) && !bar.Contains(from[i])) bar[i] = from[i];
         }
 
         /// <summary>None = pode usar com o que aprendeu e veste. Energia e recarga sao do combate.</summary>

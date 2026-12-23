@@ -8,7 +8,7 @@
 
 1. Todo personagem novo começa como **Aprendiz**. Cada monstro derrotado dá a mesma experiência para o nível do personagem e para o **nível de classe**, a barra roxa no canto da tela.
 2. Cada nível de classe dá um ponto de habilidade. O Aprendiz vai até o 10 e ganha 9 pontos, o bastante para aprender tudo o que é dele.
-3. No nível de classe 10, o **Instrutor Ulric**, ao lado da fonte da praça, oferece a troca. Antes disso ele só conversa.
+3. No nível de classe 10 e com todos os pontos de habilidade gastos, o **Instrutor Ulric**, ao lado da fonte da praça, oferece a troca. Antes disso ele só conversa e diz o que falta.
 4. Ao aceitar, o personagem vira **Guerreiro**, o nível de classe volta a 1 e a árvore nova se abre. Nível, atributos, equipamento, moedas e habilidades de Aprendiz continuam.
 
 O Aprendiz ganha até 5 pontos de atributo pelo nível de classe (Precisão, Agilidade, Vigor, Força e Sorte). Eles pertencem à classe e não passam para o Guerreiro.
@@ -33,7 +33,15 @@ Nomes, textos e números são do Ardelume; a função de cada uma vem do pedido.
 | Provocar | Afronta, 5 graus | A 7 tiles: defesa do alvo -12% a -45%, ataque dele +4% a +20%, por 18 s. Chefe só é atraído |
 | Vigor | Fibra de Aço, 5 graus | Magia -10% a -40% e passo que não trava ao apanhar, de 10 a 18 s ou até 7 golpes |
 
-Giro de Ferro, Guarda Cerrada e Brado de Desafio continuam, nas mesmas teclas.
+Giro de Ferro, Guarda Cerrada e Brado de Desafio continuam.
+
+### Janela de habilidades (K) e barra
+
+![Janela do Guerreiro e a barra de oito atalhos](classes/janela_guerreiro.png)
+
+- **Rascunho:** `+` e `-` escolhem os graus sem gastar nada; **Aplicar** confirma tudo de uma vez e **Desfazer** limpa. Fechar a janela sem aplicar desiste do rascunho. Não dá para tirar um grau de que outra escolha depende.
+- **Barra de 8 atalhos:** arraste o ícone de uma habilidade ativa já aprendida até um atalho. Entre atalhos, elas trocam de lugar; solta no mundo, sai da barra. A arrumação fica gravada.
+- Uma habilidade ativa nova entra sozinha no primeiro atalho livre. Em progressos antigos, cada uma começa na tecla que já tinha.
 
 ## O que mudou em relação ao pedido
 
@@ -81,11 +89,15 @@ A conferência que limita a magia mais forte do chefe foi de 70% para 72% da vid
 - **Na cena, dentro do Unity:** 69 testes de cidade, campos, habilidades, monstros, chefe, progresso e classes. Sete falharam na primeira vez por supor um personagem novo já Guerreiro, ou a fala antiga do Ulric. Corrigidos, passaram.
 - **No jogo gerado (`Ardelume.exe`):** abri uma cópia de um progresso real de nível 9. Nível, experiência, moedas, equipamento e atributos ficaram iguais, e a cópia `.v2` é idêntica ao arquivo antigo. Um personagem novo abre como Aprendiz. O registro repete a linha de erro do driver de vídeo (GpuFence), já conhecida.
 - **Uma queda do Unity** no meio dos testes, junto com erros de processador registrados pelo Windows. Repetidos, os testes passaram.
+- **Segunda leva (rascunho, pontos gastos e barra):** passaram os 108 testes de regras, 2 deles novos; os 29 de classes, habilidades e progresso dentro do Unity; e a simulação de ritmo, que deu os mesmos tempos. No meio do caminho, a janela "Project" do próprio Unity quebrou e derrubou 11 testes; reaberta, eles voltaram a rodar. Dois testes antigos usavam teclas fixas e foram adaptados. No `Ardelume.exe`, a mesma cópia de nível 9 abriu igual, com cada habilidade na tecla de sempre. Os testes de cidade, campos e chefes não foram repetidos nesta leva.
 - **Não testado:** a troca de classe jogada do começo ao fim por uma pessoa, e a sensação dos golpes.
 
 ## O que ainda é provisório
 
-- **O Aprendiz não tem desenho próprio.** Usa o protagonista antigo.
+- **O desenho próprio do Aprendiz já existe parado, nas 8 direções, e espera aprovação.** No jogo ele ainda usa o protagonista antigo. As animações vêm depois da aprovação.
+
+![Aprendiz em cima, Guerreiro embaixo](classes/aprendiz_prova.png)
+
 - **Sentar e fingir** usam quadros da animação de queda.
 - O retrato e as janelas seguem o visual atual; a reforma da interface vem depois.
 - A planilha enviada é privada e não abriu; usei a tabela colada na mensagem.
@@ -96,7 +108,8 @@ A conferência que limita a magia mais forte do chefe foi de 70% para 72% da vid
 2. Mate Brotolhos até o nível de classe 2 e aprenda Noções de Viagem (K). Aperte X para sentar e veja a vida subir.
 3. Fale com o Ulric antes da hora: ele só conversa.
 4. Com Corpo Mole, deixe um Espinhaço atacar e use a habilidade: ele deve ir embora.
-5. No nível de classe 10, volte ao Ulric e aceite. Confira que nada seu sumiu.
+5. No nível de classe 10, fale com o Ulric ainda com pontos sobrando: ele manda gastar. Gaste (K, `+`, Aplicar), volte e aceite. Confira que nada seu sumiu.
+   Aproveite para arrastar as habilidades na barra, fechar o jogo e conferir se a ordem ficou.
 6. Aprenda Talho e Afronta e repare no peso dos golpes: avanço, clarão, onda e tremor.
 7. Leve 6 lascas de casco e 8 folhas de Brotolho para a Iara, na horta do moinho.
 8. Abra também o seu progresso de sempre: deve continuar Guerreiro, com tudo no lugar.

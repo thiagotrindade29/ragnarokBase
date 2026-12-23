@@ -37,6 +37,8 @@ public class SkillPlayTests
     }
 
     private IEnumerator Press(int key) { input.Cast = key; yield return null; input.Cast = 0; }
+    /// <summary>Aperta a tecla do atalho em que a habilidade esta.</summary>
+    private IEnumerator Press(string skill) { int at = Progress.Hero.Bar.ToList().IndexOf(skill); Assert.GreaterOrEqual(at, 0, skill); return Press(at + 1); }
 
     /// <summary>Deixa so estes monstros, parados, em volta do heroi.</summary>
     private static MonsterController[] Around(string id, int count, float distance)
@@ -107,7 +109,7 @@ public class SkillPlayTests
     {
         yield return Open(Field, 6, "broquel", "guarda");
         Around("mob_brotolho", 1, 8f);
-        yield return Press(3);
+        yield return Press("guarda");
         yield return Until(() => Hero.Fighter.Effects.Count == 1, 2f, "postura ativa");
         yield return null;
         Assert.IsTrue(Showing(SkillUse.Stance));
@@ -115,7 +117,7 @@ public class SkillPlayTests
         yield return null; yield return null;
         Assert.AreEqual(0, Hero.Fighter.Effects.Count, "sem escudo nao ha guarda");
         Assert.IsFalse(Showing(SkillUse.Stance));
-        yield return Press(3);
+        yield return Press("guarda");
         yield return new WaitForSeconds(1.2f);
         Assert.AreEqual(0, Hero.Fighter.Effects.Count);
         LogAssert.NoUnexpectedReceived();
@@ -132,7 +134,7 @@ public class SkillPlayTests
         Hero.transform.position = free;
         MonsterController[] mobs = Around("mob_musgorra", 2, 3.2f);
         home.transform.position = at;
-        yield return Press(4);
+        yield return Press("brado");
         yield return Until(() => mobs.All(m => m.Body.Fighter.Effects.Any(e => e.Weaken > 0f)), 2f, "enfraquecidos");
         Assert.IsTrue(Showing(SkillUse.Shout));
         yield return Until(() => Vector2.Distance(home.Body.Position, Hero.Position) < 1.6f, 6f, "veio para cima do heroi");
@@ -146,7 +148,8 @@ public class SkillPlayTests
         Around("mob_brotolho", 1, 8f);
         input.Target = Hero.Position + Vector2.up * 3f;
         yield return null;
-        for (int key = 1; key <= 4; key++) yield return Press(key); // sem alvo, nao aprendida, sem escudo, nao aprendida
+        for (int key = 1; key <= 4; key++) yield return Press(key); // sem alvo, sem escudo e dois atalhos vazios
+        foreach (string id in new[] { "giro", "brado" }) { Hero.GetComponent<PlayerController>().Use(Progress.Data.Tables.Skills[id]); yield return null; } // nao aprendidas
         yield return new WaitForSeconds(1f);
         Assert.AreEqual(Hero.Fighter.Stats.maxEnergy, Hero.Fighter.Energy);
         Assert.IsFalse(Hero.IsActing);
@@ -174,6 +177,10 @@ public class SkillPlayTests
         Vector2? button = w.Find("learn:talho");
         Assert.IsNotNull(button, "botao de subir grau");
         input.OnScreen = button;
+        input.ClickDown = true; yield return null; input.ClickDown = false;
+        yield return new WaitForEndOfFrame(); yield return null;
+        Assert.AreEqual(2, Progress.Hero.Skills.RankOf("talho"), "ainda e rascunho");
+        input.OnScreen = w.Find("do:apply");
         input.ClickDown = true; yield return null; input.ClickDown = false;
         yield return null;
         Assert.AreEqual(3, Progress.Hero.Skills.RankOf("talho"));

@@ -53,6 +53,7 @@ namespace Solverde
             hud.HoveredMonster = !covered && hud.Hovered == null ? MonsterController.At(pointer) : null;
             hud.HoveredLoot = !covered && hud.Hovered == null && hud.HoveredMonster == null ? LootDrop.At(pointer) : null;
 
+            hud.Windows.Hold(GameInput.Pointer, GameInput.ClickDown || GameInput.ClickHeld);
             if (SceneTravel.Busy) { mover.Stop(); return; }
             if (Body.Dead) { Defeated(); return; }
 
@@ -72,7 +73,7 @@ namespace Solverde
             if (GameInput.Character) hud.Windows.ToggleCharacter();
             if (GameInput.Skills) hud.Windows.ToggleSkills();
             if (GameInput.Potion) Progress.Drink();
-            if (GameInput.Cast > 0) Use(Progress.Hero.Skills.All.Where(s => s.Active).ElementAtOrDefault(GameInput.Cast - 1));
+            if (GameInput.Cast > 0) Use(Progress.InBar(GameInput.Cast - 1));
             if (GameInput.Sit) ToggleSit();
             if (feigning && !Body.Hidden) StandUp(); // o tempo de fingir acabou
             if (Demonstrating()) return;

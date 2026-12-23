@@ -54,6 +54,21 @@ public class ClassPlayTests
         input.OnScreen = at; input.ClickDown = true; yield return null; input.ClickDown = false; input.OnScreen = null; yield return null;
     }
 
+    /// <summary>Arrasta de um botao a outro; sem destino, solta no meio do mundo.</summary>
+    private IEnumerator Drag(string from, string to, string photo = null)
+    {
+        yield return new WaitForEndOfFrame(); yield return null; yield return new WaitForEndOfFrame();
+        input.OnScreen = Panel.Find(from);
+        Assert.IsNotNull(input.OnScreen, from);
+        input.ClickDown = input.ClickHeld = true; yield return null; input.ClickDown = false;
+        input.OnScreen = to == null ? new Vector2(Screen.width * 0.62f, Screen.height * 0.6f) : Panel.Find(to);
+        Assert.IsNotNull(input.OnScreen, to);
+        yield return null;
+        if (photo != null) yield return Photo(photo);
+        input.ClickHeld = false; yield return null;
+        input.OnScreen = null; yield return null;
+    }
+
     private static MonsterController Lone(string id, float distance)
     {
         foreach (MonsterArea a in Object.FindObjectsByType<MonsterArea>()) a.enabled = false;
@@ -88,6 +103,23 @@ public class ClassPlayTests
         yield return new WaitForSeconds(0.6f);
         Hud.Current.Open(who, Hero.Position);
         yield return Photo("ulric_fala");
+        yield return Talk(Ulric);
+        Assert.IsNull(Panel.Offer, "faltam pontos para gastar");
+        input.Skills = true; yield return null; input.Skills = false;
+        foreach (string id in new[] { "nocoes", "nocoes", "nocoes", "nocoes", "nocoes", "curativo", "curativo", "curativo", "corpo_mole" }) yield return Press("learn:" + id);
+        yield return Press("unlearn:corpo_mole");
+        yield return Press("learn:corpo_mole");
+        yield return Photo("janela_rascunho");
+        Assert.AreEqual(9, Progress.Hero.SkillPoints, "ainda e rascunho");
+        yield return Press("do:apply");
+        Assert.AreEqual(0, Progress.Hero.SkillPoints);
+        yield return Drag("drag:corpo_mole", "bar:4", "arrastando");
+        CollectionAssert.AreEqual(new[] { "curativo", "", "", "", "corpo_mole", "", "", "" }, Progress.Hero.Bar);
+        yield return Drag("bar:0", "bar:4");
+        CollectionAssert.AreEqual(new[] { "corpo_mole", "", "", "", "curativo", "", "", "" }, Progress.Hero.Bar);
+        yield return Drag("bar:0", null);
+        Assert.AreEqual("", Progress.Hero.Bar[0], "soltar no mundo tira da barra");
+        yield return Press("close");
         yield return Talk(Ulric);
         Assert.IsNotNull(Panel.Offer);
         yield return null;

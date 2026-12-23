@@ -132,7 +132,7 @@ namespace Solverde
                 Retune();
                 Notices.Enqueue($"{Hero.Class.name} nível {Hero.ClassLevel}! Pontos de habilidade livres: {Hero.SkillPoints}.");
                 ClassDef next = NextClass;
-                if (Hero.AtMaxClassLevel && next != null) Notices.Enqueue($"Você aprendeu tudo como {Hero.Class.name}. Procure o {next.trainer} na praça de Solverde.");
+                if (Hero.AtMaxClassLevel && next != null) Notices.Enqueue($"Último nível de {Hero.Class.name}! Use seus pontos de habilidade (K) e procure o {next.trainer} na praça de Solverde.");
             }
             if (reward.levels > 0) LeveledUp?.Invoke();
             else if (reward.classLevels > 0) ClassLeveledUp?.Invoke();
@@ -174,12 +174,24 @@ namespace Solverde
 
         public static void Wear(Item item) { if (Accepted(Authority.Wear(item.id))) { Retune(); Notices.Enqueue("Você equipou " + item.name + "."); } }
         public static void Raise(string attribute) { if (Accepted(Authority.Raise(attribute))) Retune(); }
-        public static void Learn(SkillDef skill)
+        /// <summary>Aplica de uma vez os graus escolhidos na janela de habilidades.</summary>
+        public static bool Learn(string[] skills)
         {
-            if (!Accepted(Authority.Learn(skill.id))) return;
+            string[] fresh = skills.Distinct().Where(id => Hero.Skills.RankOf(id) == 0).ToArray();
+            if (!Accepted(Authority.Learn(skills))) return false;
+            sinceSave = SaveInterval;
             Retune();
-            Notices.Enqueue(Hero.Skills.RankOf(skill.id) == 1 ? "Você aprendeu " + skill.name + "." : $"{skill.name} subiu para o grau {Hero.Skills.RankOf(skill.id)}.");
+            foreach (string id in skills.Distinct())
+            {
+                string name = Data.Tables.Skills[id].name;
+                Notices.Enqueue(fresh.Contains(id) ? "Você aprendeu " + name + "." : $"{name} subiu para o grau {Hero.Skills.RankOf(id)}.");
+            }
+            return true;
         }
+
+        public static void Arrange(int slot, string skill) => Accepted(Authority.Arrange(slot, skill));
+        /// <summary>Habilidade no atalho, de 0 a 7; nulo = vazio.</summary>
+        public static SkillDef InBar(int slot) => slot >= 0 && slot < Hero.Bar.Count && Hero.Bar[slot] != "" ? Data.Tables.Skills[Hero.Bar[slot]] : null;
 
         public static void Promote(ClassDef to)
         {
@@ -256,6 +268,7 @@ namespace Solverde
                 case Refusal.RefineAtMax: return "Essa peça já está no grau máximo.";
                 case Refusal.NoMaterial: return "Faltam materiais.";
                 case Refusal.NeedsFavor: return "Essa habilidade se aprende ajudando alguém.";
+                case Refusal.PointsLeft: return "Use todos os pontos de habilidade antes (K).";
                 case Refusal.ClassLevelTooLow: return "Seu nível de classe ainda é baixo para isso.";
                 case Refusal.NotOwned: return "Você não tem esse item.";
                 case Refusal.UnknownDrop: return "O item não está mais aqui.";

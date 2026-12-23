@@ -31,7 +31,7 @@ namespace Solverde
             {
                 Refusal no = hero.CanPromote(taught);
                 if (no == Refusal.WrongClass) return new Talk { Lines = taught.done };
-                return new Talk { Lines = no == Refusal.None ? taught.ready : taught.tooSoon, Offer = no == Refusal.None ? Promotion(taught) : null };
+                return new Talk { Lines = no == Refusal.None ? taught.ready : no == Refusal.PointsLeft ? taught.unspent : taught.tooSoon, Offer = no == Refusal.None ? Promotion(taught) : null };
             }
             SkillDef lesson = hero.Skills.All.FirstOrDefault(s => s.Gift && s.favor.npc == npc.displayName);
             if (lesson != null) return hero.Skills.RankOf(lesson.id) > 0 ? new Talk { Lines = lesson.favor.thanks } : new Talk { Lines = lesson.favor.ask, Offer = Errand(lesson) };

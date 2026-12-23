@@ -51,8 +51,8 @@ namespace Solverde.Rules
         public AttributeValue[] mastery;
         /// <summary>Classe de onde se chega a esta e quem promove. Vazio = classe inicial.</summary>
         public string from, trainer;
-        /// <summary>O que o instrutor diz: antes da hora, na hora e depois.</summary>
-        public string[] tooSoon, ready, done;
+        /// <summary>O que o instrutor diz: antes da hora, com pontos de habilidade sobrando, na hora e depois.</summary>
+        public string[] tooSoon, unspent, ready, done;
 
         public int PointsAt(int level) => pointsPerLevel * (level - 1);
         /// <summary>Pontos de habilidade recebidos ate um nivel de classe.</summary>

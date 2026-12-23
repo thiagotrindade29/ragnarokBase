@@ -119,4 +119,6 @@ Enquanto o alcance desta decisão não for detalhado, continuam valendo os limit
 - Todo personagem novo começa Aprendiz; quem já jogava continua Guerreiro, sem perda.
 - Nomes, textos e números próprios. Troca de itens e grupo esperam o multiplayer.
 - Outras classes só depois que este ciclo for validado.
-- O Aprendiz ainda não tem arte própria.
+- **Desenho próprio do Aprendiz** pedido no PixelLab, no estilo do Guerreiro. A versão parada espera aprovação.
+- **Sprites de Ragnarok não entram no projeto**, mesmo os baixáveis de sites de fãs: são arte protegida e o repositório é público. Servem só para saber que poses uma classe precisa.
+- **Troca de classe exige gastar todos os pontos de habilidade.** A janela de habilidades ganhou rascunho com Aplicar, e a barra, oito atalhos por arrasto.

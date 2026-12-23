@@ -69,6 +69,8 @@ public class ClassRulesTests
         s.level = 5; s.classLevel = 10; s.exp = 33; s.gold = 321; s.weapon = "espada_ferro"; s.shield = "broquel"; s.boots = "botas_trilha";
         LocalAuthority a = Load(s);
         a.Raise("forca"); a.Learn("nocoes"); a.Learn("curativo");
+        Assert.AreEqual(Refusal.PointsLeft, a.Promote(Ulric, "guerreiro"), "faltam pontos para gastar");
+        Assert.AreEqual(Refusal.None, a.Learn("nocoes", "nocoes", "nocoes", "nocoes", "curativo", "curativo", "corpo_mole"));
         Assert.AreEqual(Refusal.ShopRefuses, a.Promote(Iara, "guerreiro"));
         Assert.AreNotEqual(Refusal.None, a.Promote(Ulric, "aprendiz"));
         Assert.AreNotEqual(Refusal.None, a.Promote(Ulric, null));
@@ -81,16 +83,53 @@ public class ClassRulesTests
         Assert.AreEqual(points, w.Points);
         Assert.AreEqual("espada_ferro", w.Worn(ItemKind.Weapon).id);
         Assert.AreEqual("broquel", w.Worn(ItemKind.Shield).id);
-        Assert.AreEqual(1, w.Skills.RankOf("nocoes"));
-        Assert.AreEqual(1, w.Skills.RankOf("curativo"));
+        Assert.AreEqual(5, w.Skills.RankOf("nocoes"));
+        Assert.AreEqual(3, w.Skills.RankOf("curativo"));
         Assert.AreEqual(0, w.SkillPoints);
-        Assert.AreEqual(7, w.SkillPointsIn(tables.Classes["aprendiz"]), "os pontos que sobraram continuam valendo");
-        Assert.AreEqual(Refusal.None, a.Learn("nocoes"));
+        CollectionAssert.AreEqual(new[] { "curativo", "corpo_mole", "", "", "", "", "", "" }, w.Bar, "os atalhos continuam nas mesmas teclas");
         Assert.AreEqual(Refusal.WrongClass, a.Promote(Ulric, "guerreiro"), "so uma vez");
         Assert.Greater(w.Stats.maxHp, before.maxHp);
         Assert.Greater(w.Stats.attack, before.attack - 1);
         LocalAuthority b = Load(data.ParseSave(SaveFile.Version, JsonUtility.ToJson(a.Snapshot(50))));
-        Assert.AreEqual((w.Class.id, w.ClassLevel, w.SkillPoints, 2), (b.State.Class.id, b.State.ClassLevel, b.State.SkillPoints, b.State.Skills.RankOf("nocoes")));
+        Assert.AreEqual((w.Class.id, w.ClassLevel, w.SkillPoints, 5), (b.State.Class.id, b.State.ClassLevel, b.State.SkillPoints, b.State.Skills.RankOf("nocoes")));
+    }
+
+    [Test]
+    public void RascunhoValeInteiroOuNaoVale()
+    {
+        CharacterSave s = data.NewCharacter();
+        s.classId = "guerreiro"; s.level = s.classLevel = 6;
+        LocalAuthority a = Load(s);
+        Assert.AreEqual(5, a.State.SkillPoints);
+        Assert.AreEqual(Refusal.NeedsSkill, a.Learn("talho", "giro"));
+        Assert.AreEqual(0, a.State.Skills.RankOf("talho"), "nada foi gasto");
+        Assert.AreEqual(Refusal.NoSkillPoints, a.State.CanLearn("talho", "talho", "talho", "talho", "talho", "talho"));
+        Assert.AreEqual(Refusal.None, a.State.CanLearn());
+        Assert.AreEqual(Refusal.None, a.Learn("talho", "talho", "giro"));
+        Assert.AreEqual((2, 1, 2), (a.State.Skills.RankOf("talho"), a.State.Skills.RankOf("giro"), a.State.SkillPoints));
+    }
+
+    [Test]
+    public void AtalhosTrocamDeLugarEFicamGravados()
+    {
+        CharacterSave s = data.NewCharacter();
+        s.classId = "guerreiro"; s.level = s.classLevel = 6;
+        LocalAuthority a = Load(s);
+        a.Learn("talho", "talho", "giro", "pericia");
+        CollectionAssert.AreEqual(new[] { "talho", "giro", "", "", "", "", "", "" }, a.State.Bar, "a passiva nao entra na barra");
+        Assert.AreEqual(Refusal.None, a.Arrange(7, "talho"));
+        Assert.AreEqual(Refusal.None, a.Arrange(1, "talho"), "troca com o giro");
+        CollectionAssert.AreEqual(new[] { "", "talho", "", "", "", "", "", "giro" }, a.State.Bar);
+        Assert.AreEqual(Refusal.SkillNotLearned, a.Arrange(0, "brado"));
+        Assert.AreEqual(Refusal.NotUsable, a.Arrange(0, "pericia"));
+        Assert.AreEqual(Refusal.UnknownSkill, a.Arrange(0, "nao_existe"));
+        Assert.AreEqual(Refusal.NotUsable, a.Arrange(8, "talho"));
+        a.Arrange(7, null);
+        LocalAuthority b = Load(data.ParseSave(SaveFile.Version, JsonUtility.ToJson(a.Snapshot(50))));
+        CollectionAssert.AreEqual(new[] { "", "talho", "", "", "", "", "", "" }, b.State.Bar);
+        // arquivo de antes dos atalhos: cada habilidade na tecla de sempre
+        CharacterSave old = a.Snapshot(50); old.bar = null;
+        CollectionAssert.AreEqual(new[] { "talho", "giro", "", "", "", "", "", "" }, Load(old).State.Bar);
     }
 
     [Test]
