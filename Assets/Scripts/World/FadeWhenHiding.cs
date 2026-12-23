@@ -6,7 +6,7 @@ namespace Solverde
     [RequireComponent(typeof(SpriteRenderer))]
     public class FadeWhenHiding : MonoBehaviour
     {
-        private const float MinAlpha = 0.42f, Rate = 4f, Margin = 0.375f;
+        private const float MinAlpha = 0.42f, Rate = 4f, Margin = 0.6f;
         private SpriteRenderer sprite;
         private float alpha = 1f;
 

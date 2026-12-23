@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using Solverde;
@@ -121,6 +122,35 @@ public class ProjectTests
         Assert.Greater(data.leash, data.sight);
     }
 
+    [Test]
+    public void PlacaSobeSoOBastanteParaNaoCobrirOutra()
+    {
+        var placed = new List<Rect> { new Rect(0f, 100f, 80f, 16f), new Rect(60f, 80f, 80f, 16f) };
+        Assert.AreEqual(0f, Paint.LiftOver(new Rect(200f, 100f, 50f, 16f), placed, 3f), "longe das outras");
+        float lift = Paint.LiftOver(new Rect(50f, 104f, 80f, 16f), placed, 3f);
+        Assert.AreEqual(43f, lift, 0.001f, "passa por cima das duas");
+        var moved = new Rect(50f, 104f - lift, 80f, 16f);
+        foreach (Rect r in placed) Assert.IsFalse(moved.Overlaps(r));
+    }
+
+    [TestCase("solverde")] [TestCase("campos_do_sul")]
+    public void ConstrucoesEArvoresNaoFechamNenhumCaminho(string mapId)
+    {
+        MapData map = MapData.Parse(Resources.Load<TextAsset>("Maps/" + mapId));
+        int cell = map.collisionCell, h = map.collision.Length, w = map.collision[0].Length;
+        // espaco de duas celulas: cabe o corpo do personagem com folga
+        bool Free(int x, int y) => x >= 0 && y >= 0 && x + 1 < w && y + 1 < h && map.collision[y][x] == '0' && map.collision[y][x + 1] == '0' && map.collision[y + 1][x] == '0' && map.collision[y + 1][x + 1] == '0';
+        var seen = new HashSet<(int x, int y)>();
+        var queue = new Queue<(int x, int y)>();
+        void Visit(int x, int y) { if (Free(x, y) && seen.Add((x, y))) queue.Enqueue((x, y)); }
+        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) Visit(map.spawnX / cell + i, map.spawnY / cell + j);
+        while (queue.Count > 0) { var (x, y) = queue.Dequeue(); Visit(x + 1, y); Visit(x - 1, y); Visit(x, y + 1); Visit(x, y - 1); }
+        bool Near(float px, float py) => seen.Any(q => Mathf.Abs((q.x + 1) * cell - px) <= 48f && Mathf.Abs((q.y + 1) * cell - py) <= 48f);
+        foreach (MapNpc n in map.npcs) Assert.IsTrue(Near(n.x, n.y), n.name);
+        foreach (MapExitData e in map.exits) Assert.IsTrue(Near(e.x + e.w / 2f, e.y + e.h / 2f), e.label);
+        foreach (MapZone z in map.zones) Assert.IsTrue(seen.Any(q => q.x * cell >= z.x && q.x * cell < z.x + z.w && q.y * cell >= z.y && q.y * cell < z.y + z.h), z.id);
+    }
+
     [TestCase("solverde", "Assets/Scenes/Solverde_City.unity")] [TestCase("campos_do_sul", "Assets/Scenes/Campos_do_Sul.unity")]
     public void CenaTemMapaCompletoSemReferenciasPerdidas(string mapId, string path)
     {
@@ -131,7 +161,7 @@ public class ProjectTests
 
         MapData map = MapData.Parse(Resources.Load<TextAsset>("Maps/" + mapId));
         Assert.AreEqual(map.npcs.Length, Object.FindObjectsByType<NpcController>().Length);
-        foreach (string layer in new[] { "Piso", "Caminhos", "Lajes", "Grama", "Vegetacao baixa", "Bloqueios" })
+        foreach (string layer in new[] { "Piso", "Caminhos", "Lajes", "Guias", "Grama", "Luz na grama", "Vegetacao baixa", "Bloqueios" })
             Assert.Greater(all.First(t => t.name == layer).GetComponent<Tilemap>().GetUsedTilesCount(), 0, layer);
         int placed = new[] { "Construcoes", "Vegetacao", "Objetos", "Elementos superiores" }.Sum(g => all.First(t => t.name == g).childCount);
         Assert.AreEqual(map.objects.Length, placed);

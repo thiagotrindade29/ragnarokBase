@@ -1,6 +1,6 @@
 // Catalogo de construcoes e objetos da cidade. Cada item vira sprite + sombra + metadados (ancora/colisao).
 import { P, rng, hash, noise, tone, clamp, Img } from './core.mjs';
-import { box, cyl, ball, cap, torus, cut, inter, roof, gable, shingles, plain, bricks, planks, facade, render, trim } from './solid.mjs';
+import { box, cyl, ball, cap, torus, cut, inter, roof, gable, shingles, plain, bricks, planks, facade, render, trim, grow } from './solid.mjs';
 import { village } from './village.mjs';
 import { FLORA, FLORA_COL } from './flora.mjs';
 import { foliage, outline, flowerDots } from './foliage.mjs';
@@ -47,7 +47,7 @@ export const CATALOG = {
       { f: box(0, 20, 5, 34, 6, 5), m: plain(P.stone, 4, 2, 0.6) }, { f: box(0, 30, 2.5, 38, 7, 2.5), m: plain(P.stone, 4, 2, 0.6) }];
     for (const x of [-126, -85, -47, 47, 85, 126]) parts.push({ f: box(x, 3, 33, 4.5, 4, 33), m: bricks(P.stone, 14, 8, 3, 3.6) }, { f: box(x, 4, 66, 6, 5, 2), m: plain(P.stone, 4.4) });
     parts.push(banner(-27, 17, 112, 15, 44, P.red), banner(27, 17, 112, 15, 44, P.red));
-    return { parts, v: { l: 144, r: 144, up: 326, down: 44, zmax: 302, back: 210 }, col: [260, 92], post: im => ivy(17, [[-126, 6, 10], [-128, 22, 9], [-122, 36, 9], [-128, 50, 8], [-118, 10, 8], [120, 4, 9], [128, 14, 8]])(im) };
+    return grow({ parts, v: { l: 144, r: 144, up: 326, down: 44, zmax: 302, back: 210 }, col: [260, 92], post: (im, at) => ivy(17, [[-126, 6, 10], [-128, 22, 9], [-122, 36, 9], [-128, 50, 8], [-118, 10, 8], [120, 4, 9], [128, 14, 8]].map(([x, z, r]) => { const q = at(x, 0, z); return [q[0] - im.ax, im.ay - q[1], r]; }))(im) }, 1.04, 1.1);
   },
   wall: () => ({ parts: [{ f: box(0, -10, 31, 64, 10, 31), m: bricks(P.stone, 14, 8, 5, 3) }, { f: box(0, -10, 62, 64, 12, 2.5), m: (x, y, z, n) => [P.stone, n[2] > 0.7 ? 2.3 : 4.4, 1.4] }, ...crenel(-64, 64, -1, 64)], v: { l: 64, r: 64, up: 102, down: 4, zmax: 78, back: 60, tile: 1 }, col: [128, 24] }),
   tower: () => ({ parts: [{ f: cyl(0, -26, 0, 104, 30, 27), m: (x, y, z, n) => { const u = Math.atan2(x, y + 26) * 28; if (Math.abs(u) < 4 && Math.abs(z - 66) < 11) return [P.black, 1.4, 0.6]; if (Math.abs(u) < 6.5 && Math.abs(z - 66) < 13.5) return [P.stone, 4.6, 1.5]; return bricks(P.stone, 13, 8, 9, 3)(u, 0, z, [0, 1, 0]); } }, { f: cyl(0, -26, 102, 112, 33, 33), m: plain(P.stone, 4, 2.4, 0.7) }, { f: (x, y, z) => { const h = clamp(1 - (z - 112) / 66, 0, 1); return Math.max((Math.hypot(x, y + 26) - 38 * Math.pow(h, 1.2)) * 0.72, 112 - z); }, m: (x, y, z) => { const u = Math.atan2(x, y + 26) * 26 + 200, v = 178 - z, r = Math.floor(v / 6), lv = v - r * 6, U = u + (r % 2) * 3.5, c = Math.floor(U / 7), lu = U - c * 7 - 3.5; let t = 3.1 + (hash(c, r, 8) - 0.5); if (lv > 5.6 - lu * lu * 0.12) t = 1.1; else if (lv > 4.2) t += 0.9; else if (lv < 1.2) t -= 0.8; return [P.blue, t, 2.6]; } }, { f: cap([0, -26, 176], [0, -26, 196], 1.2), m: plain(P.gold, 3) }, { f: (x, y, z) => Math.max(Math.abs(y + 26) - 0.9, -x, x - 18, Math.abs(z - 189) - 5 + x * 0.24) * 0.9, m: plain(P.red, 3.8, 1.6) }], v: { l: 42, r: 42, up: 226, down: 10, zmax: 198, back: 110 }, col: [58, 44] }),

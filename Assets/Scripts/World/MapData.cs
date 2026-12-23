@@ -14,7 +14,7 @@ namespace Solverde
     {
         public string id, name, scene;
         public int width, height, tile, mosaicX, mosaicY, spawnX, spawnY, collisionCell;
-        public int[] ground, dirt, flag, grass, decals;
+        public int[] ground, dirt, flag, curb, grass, sun, decals;
         public int[] ambient;
         public float shadowAlpha, glow;
         public MapObject[] objects;

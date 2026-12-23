@@ -26,7 +26,7 @@ Transform:
   m_GameObject: {fileID: 748538501404294771}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.125, y: 1, z: 0}
+  m_LocalPosition: {x: 1.25, y: 1.1875, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -50,7 +50,7 @@ MonoBehaviour:
   m_Light2DProvider:
     rid: -2
   m_SelectionSources:
-    rid: 3388703050972528694
+    rid: 3388703056702472257
   m_FalloffIntensity: 0.5
   m_Color: {r: 1, g: 0.84, b: 0.51, a: 1}
   m_Intensity: 0.5
@@ -98,7 +98,7 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
-    - rid: 3388703050972528694
+    - rid: 3388703056702472257
       type: {class: Light2DProviderSources, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
       data:
         m_SelectedHashCode: 3
@@ -195,7 +195,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 6.03125, y: 7.21875}
+  m_Size: {x: 6.625, y: 8.3125}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -260,17 +260,17 @@ BoxCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 1.0625}
+  m_Offset: {x: 0, y: 1.171875}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.51295334, y: 0.038961038}
-    oldSize: {x: 6.03125, y: 7.21875}
-    newSize: {x: 6.03125, y: 7.21875}
+    pivot: {x: 0.509434, y: 0.037593983}
+    oldSize: {x: 6.625, y: 8.3125}
+    newSize: {x: 6.625, y: 8.3125}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0
   m_AutoTiling: 0
-  m_Size: {x: 5.625, y: 2.125}
+  m_Size: {x: 6.1875, y: 2.34375}
   m_EdgeRadius: 0
 --- !u!1 &8034882665853950089
 GameObject:
@@ -358,7 +358,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 7.65625, y: 4.5625}
+  m_Size: {x: 8.8125, y: 5.25}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1

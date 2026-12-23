@@ -86,7 +86,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 2.40625, y: 0.75}
+  m_Size: {x: 3.09375, y: 0.875}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -103,6 +103,7 @@ GameObject:
   - component: {fileID: 6722506078259628092}
   - component: {fileID: 5421898157380402626}
   - component: {fileID: 5463668858045311118}
+  - component: {fileID: 3825480696622175733}
   - component: {fileID: 6213927024006415452}
   m_Layer: 0
   m_Name: tree_small
@@ -181,7 +182,7 @@ SpriteRenderer:
   m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
-  m_Size: {x: 2.5, y: 2.6875}
+  m_Size: {x: 3.15625, y: 3.375}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
@@ -200,6 +201,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Solverde::Solverde.YSort
   dynamic: 0
+--- !u!114 &3825480696622175733
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6721518033633006909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23968d3e5ba945740ae88661c1f89ba3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Solverde::Solverde.FadeWhenHiding
 --- !u!61 &6213927024006415452
 BoxCollider2D:
   m_ObjectHideFlags: 0
@@ -237,9 +250,9 @@ BoxCollider2D:
   m_Offset: {x: 0, y: 0.140625}
   m_SpriteTilingProperty:
     border: {x: 0, y: 0, z: 0, w: 0}
-    pivot: {x: 0.45, y: 0.069767445}
-    oldSize: {x: 2.5, y: 2.6875}
-    newSize: {x: 2.5, y: 2.6875}
+    pivot: {x: 0.47524753, y: 0.09259259}
+    oldSize: {x: 3.15625, y: 3.375}
+    newSize: {x: 3.15625, y: 3.375}
     adaptiveTilingThreshold: 0.5
     drawMode: 0
     adaptiveTiling: 0

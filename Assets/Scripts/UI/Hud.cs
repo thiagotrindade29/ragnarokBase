@@ -20,6 +20,7 @@ namespace Solverde
 
         private readonly List<Notice> notices = new List<Notice>();
         private readonly List<Number> numbers = new List<Number>();
+        private readonly Dictionary<UnityEngine.Object, float> signLifts = new Dictionary<UnityEngine.Object, float>();
         private Action afterFade;
         private float veil;
         private NpcController speaker;
@@ -29,6 +30,8 @@ namespace Solverde
         public NpcController Hovered { get; set; }
         public MonsterController HoveredMonster { get; set; }
         public LootDrop HoveredLoot { get; set; }
+        /// <summary>Lugar das placas no ultimo quadro desenhado.</summary>
+        public List<Rect> SignRects { get; } = new List<Rect>();
         public Windows Windows { get; } = new Windows();
         public bool ShowDefeat { get; set; }
         public bool IsTalking => speaker != null;
@@ -79,9 +82,7 @@ namespace Solverde
             Begin();
             float k = K;
 
-            foreach (NpcController npc in NpcController.All)
-                if (!string.IsNullOrEmpty(npc.sign) && npc != speaker) NpcSign(npc);
-            foreach (MapExit exit in MapExit.All) Sign(exit.label, exit.transform.position + Vector3.up * 1.1f);
+            Signs();
             foreach (MonsterController m in MonsterController.All) Monster(m);
             if (player != null) Name(player.position, playerName, Color.white);
             if (HoveredLoot != null) Name(HoveredLoot.Position, HoveredLoot.Item.name, Color.white);
@@ -166,7 +167,30 @@ namespace Solverde
 
         private static void Name(Vector3 world, string text, Color color) => Outlined(world, 3f * K, text, 10f, color);
 
-        private static void NpcSign(NpcController npc) => Paint.Sign(npc.sign, npc.transform.position + Vector3.up * (1.95f * CharacterAnimator.Scale));
+        // saidas e lojas ficam no lugar; quem passeia sobe a propria placa quando encosta em outra
+        private void Signs()
+        {
+            SignRects.Clear();
+            foreach (MapExit exit in MapExit.All) SignOf(exit, exit.label, exit.transform.position + Vector3.up * 1.1f);
+            foreach (NpcController npc in NpcController.All) if (npc.wanderRadius <= 0f) NpcSign(npc);
+            foreach (NpcController npc in NpcController.All) if (npc.wanderRadius > 0f) NpcSign(npc);
+        }
+
+        private void NpcSign(NpcController npc)
+        {
+            if (!string.IsNullOrEmpty(npc.sign) && npc != speaker) SignOf(npc, npc.sign, npc.transform.position + Vector3.up * (1.95f * CharacterAnimator.Scale));
+        }
+
+        private void SignOf(UnityEngine.Object owner, string text, Vector3 world)
+        {
+            Rect r = SignRect(text, world);
+            float lift = LiftOver(r, SignRects, 3f * K);
+            if (signLifts.TryGetValue(owner, out float before)) lift = Mathf.MoveTowards(before, lift, 90f * K * Time.unscaledDeltaTime);
+            signLifts[owner] = lift;
+            r.y -= lift;
+            SignRects.Add(r);
+            Sign(text, r);
+        }
 
     }
 }

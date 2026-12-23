@@ -61,7 +61,7 @@ public class BasatuPlayTests
     private static MonsterController Alone(float distance)
     {
         foreach (MonsterArea a in Object.FindObjectsByType<MonsterArea>()) a.enabled = false;
-        MonsterController m = Guards[0];
+        MonsterController m = CombatTestExtensions.Pick(Basatu);
         foreach (MonsterController o in MonsterController.All.Where(q => q != m).ToArray()) o.gameObject.SetActive(false);
         m.Body.Mover.Stop();
         Hero.Mover.Stop();
@@ -142,7 +142,7 @@ public class BasatuPlayTests
     [UnityTest, Timeout(180000)]
     public IEnumerator CacaRealNoNivel7([Values("mob_basatu", "mob_espinhaco")] string id)
     {
-        Hero.transform.position = Near(MonsterController.All.First(m => m.Data.id == id), 3f);
+        Hero.transform.position = Near(CombatTestExtensions.Pick(id), 3f);
         input.Target = Hero.Position;
         float start = Time.time, next = 0f;
         int kills = 0, fallen = 0, taken = 0, hp = Hero.Fighter.Hp, first = Progress.Hero.Level, need = Progress.Hero.ExpToNext;

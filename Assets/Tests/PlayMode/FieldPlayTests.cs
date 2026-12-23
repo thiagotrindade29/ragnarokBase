@@ -233,6 +233,12 @@ public class FieldPlayTests
 internal static class CombatTestExtensions
 {
     /// <summary>Derrota o monstro com golpes do jogador, pelo mesmo caminho do jogo.</summary>
+    /// <summary>
+    /// Um monstro da especie, sempre da mesma area. A ordem em MonsterController.All muda quando a cena e refeita,
+    /// e metade de "rochas_sul" fica sob a barra de habilidades, onde o clique pega a interface.
+    /// </summary>
+    public static MonsterController Pick(string id) => MonsterController.All.Where(m => m.Data.id == id).OrderBy(m => m.GetComponentInParent<MonsterArea>().areaId == "pedreira_leste" ? 0 : 1).First();
+
     public static void DefeatedByHero(this MonsterController m) { while (!m.Body.Dead) m.Body.Receive(PlayerController.Body, new Fighter(Hammer).Strike(m.Body.Fighter, new Sure())); }
 
     private static readonly Stats Hammer = new Stats { maxHp = 1, attack = 30, accuracy = 100, interval = 1f, range = 99f };

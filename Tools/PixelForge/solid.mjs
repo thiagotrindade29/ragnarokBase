@@ -111,18 +111,27 @@ export function facade(w, f) {
     if (z < (f.base ?? 9)) return br(x, y, z, n);
     if (z < (f.base ?? 9) + 3.2) return [wd, z > (f.base ?? 9) + 2 ? 4.2 : 2.8, 2];
     // vigas
-    const beam = (d, k = 1.9) => Math.abs(d) < k ? (d > k - 1.1 ? 1.9 : d < -k + 1.1 ? 4.2 : 3.1) : -1;
+    const beam = (d, k = 2.4) => Math.abs(d) < k ? (d > k - 1.1 ? 1.9 : d < -k + 1.1 ? 4.2 : 3.1) : -1;
     let t = beam(-(E - 2 - Math.abs(X)) * Math.sign(X || 1)); if (t > 0) return [wd, t, 2];
     for (const b of f.beams || []) if ((t = beam(-(z - b))) > 0) return [wd, t, 2];
-    for (const p of f.posts || []) if ((t = beam(X - p, 1.6)) > 0) return [wd, t, 2];
+    for (const p of f.posts || []) if ((t = beam(X - p, 2)) > 0) return [wd, t, 2];
     for (const [x0, z0, x1, z1] of f.braces || []) {
       const L = Math.hypot(x1 - x0, z1 - z0), s = ((X - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / L, d = ((X - x0) * (z1 - z0) - (z - z0) * (x1 - x0)) / L;
-      if (s > 0 && s < L && (t = beam(d, 1.6)) > 0) return [wd, t, 2];
+      if (s > 0 && s < L && (t = beam(d, 2)) > 0) return [wd, t, 2];
     }
     const nz = noise(x / 9, z / 6, 12);
     return [wall, 3.55 + (nz > 0.72 ? -0.75 : nz < 0.2 ? 0.5 : 0) - (hash(x, z, 3) > 0.985 ? 0.9 : 0), 2.3];
   };
 }
+
+// aumenta o porte de uma peca sem esticar pixels: a forma cresce e a textura e desenhada de novo. kx = planta, kz = altura
+export const grow = (c, kx, kz = kx) => {
+  const u = Math.min(kx, kz), up = q => Math.ceil(q), v = c.v;
+  return { ...c, parts: c.parts.filter(Boolean).map(({ f, m }) => ({ f: (x, y, z) => f(x / kx, y / kx, z / kz) * u, m: (x, y, z, n) => m(x / kx, y / kx, z / kz, n) })),
+    v: { ...v, l: up(v.l * kx), r: up(v.r * kx), up: up(v.up * kz), down: up(v.down * kx), zmax: up((v.zmax ?? v.up) * kz), back: up((v.back ?? 120) * kx) },
+    col: c.col && c.col.map(q => Math.round(q * kx)), dim: c.dim && c.dim.map(q => q * kx), light: c.light && [Math.round(c.light[0] * kx), Math.round(c.light[1] * kz)],
+    post: c.post && ((im, at = (x, y, z) => [Math.round(im.ax + x), Math.round(im.ay + y - z)]) => c.post(im, (x, y, z) => at(x * kx, y * kx, z * kz))) };
+};
 
 // ---------- render ----------
 // parts: [{f, m, b?}]  view: {l,r,up,down} em px ao redor da ancora
@@ -168,7 +177,8 @@ export function render(parts, v, opt = {}) {
   if (!opt.noShadow) {
     const ext = Math.ceil(zt * 0.75), g = v.back ?? 120; shadow = new Img(W + ext, g + v.down); shadow.ax = v.l; shadow.ay = g;
     for (let y = 0; y < shadow.h; y++) for (let x = 0; x < shadow.w; x++) {
-      const gx = x - v.l + 0.5, gy = y - g + 0.5; if (ds(gx, gy, 0.6) < 0.4 || march(gx, gy, 0.6)) shadow.set(x, y, SHADOW);
+      const gx = x - v.l + 0.5, gy = y - g + 0.5; const e = ds(gx, gy, 0.6); // projetada + contato pontilhado no pe do objeto
+      if (e < 1.4 || (e < 4.5 && (x + y) % 2 === 0) || march(gx, gy, 0.6)) shadow.set(x, y, SHADOW);
     }
   }
   im.ax = v.l; im.ay = v.up;

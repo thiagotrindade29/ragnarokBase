@@ -1,6 +1,6 @@
 // Base comum dos mapas: terreno, colisao, vegetacao espontanea e gravacao do JSON lido pelo Unity.
 import fs from 'node:fs'; import path from 'node:path';
-import { ART, ROOT, rng, noise } from './core.mjs';
+import { ART, ROOT, rng, noise, hash } from './core.mjs';
 export const T = 32;
 const meta = Object.fromEntries(JSON.parse(fs.readFileSync(path.join(ART, 'objects.json'), 'utf8')).objects.map(o => [o.id, o]));
 
@@ -16,6 +16,15 @@ const inRow = f => (x, y) => +f(x, y), isFlag = inRow((x, y) => paved(x, y)), is
 const near = (f, x, y) => f(x, y) || f(x + 1, y) || f(x - 1, y) || f(x, y + 1) || f(x, y - 1), dirtU = inRow((x, y) => isDirt(x, y) || (isGrass(x, y) && near(isDirt, x, y) && !near((a, b) => street(a, b) || paved(a, b), x, y))), flagU = inRow((x, y) => isFlag(x, y) || (isGrass(x, y) && near(isFlag, x, y) && !near(street, x, y)));
 const ground = [], dirt = [], flag = [], grass = [], decals = [], R = rng(seed), mask = (f, x, y) => f(x, y) | f(x + 1, y) << 1 | f(x, y + 1) << 2 | f(x + 1, y + 1) << 3;
 for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const ph = (x % 4) + (y % 4) * 4, q = f => { const m = mask(f, x, y); return m ? m * 16 + ph : -1; }, g = mask(isGrass, x, y), r = R(); ground.push((y % 8) * 8 + x % 8); dirt.push(q(dirtU)); flag.push(q(flagU)); grass.push(q(isGrass)); decals.push(g === 15 ? (r < .3 ? (R() * 5) | 0 : r < .4 ? 5 + ((R() * 7) | 0) : -1) : g === 0 && r < .05 ? 14 : -1); }
+
+// guias so onde rua ou lajes encostam na grama; manchas de luz so em grama cheia; detalhes do piso por sorteio proprio (nao mexe no plantio)
+const curb = [], sun = [], hard = (x, y) => street(x, y) || paved(x, y), corners = (f, x, y) => mask(inRow(f), x, y), lum = s => (x, y) => { const v = noise(x / 4.6, y / 3.8, seed + 5) * .68 + noise(x / 1.7, y / 1.5, seed + 6) * .32; return (s > 0 ? v > .57 : v < .4) && corners(isGrass, x, y) === 15 && corners(isGrass, x - 1, y - 1) === 15; };
+for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+  const ph = (x % 4) + (y % 4) * 4, i = y * W + x, g = mask(isGrass, x, y), hi = corners(lum(1), x, y), lo = corners(lum(-1), x, y), r = hash(x, y, seed + 7), k = hash(y, x, seed + 8);
+  curb.push(g && g < 15 && corners(hard, x, y) && !mask(isDirt, x, y) ? g * 16 + ph : -1);
+  sun.push(g !== 15 ? -1 : hi ? hi * 16 + ph : lo ? 256 + lo * 16 + ph : -1);
+  if (g === 0 && decals[i] < 0) { const s = corners(street, x, y), d = mask(isDirt, x, y); if (d === 15) decals[i] = r < .2 ? 24 + (k * 4 | 0) : r < .28 ? 28 + (k * 3 | 0) : r < .34 ? 21 + (k * 3 | 0) : -1; else if (!d && s) decals[i] = r < .2 ? 16 + (k * 5 | 0) : r < .26 ? 21 + (k * 3 | 0) : r < .29 ? 31 : -1; }
+}
 
 const objects = [], put = (id, x, y) => { if (!meta[id]) throw new Error('objeto desconhecido ' + id); objects.push({ id, x: Math.round(x * T), y: Math.round(y * T) }); };
 const P = (id, ...xy) => xy.forEach(([x, y]) => put(id, x, y));
@@ -49,7 +58,7 @@ const seen = new Uint8Array(cw * ch), q = [(spawn.y / cell | 0) * cw + (spawn.x 
 for (let c = 0; c < cw * ch; c++) if (!seen[c]) blocked[c] = 1; // bolsoes fechados: o clique vai ao ponto livre mais proximo
 const rows = []; for (let y = 0; y < ch; y++) rows.push(Array.from(blocked.subarray(y * cw, (y + 1) * cw)).join(''));
 for (const e of exits) { let free = 0; for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const X = x * cell + 8, Y = y * cell + 8; if (X > e.x && X < e.x + e.w && Y > e.y && Y < e.y + e.h && !blocked[y * cw + x]) free++; } if (!free) throw new Error('saida inalcancavel: ' + e.to); }
-const map = { id, name, scene, width: W, height: H, tile: T, mosaicX: 0, mosaicY: 0, spawnX: spawn.x, spawnY: spawn.y, ambient: [250, 232, 218], shadowAlpha: .42, glow: 1.5, ground, dirt, flag, grass, decals, objects, npcs, zones, exits, collisionCell: cell, collision: rows, ...extra };
+const map = { id, name, scene, width: W, height: H, tile: T, mosaicX: 0, mosaicY: 0, spawnX: spawn.x, spawnY: spawn.y, ambient: [250, 232, 218], shadowAlpha: .42, glow: 1.5, ground, dirt, flag, curb, grass, sun, decals, objects, npcs, zones, exits, collisionCell: cell, collision: rows, ...extra };
 const f = path.join(ROOT, 'Assets', 'Resources', 'Maps', id + '.json'); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(map));
 const far = npcs.filter(p => !seen[(p.y / cell | 0) * cw + (p.x / cell | 0)]), g = grass.filter(v => v >= 240).length;
 console.log(`${name}: objetos ${objects.length}, npcs ${npcs.length}, inalcancaveis: ${far.map(p => p.name).join(', ') || 'nenhum'}, grama ${(g / (W * H) * 100).toFixed(0)}%`);

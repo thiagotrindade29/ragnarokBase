@@ -209,6 +209,20 @@ public class CityPlayTests
     }
 
     [UnityTest]
+    public IEnumerator PlacasDosMoradoresNaoSeCobrem()
+    {
+        // junta quem passeia com uma lojista: o caso que se via na praca
+        NpcController shop = NpcController.All.First(n => n.displayName == "Mirela"), walker = NpcController.All.First(n => n.displayName == "Sylwen");
+        player.transform.position = shop.transform.position + Vector3.down * 2f;
+        walker.wanderRadius = 0.01f;
+        walker.transform.position = shop.transform.position + new Vector3(1.2f, 0.1f);
+        yield return new WaitForSeconds(1.5f);
+        List<Rect> signs = Hud.Current.SignRects;
+        Assert.Greater(signs.Count, 5);
+        for (int i = 0; i < signs.Count; i++) for (int j = 0; j < i; j++) Assert.IsFalse(signs[i].Overlaps(signs[j]), i + " cobre " + j);
+    }
+
+    [UnityTest]
     public IEnumerator OrdemVisualSegueOsPes()
     {
         Transform tree = GameObject.Find("Vegetacao").GetComponentsInChildren<Transform>().First(t => t.name.StartsWith("tree_ancient"));
@@ -228,10 +242,10 @@ public class CityPlayTests
     [UnityTest]
     public IEnumerator CopasETelhadosFicamTranslucidos()
     {
-        foreach (string id in new[] { "tree_ancient", "inn_tavern" })
+        foreach (string id in new[] { "tree_ancient", "inn_tavern", "bush_big", "tree_sapling" })
         {
             var r = Object.FindObjectsByType<FadeWhenHiding>().First(f => f.name.StartsWith(id)).GetComponent<SpriteRenderer>();
-            player.transform.position = r.transform.position + Vector3.up * 1.6f;
+            player.transform.position = r.transform.position + Vector3.up * Mathf.Min(1.6f, r.bounds.size.y * 0.4f);
             yield return new WaitForSeconds(0.5f);
             Assert.That(r.color.a, Is.LessThan(0.5f), id);
             player.transform.position = r.transform.position + Vector3.down * 2f;

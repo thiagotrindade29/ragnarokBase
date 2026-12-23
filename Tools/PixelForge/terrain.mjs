@@ -66,8 +66,13 @@ export function dirt(N = 128) {
     const v = noise(x / 16, y / 8, 31, 8) * 0.6 + noise(x / 4, y / 4, 32, N / 4) * 0.4;
     T[y * N + x] = 3.6 + (v > 0.66 ? 0.9 : v < 0.27 ? -0.7 : 0);
   }
-  for (let k = 0; k < 38; k++) {
-    const x = R() * N, y = R() * N, r = 1.2 + R() * 2.6;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { // graos e torroes
+    const h = hash(x >> 1, y, 34); if (h > 0.965) { T[y * N + x] += 1; } else if (h < 0.03) T[y * N + x] -= 1;
+    if (Math.abs(noise(x / 16, y / 16, 35, 8) - 0.5) < 0.012) T[y * N + x] -= 0.9; // rachaduras finas
+  }
+  const heap = Array.from({ length: 9 }, () => [R() * N, R() * N]);
+  for (let k = 0; k < 64; k++) {
+    const g = heap[k % 9], x = k < 48 ? g[0] + (R() - .5) * 26 : R() * N, y = k < 48 ? g[1] + (R() - .5) * 16 : R() * N, r = (k < 48 ? 0.9 : 1.4) + R() * (k % 6 ? 1.5 : 2.6);
     for (let j = -4; j <= 4; j++) for (let i = -5; i <= 5; i++) {
       const d = Math.hypot(i / 1.25, j);
       if (d < r) T[mod(y + j | 0, N) * N + mod(x + i | 0, N)] = d > r - 1 ? (i + j > 0 ? 2 : 5) : 4.6;
@@ -78,17 +83,40 @@ export function dirt(N = 128) {
   return im;
 }
 
+// ---------- bordas organicas (valem para grama, terra, lajes e guias) ----------
+const wobble = (X, Y) => (noise(X / 12.8, Y / 12.8, 53, 10) - 0.5) * 0.34 + (noise(X / 8, Y / 8, 51, 16) - 0.5) * 0.3 + (noise(X / 3.2, Y / 3.2, 52, 40) - 0.5) * 0.2;
+const field = (shape, x, y) => { // 0..1 dentro do tile, a partir dos quatro cantos
+  const u = (x + 0.5) / TILE, v = (y + 0.5) / TILE, s = t => t * t * (3 - 2 * t), c = [shape & 1, shape >> 1 & 1, shape >> 2 & 1, shape >> 3 & 1];
+  return (c[0] * (1 - s(u)) + c[1] * s(u)) * (1 - s(v)) + (c[2] * (1 - s(u)) + c[3] * s(u)) * s(v) - 0.5;
+};
+const eachTile = (rows, fn) => { const out = new Img(16 * TILE, rows * TILE); for (let s = 0; s < rows; s++) for (let p = 0; p < 16; p++) for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) { const c = fn(s, (p % 4) * TILE + x, (p >> 2) * TILE + y, x, y); if (c) out.set(p * TILE + x, s * TILE + y, c[0], c[1] ?? 255); } return out; };
+
+// guia de pedra entre a rua e a grama. A grama passa por cima: em alguns trechos ela cobre a guia
+export function curb() {
+  const st = cobble(128, 9, 33, P.flag, 4.3);
+  return eachTile(16, (s, X, Y, x, y) => {
+    if (s === 0 || s === 15) return null; const f = field(s, x, y), in_ = -0.36 + (noise(X / 6, Y / 6, 58, 128 / 6 | 0) - 0.5) * 0.1;
+    if (f < in_ - 0.07) return f > in_ - 0.13 ? [[40, 28, 60], 110] : null;
+    if (noise(X / 16, Y / 16, 59, 8) > 0.74) return null; // pedras que faltam
+    if (f < in_) return [tone(P.sett, 0.6)];
+    const c = st.get(X & 127, Y & 127); return [noise(X / 9, Y / 9, 60, 14) > 0.7 && c[0] < 150 ? tone(P.moss, 2 + hash(X, Y, 6) * 1.6) : c];
+  });
+}
+// manchas de sol (linhas 0-15) e de sombra fresca (16-31) sobre a grama: a posicao vem do mapa, entao o desenho nao se repete
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+export function sun(g) {
+  return eachTile(32, (row, X, Y, x, y) => {
+    const s = row & 15, dark = row > 15; if (!s) return null;
+    const f = s === 15 ? 0.5 : field(s, x, y) + wobble(X, Y) * 0.8, d = f * 2.6 + 0.15 - BAYER[(Y & 3) * 4 + (X & 3)] / 16; if (d < 0) return null;
+    const b = g.get(X & 127, Y & 127), t = P.grass.findIndex(q => q[0] === b[0] && q[1] === b[1]);
+    return [dark ? tone(P.grass, Math.max(1, t - 1)) : hash(X >> 1, Y >> 1, 9) > 0.8 ? tone(P.lime, Math.min(5, t + 0.6)) : tone(P.grass, Math.min(5, t + 1))];
+  });
+}
+
 // ---------- transicao dual-grid: linhas = 16 formas (bits TL1 TR2 BL4 BR8), colunas = 16 fases (4x4) ----------
 export function transitions(tex, ramp, tuft) {
   const out = new Img(16 * TILE, 16 * TILE), N = 128;
-  const inside = (shape, X, Y, x, y) => {
-    if (shape === 0) return -1; if (shape === 15) return 1;
-    const u = (x + 0.5) / TILE, v = (y + 0.5) / TILE, s = t => t * t * (3 - 2 * t);
-    const c = [shape & 1, shape >> 1 & 1, shape >> 2 & 1, shape >> 3 & 1];
-    const f = (c[0] * (1 - s(u)) + c[1] * s(u)) * (1 - s(v)) + (c[2] * (1 - s(u)) + c[3] * s(u)) * s(v);
-    const n = (noise(X / 8, Y / 8, 51, 16) - 0.5) * 0.42 + (noise(X / 3.2, Y / 3.2, 52, 40) - 0.5) * 0.2;
-    return f - 0.5 + n;
-  };
+  const inside = (shape, X, Y, x, y) => shape === 0 ? -1 : shape === 15 ? 1 : field(shape, x, y) + wobble(X, Y);
   for (let s = 0; s < 16; s++) for (let p = 0; p < 16; p++) {
     const px = (p % 4) * TILE, py = (p >> 2) * TILE;
     for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
@@ -99,6 +127,7 @@ export function transitions(tex, ramp, tuft) {
         else if (f < 0.12 && tuft) c = tone(ramp, hash(X >> 1, Y >> 2, 8) > 0.45 ? 5 : 4);
         out.set(ox, oy, c);
       } else if (f > -0.09) out.set(ox, oy, [40, 28, 60], 110); // sombra de contato
+      else if (tuft && f > -0.3 && noise(X / 3.2, Y / 3.2, 56, 40) > 0.76 + (-f - 0.09)) out.set(ox, oy, tone(P.moss, 2.2 + hash(X, Y, 7) * 2)); // grama solta que avanca sobre o caminho
     }
   }
   return out;
@@ -106,7 +135,7 @@ export function transitions(tex, ramp, tuft) {
 
 // decalques de chao: tufos, flores, folhas, pedras (32x32 cada)
 export function decals() {
-  const n = 16, out = new Img(n * TILE, TILE), R = rng(77);
+  const n = 32, out = new Img(n * TILE, TILE), R = rng(77);
   const flowers = [P.red, P.gold, P.white, P.purple, P.pink, P.blue];
   for (let k = 0; k < n; k++) {
     const ox = k * TILE, S = (x, y, c) => { if (x >= 0 && y >= 0 && x < 32 && y < 32) out.set(ox + (x | 0), y | 0, c); };
@@ -127,8 +156,16 @@ export function decals() {
         const cx = 7 + R() * 18, cy = 10 + R() * 14, r = 2.5 + R() * 3;
         for (let j = -7; j <= 7; j++) for (let i = -8; i <= 8; i++) { const d = Math.hypot(i / 1.3, j); if (d < r) S(cx + i, cy + j, tone(P.stone, d > r - 1.1 ? 1.3 : 3.6 - (i * 0.5 + j) * 0.65)); }
       }
+    } else if (k >= 16 && k < 21) { // capim entre as pedras da rua
+      const m = 3 + k % 3; for (let q = 0; q < m; q++) { const cx = 5 + R() * 22, cy = 9 + R() * 19; for (let i = 0; i < 9; i++) S(cx + (R() - .5) * 9, cy + (R() - .5) * 4, tone(P.moss, 2 + R() * 1.6)); for (let b = 0; b < 5; b++) blade(cx + (b - 2) * 1.3, cy, 3 + R() * 4, (b - 2) * 0.5, 2.2); }
+    } else if (k >= 21 && k < 24) { // pedras soltas e lascas
+      for (let q = 0; q < 7; q++) { const cx = 4 + R() * 24, cy = 6 + R() * 21, r = 0.9 + R() * 1.7; for (let j = -3; j <= 3; j++) for (let i = -4; i <= 4; i++) { const d = Math.hypot(i / 1.3, j); if (d < r) S(cx + i, cy + j, tone(P.flag, 4.4 - (i * 0.6 + j) * 0.8)); else if (d < r + 0.8 && j > 0) S(cx + i, cy + j, tone(P.sett, 0.8)); } }
+    } else if (k >= 24 && k < 28) { // terra: marcas de roda e pegadas
+      const sl = (k - 25.5) * 0.12; for (const o of [9, 21]) for (let x = 0; x < 32; x++) { const y = o + (x - 16) * sl + Math.sin(x / 7 + k) * 0.8; if (hash(x >> 2, o, k) > 0.24) { S(x, y, tone(P.dirt, 2.7)); if (hash(x, o, k) > 0.35) S(x, y + 1, tone(P.dirt, 2.2)); if (hash(x, o, k + 9) > 0.5) S(x, y + 2, tone(P.dirt, 4.7)); } }
+    } else if (k >= 28 && k < 31) { // tufos secos na terra
+      for (let q = 0; q < 2 + k % 2; q++) { const cx = 7 + R() * 18, cy = 12 + R() * 14; for (let i = 0; i < 8; i++) S(cx + (R() - .5) * 11, cy + 1 + R() * 2, tone(P.dirt, 2)); for (let b = 0; b < 8; b++) { const h = 4 + R() * 5, l = (b - 3.5) * 0.5; for (let i = 0; i < h; i++) S(cx + (b - 4) * 1.1 + l * (i * i) / (h * 2.2), cy - i, tone(k === 30 ? P.thatch : P.lime, i === 0 ? 1 : 2 + (i / h) * 2)); } }
     } else for (let q = 0; q < 9; q++) { // folhas caidas
-      const cx = 3 + R() * 26, cy = 4 + R() * 24, r = k === 14 ? P.leaf : P.blossom, t = 3 + R() * 2;
+      const cx = 3 + R() * 26, cy = 4 + R() * 24, r = k === 14 ? P.leaf : k === 31 ? P.autumn : P.blossom, t = 3 + R() * 2;
       S(cx, cy, tone(r, t)); S(cx + 1, cy, tone(r, t + 1)); if (R() > 0.4) S(cx + 1, cy + 1, tone(r, t - 1));
     }
   }
@@ -180,6 +217,8 @@ export function build() {
   transitions(g, P.grass, true).save(path.join(T, 'tiles_grass.png'));
   transitions(d, P.dirt, false).save(path.join(T, 'tiles_dirt.png'));
   transitions(flag(), P.flag, false).save(path.join(T, 'tiles_flag.png'));
+  curb().save(path.join(T, 'tiles_curb.png'));
+  sun(g).save(path.join(T, 'tiles_sun.png'));
   decals().save(path.join(T, 'tiles_decals.png'));
 }
 if (process.argv[2] === 'run') build();

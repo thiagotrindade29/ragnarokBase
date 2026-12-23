@@ -1,5 +1,5 @@
 // Natureza v2: folhas desenhadas uma a uma, arvores de varios portes e plantas rasteiras.
-import { Img, P, rng, hash, noise, tone, clamp } from './core.mjs';
+import { Img, P, SHADOW, rng, hash, noise, tone, clamp } from './core.mjs';
 import { render, cap, trim, ball, cyl, inter, cut } from './solid.mjs';
 import { outline, blobShadow, flowerDots } from './foliage.mjs';
 
@@ -24,36 +24,49 @@ export function canopy(im, blobs, ramp, { seed = 1, dens = 0.075, leaf = BIG, li
 const bark = (ramp, b = 2.5) => (x, y, z) => { const s = Math.sin(x * 1.1 + noise(x / 4, z / 14, 4) * 7); return [ramp, b + (s > 0.5 ? -1.2 : s < -0.6 ? 0.7 : 0) + (hash(x, z >> 2, 5) > 0.92 ? -0.8 : 0), 3.2]; };
 const mossBark = b => (x, y, z, n) => z < 16 && noise(x / 5, z / 5, 9) > 0.55 && x < 4 ? [P.moss, 3, 2.4] : b(x, y, z, n);
 
-// k = porte (0.5 muda ... 1.6 anciao)
+// Copa em tres camadas de massas sobrepostas, com vaos escuros entre elas e tronco aparente. k = porte (.36 muda ... 1.2 anciao)
+const { sin, cos, abs, max, min, hypot, sqrt, PI, round, floor, ceil } = Math;
 export function tree(ramp, seed, k = 1, { shape = 'round', fruit, wood = P.wood } = {}) {
-  const R = rng(seed), W = Math.ceil(190 * k + 30), H = Math.ceil(205 * k + 30), ax = W >> 1, ay = H - 14, im = new Img(W, H), tr = 7.5 * k + (k > 1.2 ? 4 : 0), th = (shape === 'tall' ? 50 : 38) * k, lean = (R() - 0.5) * 12 * k;
-  const parts = [cap([0, 0, 0], [lean, 0, th + 28 * k], tr, tr * 0.6), cap([lean * .6, 0, th * .6], [lean - 32 * k, -2, th + 30 * k], tr * .55, tr * .25), cap([lean * .6, 0, th * .7], [lean + 32 * k, 0, th + 32 * k], tr * .5, tr * .25)];
-  const roots = k > 1.2 ? 10 : 6; for (let i = 0; i < roots; i++) { const a = i / roots * 6.28 + R() * .5, l = tr * (1.6 + R() * .7); parts.push(cap([0, 0, tr * .9], [Math.cos(a) * l, Math.sin(a) * l * .6, 0], tr * .5, tr * .13)); }
-  const hw = Math.min(ax, Math.ceil(44 * k + 6)); im.blit(render(parts.map(f => ({ f, m: mossBark(bark(wood)) })), { l: hw, r: hw, up: Math.ceil(100 * k), down: 13 }, { noShadow: true }).im, ax - hw, ay - Math.ceil(100 * k));
-  const cx = ax + lean, cy = ay - th - 50 * k, blobs = [], sx = shape === 'tall' ? .72 : shape === 'wide' ? 1.15 : 1, sy = shape === 'tall' ? 1.3 : shape === 'wide' ? .82 : 1, add = (x, y, r, z) => blobs.push({ x: Math.round(cx + x * k * sx), y: Math.round(cy + y * k * sy), r: Math.max(5, Math.round(r * k)), z });
-  for (let i = 0; i < 6; i++) { const a = 3.3 + i / 5 * 2.9 + (R() - .5) * .35; add(Math.cos(a) * (36 + R() * 10), Math.sin(a) * (30 + R() * 8), 20 + R() * 7, 0); }
-  add(-8 + R() * 16, -10, 32, 1); for (let i = 0; i < 5; i++) add(-46 + i * 23 + (R() - .5) * 10, 8 + (R() - .5) * 14 + (i % 2) * 9, 17 + R() * 8, 1 + (i % 2)); for (let i = 0; i < 3; i++) add(-22 + i * 22 + (R() - .5) * 8, 27 + (R() - .5) * 7, 14 + R() * 5, 3);
-  const c = new Img(W, H); canopy(c, blobs, ramp, { seed, leaf: k < 0.7 ? MID : BIG, dens: k < 0.7 ? 0.13 : 0.075 });
-  if (fruit) for (let i = 0; i < 16; i++) { const b = blobs[(R() * blobs.length) | 0], x = b.x + (R() - .5) * b.r * 1.4 | 0, y = b.y + (R() - .5) * b.r | 0; if (c.alpha(x, y)) for (const [i, j, t] of [[0, -1, 4.6], [-1, 0, 5.4], [0, 0, 4], [1, 0, 3], [-1, 1, 3], [0, 1, 2.4], [1, 1, 1.6], [0, -2, 1]]) c.set(x + i, y + j, tone(fruit, t)); }
+  const wide = shape === 'wide' ? 1.12 : shape === 'tall' ? .78 : 1, high = shape === 'tall' ? 1.22 : 1, leaf = k < .6 ? MID : BIG;
+  const R = rng(seed), w = ceil(270 * k * wide + 24), h = ceil(262 * k * high + 24), ax = w >> 1, ay = h - ceil(18 * k + 6), im = new Img(w, h), tr = 11 * k + (k < .6 ? 1 : 0), th = 52 * k * high, lean = (R() - .5) * 10 * k;
+  const parts = [cap([0, 0, 0], [lean, 0, th + 34 * k], tr, tr * .62), cap([lean * .6, 0, th * .55], [lean - 46 * k * wide, -2, th + 34 * k], tr * .6, tr * .26), cap([lean * .6, 0, th * .65], [lean + 46 * k * wide, 0, th + 38 * k], tr * .56, tr * .26), cap([lean * .8, 0, th * .8], [lean + 14 * k, 8 * k, th + 40 * k], tr * .45, tr * .2)];
+  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.28 + R() * .5, l = tr * (1.6 + R() * .8); parts.push(cap([0, 0, tr * .9], [cos(a) * l, sin(a) * l * .6, 0], tr * .5, tr * .14)); }
+  const hw = min(ax, ceil(62 * k * wide + 6)), up = ceil(118 * k * high); im.blit(render(parts.map(f => ({ f, m: mossBark(bark(wood, 2.6)) })), { l: hw, r: hw, up, down: ceil(16 * k + 3) }, { noShadow: true }).im, ax - hw, ay - up);
+  const cx = ax + lean, cy = ay - th - 68 * k * high, layer = (n, y, rx, ry, r, z, a0 = 0, a1 = 2 * PI) => Array.from({ length: n }, (_, i) => { const a = a0 + (a1 - a0) * (n > 1 ? i / (n - 1) : .5) + (R() - .5) * .3; return { x: round(cx + cos(a) * rx * k * wide), y: round(cy + (y * k + sin(a) * ry * k) * high), r: max(4, round((r + (R() - .5) * 6) * k)), z }; });
+  const back = [...layer(7, 6, 74, 40, 28, 0, PI * .95, PI * 2.05), ...layer(5, 34, 66, 14, 24, 0, 0, PI)], mid = [...layer(4, -28, 40, 18, 32, 1, PI, 2 * PI), ...layer(5, 18, 62, 18, 27, 1, PI * .02, PI * .98)], front = [...layer(3, 2, 30, 12, 30, 2, PI * 1.1, PI * 1.9), ...layer(4, 32, 42, 10, 22, 2, 0, PI), { x: round(cx - 4 * k), y: round(cy - 52 * k * high), r: round(26 * k), z: 2 }];
+  if (shape === 'tall') back.push(...layer(3, -6, 20, 10, 40, 0));
+  const c = new Img(w, h), put = (b, s, lift) => { const q = new Img(w, h); canopy(q, b, ramp, { seed: s, leaf, dens: k < .6 ? .14 : .085, lift }); outline(q, ramp, .4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (q.alpha(x, y)) for (let d = 1; d < 5 * k; d++) if (!q.alpha(x, y + d) && c.alpha(x, y + d)) { const p = c.get(x, y + d); c.set(x, y + d, [p[0] * .74, p[1] * .72, p[2] * .84]); } c.blit(q, 0, 0); };
+  put(back, seed, -.55); put(mid, seed + 1, -.05); put(front, seed + 2, .4);
+  if (fruit) for (let i = 0, blobs = [...mid, ...front]; i < 22; i++) { const b = blobs[(R() * blobs.length) | 0], x = b.x + (R() - .5) * b.r * 1.4 | 0, y = b.y + (R() - .5) * b.r | 0; if (c.alpha(x, y)) for (const [i, j, t] of [[0, -1, 4.6], [-1, 0, 5.4], [0, 0, 4], [1, 0, 3], [-1, 1, 3], [0, 1, 2.4], [1, 1, 1.6], [0, -2, 1]]) c.set(x + i, y + j, tone(fruit, t)); }
   outline(c, ramp, 0);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (im.alpha(x, y) && !c.alpha(x, y) && [4, 8, 13].some(q => c.alpha(x, y - q))) { const p = im.get(x, y); im.set(x, y, [p[0] * .52, p[1] * .47, p[2] * .68]); }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (im.alpha(x, y) && !c.alpha(x, y) && [4, 9, 15].some(q => c.alpha(x, y - q))) { const p = im.get(x, y); im.set(x, y, [p[0] * .5, p[1] * .45, p[2] * .66]); } // sombra da copa no tronco
   im.blit(c, 0, 0); im.ax = ax; im.ay = ay;
-  return { im: trim(im), shadow: shade(blobs, ax, ay, tr, k) };
+  return { im: trim(im), shadow: shade([...back, ...mid, ...front], ax, ay, tr, seed) };
 }
-const shade = (blobs, ax, ay, tr, k) => blobShadow(blobs.map(b => ({ ...b, y: ay - (ay - b.y) * .55, r: Math.round(b.r * .95) })), ax, ay, [{ x: 3, y: -1, r: Math.round(tr * 1.9), k: .5 }]);
+// Sombra longa de copa: borda irregular e frestas de luz entre as folhas. Tronco e copa ficam ligados pela sombra do tronco.
+function shade(blobs, ax, ay, tr, seed) {
+  const S = new Img(760, 420), X0 = S.ax = 230, Y0 = S.ay = 270, low = min(...blobs.map(b => ay - b.y)), put = (x, y) => S.set(X0 + x, Y0 + y, SHADOW);
+  for (const b of blobs) { const h = (ay - b.y) * .55, x = b.x - ax + h * .8, y = -h * .34, r = b.r * .98; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (hypot(i, j / .62) < r * (.9 + (hash((x + i) >> 2, (y + j) >> 1, 5) - .5) * .26)) put(x + i, y + j); }
+  for (let y = 0; y < S.h; y++) for (let x = 0; x < S.w; x++) if (S.alpha(x, y) && noise(x / 8, y / 4.5, seed) * .72 + noise(x / 3, y / 2, seed + 1) * .28 > .735) S.d[(y * S.w + x) * 4 + 3] = 0; // frestas
+  const n = low * .55; for (let t = 0; t < n; t++) for (let i = -tr * .7; i <= tr * .7; i++) put(t * .8 + i, -t * .34);
+  for (let j = -tr; j <= tr; j++) for (let i = -tr * 2; i <= tr * 2; i++) if (hypot(i, j * 2) < tr * 1.95) put(4 + i, j - 2);
+  return trim(S);
+}
 export function pine(seed, k = 1) {
-  const W = Math.ceil(110 * k), H = Math.ceil(185 * k), ax = W >> 1, ay = H - 10, im = new Img(W, H), R = rng(seed), c = new Img(W, H), T = Math.round(8 * k + 1), top = 6, bot = ay - 24 * k, blobs = [];
-  im.blit(render([{ f: cap([0, 0, 0], [0, 0, 50 * k], 7 * k, 5 * k), m: bark(P.wood) }, ...[0.3, 1.4, 2.6].map(a => ({ f: cap([0, 0, 6 * k], [Math.cos(a) * 13 * k, Math.sin(a) * 7 * k, 0], 4 * k, k), m: bark(P.wood) }))], { l: 22, r: 22, up: 70, down: 10 }, { noShadow: true }).im, ax - 22, ay - 70);
-  for (let i = T - 1; i >= 0; i--) {
-    const y = top + (bot - top) * (i / T) ** 0.92, w = (9 + (i + 1) / T * 40) * k, h = (bot - top) / T * 1.75; blobs.push({ x: ax, y: y + h * .6, r: w * .9 });
-    for (let j = 0; j < h; j++) { const q = w * (j / h) ** .8 * .9; for (let x = -q; x <= q; x++) c.set(ax + x, y + j, tone(P.fern, j > h * .7 ? .3 : 1)); }
-    const n = Math.round(w * 1.5); for (let s = 0; s < n; s++) { const u = (s + R()) / n * 2 - 1, d = .35 + R() * .65, x0 = u * w * d * .75, y0 = h * d * (1 - Math.abs(u) * .12), L = 5 + R() * 5; let t = 2.7 - u * .9 + (1 - d) * 1.3 + (R() - .5) * 1.1; for (let a = 0; a < L; a++) { const X = ax + x0 + u * a * 1.1, Y = y + y0 + a * .75; c.set(X, Y, tone(P.fern, clamp(t + (a < 2 ? .9 : a > L - 2 ? -.4 : 0), .6, 5.4))); c.set(X, Y + 1, tone(P.fern, clamp(t - 1.2, .2, 4))); } }
+  const w = ceil(158 * k), h = ceil(262 * k), ax = w >> 1, ay = h - ceil(14 * k), im = new Img(w, h), R = rng(seed), c = new Img(w, h), T = max(6, round(9 * k + 1)), top = 6, bot = ay - 30 * k, bl = [], hw = ceil(30 * k), up = ceil(90 * k);
+  im.blit(render([{ f: cap([0, 0, 0], [0, 0, 60 * k], 9 * k, 6 * k), m: bark(P.wood) }, ...[.3, 1.4, 2.6].map(a => ({ f: cap([0, 0, 7 * k], [cos(a) * 17 * k, sin(a) * 9 * k, 0], 5 * k, k), m: bark(P.wood) }))], { l: hw, r: hw, up, down: ceil(14 * k) }, { noShadow: true }).im, ax - hw, ay - up);
+  for (let i = T - 1; i >= 0; i--) { // cada andar: ramos curvos em leque, com sombra sob o andar de cima
+    const y = top + (bot - top) * (i / T) ** .92, half = (12 + (i + 1) / T * 58) * k, dh = (bot - top) / T * 1.9; bl.push({ x: ax, y: round(y + dh * .6), r: round(half * .92) });
+    for (let j = 0; j < dh; j++) { const q = half * .84 * (j / dh) ** .8; for (let x = -q; x <= q; x++) if (j < dh * (.96 - abs(x) / half * .34)) c.set(ax + x, y + j, tone(P.fern, j > dh * .6 ? .4 : 1)); }
+    for (let row = 2; row >= 0; row--) { const n = round((half * .55 + 3) * (row === 0 ? 1.15 : .9)); for (let s = 0; s < n; s++) { const u = (s + R()) / n * 2 - 1, reach = half * (1 - row * .24) * sqrt(1 - u * u * .1), L = 11 * k + R() * 7 * k, x0 = u * reach * .74, y0 = dh * (.9 - row * .3) * (1 - abs(u) * .34), b = 3 - row * .15 - u * .95 + (R() - .5) * 1.1 + (row === 2 ? .5 : 0);
+      for (let a = 0; a < L; a++) { const q = a / L, X = ax + x0 + u * a * 1.05, Y = y + y0 - 5 * k + a * .5 + q * q * 5 * k, t = max(1, round(3.4 * k * (1 - q))); for (let j = 0; j < t; j++) c.set(X, Y + j, tone(P.fern, clamp(b + (j === 0 ? 1.1 : j > 1 ? -1 : 0) + (q > .8 ? .5 : 0), .4, 5.6))); if (floor(a) % 3 === 0) { c.set(X + 1, Y + t, tone(P.fern, .7)); c.set(X - 1, Y + t, tone(P.fern, 1)); } } } }
   }
-  outline(c, P.fern, 0); im.blit(c, 0, 0); im.ax = ax; im.ay = ay; return { im: trim(im), shadow: shade(blobs, ax, ay, 7 * k, k) };
+  outline(c, P.fern, 0); im.blit(c, 0, 0); im.ax = ax; im.ay = ay; return { im: trim(im), shadow: shade(bl, ax, ay, 9 * k, seed) };
 }
-export function bush(ramp, seed, k = 1, flowers) {
-  const W = Math.ceil(76 * k), H = Math.ceil(62 * k), ax = W >> 1, ay = H - 8, im = new Img(W, H), R = rng(seed), b = []; for (let i = 0; i < 5; i++) b.push({ x: Math.round(ax + (-24 + i * 12 + (R() - .5) * 6) * k), y: Math.round(ay - (14 + Math.sin(i / 4 * 3.14) * 15 + R() * 4) * k), r: Math.round((11 + R() * 4) * k) }); b.push({ x: ax - 4, y: Math.round(ay - 13 * k), r: Math.round(14 * k), z: 1 });
-  canopy(im, b, ramp, { seed, leaf: MID, dens: .13 }); if (flowers) { const s = []; for (let i = 0; i < 40 * k; i++) { const x = R() * W | 0, y = R() * H | 0; if (im.alpha(x, y - 3) && im.alpha(x, y + 3) && im.alpha(x - 3, y) && im.alpha(x + 3, y)) s.push([x, y]); } flowerDots(im, s, flowers, seed); }
+export function bush(ramp, seed, k = 1, fl) {
+  const w = ceil(88 * k), h = ceil(70 * k), ax = w >> 1, ay = h - ceil(9 * k), im = new Img(w, h), R = rng(seed), b = [], q = k * .84;
+  for (let i = 0; i < 7; i++) b.push({ x: round(ax + (-32 + i * 10.7 + (R() - .5) * 6) * q), y: round(ay - (14 + sin(i / 6 * PI) * 22 + R() * 5) * q), r: round((13 + R() * 5) * q), z: 0 }); for (let i = 0; i < 3; i++) b.push({ x: round(ax + (-19 + i * 18) * q), y: round(ay - (13 + (i % 2) * 5) * q), r: round((13 + R() * 3) * q), z: 1 });
+  canopy(im, b, ramp, { seed, leaf: MID, dens: .13 }); if (fl) { const s = []; for (let i = 0; i < 52 * k; i++) { const x = R() * w | 0, y = R() * h | 0; if (im.alpha(x, y - 3) && im.alpha(x, y + 3) && im.alpha(x - 3, y) && im.alpha(x + 3, y)) s.push([x, y]); } flowerDots(im, s, fl, seed); }
   outline(im, ramp, 0); im.ax = ax; im.ay = ay; return { im: trim(im), shadow: blobShadow(b, ax, ay) };
 }
 // ---- plantas rasteiras (sprites pequenos) ----
@@ -74,8 +87,8 @@ export const stump = () => solid([{ f: cyl(0, -9, 0, 17, 14, 11), m: (x, y, z, n
 export const log = () => solid([{ f: (x, y, z) => Math.max(Math.hypot(y + 8, z - 8) - 8.5, Math.abs(x) - 30), m: (x, y, z, n) => Math.abs(n[0]) > .7 ? ring(y + 8, z - 8) : n[2] > .3 && noise(x / 7, y / 5, 3) > .5 ? [P.moss, 3.4 + (hash(x, y - z, 2) - .5) * 1.5, 2.4] : [P.wood, 2.8 + (Math.sin((y - z) * 1.3 + noise(x / 9, z / 3, 2) * 5) > .5 ? -1.1 : .3), 3] }, { f: cap([10, -8, 14], [17, -9, 25], 3.5, 2.6), m: bark(P.wood, 3) }], { l: 34, r: 34, up: 42, down: 6, zmax: 28, back: 36 });
 const FL = [P.pink, P.white], RD = [P.red, P.orange, P.gold], VL = [P.purple, P.blue, P.white];
 export const FLORA = {
-  tree_ancient: () => tree(P.oakLeaf, 31, 1.5, { shape: 'wide' }), tree_oak_a: () => tree(P.oakLeaf, 3, 1.05), tree_oak_b: () => tree(P.leaf, 12, 1.2, { shape: 'wide' }), tree_lime: () => tree(P.lime, 8, .9), tree_tall: () => tree(P.leaf, 17, .95, { shape: 'tall' }), tree_apple: () => tree(P.leaf, 23, .78, { fruit: P.red }), tree_small: () => tree(P.lime, 41, .58), tree_sapling: () => tree(P.oakLeaf, 44, .42),
-  tree_blossom: () => tree(P.blossom, 7, 1), tree_autumn: () => tree(P.autumn, 21, .85), tree_pine: () => pine(5), tree_pine_small: () => pine(9, .62),
+  tree_ancient: () => tree(P.oakLeaf, 31, 1.2, { shape: 'wide' }), tree_oak_a: () => tree(P.oakLeaf, 3, .8), tree_oak_b: () => tree(P.leaf, 12, .9, { shape: 'wide' }), tree_lime: () => tree(P.lime, 8, .72), tree_tall: () => tree(P.leaf, 17, .78, { shape: 'tall' }), tree_apple: () => tree(P.leaf, 23, .64, { fruit: P.red }), tree_small: () => tree(P.lime, 41, .5), tree_sapling: () => tree(P.oakLeaf, 44, .37),
+  tree_blossom: () => tree(P.blossom, 7, .8), tree_autumn: () => tree(P.autumn, 21, .72), tree_pine: () => pine(5, .88), tree_pine_small: () => pine(9, .58),
   bush_a: () => bush(P.leaf, 2), bush_big: () => bush(P.oakLeaf, 6, 1.3), bush_lime: () => bush(P.lime, 4, .85), bush_red: () => bush(P.leaf, 5, 1, [P.red, P.pink]), bush_white: () => bush(P.oakLeaf, 9, 1, [P.white, P.gold]), bush_blue: () => bush(P.lime, 13, .9, [P.blue, P.purple]),
   plant_grass_a: tallGrass(3), plant_grass_b: tallGrass(6), plant_fern_a: fern(2), plant_fern_b: fern(7), plant_flowers_pink: flowers(1, FL), plant_flowers_red: flowers(2, RD), plant_flowers_violet: flowers(3, VL), plant_flowers_gold: flowers(5, [P.gold, P.white], 8), plant_mushrooms: mushrooms, plant_sunflowers: sunflowers,
   rock_big: rock(4, 1.2), rock_small: rock(9, .6), rock_mid: rock(14, .85), rock_basalt_a: basalt(5, 1), rock_basalt_b: basalt(12, .7), stump, log,

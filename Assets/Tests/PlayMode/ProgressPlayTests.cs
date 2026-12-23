@@ -64,7 +64,7 @@ public class ProgressPlayTests
     {
         yield return Open(Field);
         Calm();
-        MonsterController m = MonsterController.All.First(q => q.Data.id == id);
+        MonsterController m = CombatTestExtensions.Pick(id);
         foreach (MonsterController o in MonsterController.All.Where(q => q != m).ToArray()) o.gameObject.SetActive(false);
         Hero.transform.position = m.Body.Position;
         m.DefeatedByHero();

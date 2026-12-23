@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Solverde
@@ -37,11 +38,29 @@ namespace Solverde
             Text(r, text, size, FontStyle.Bold, color, anchor);
         }
 
-        public static void Sign(string text, Vector3 world)
+        public static Rect SignRect(string text, Vector3 world)
         {
             Vector2 p = ToGui(world);
             float w = Measure(text, 10f, FontStyle.Bold).x + 14f * K;
-            var r = new Rect(p.x - w / 2f, p.y - 16f * K, w, 16f * K);
+            return new Rect(p.x - w / 2f, p.y - 16f * K, w, 16f * K);
+        }
+
+        /// <summary>Quanto a placa precisa subir para nao cobrir nenhuma das que ja tem lugar.</summary>
+        public static float LiftOver(Rect sign, IReadOnlyList<Rect> placed, float gap)
+        {
+            float start = sign.y;
+            for (int i = 0; i < placed.Count; i++)
+            {
+                Rect p = placed[i];
+                if (sign.x >= p.xMax + gap || sign.xMax + gap <= p.x || sign.y >= p.yMax + gap || sign.yMax + gap <= p.y) continue;
+                sign.y = p.y - gap - sign.height;
+                i = -1; // subiu: confere todas de novo
+            }
+            return start - sign.y;
+        }
+
+        public static void Sign(string text, Rect r)
+        {
             Panel(r);
             Text(r, text, 10f, FontStyle.Bold, Border, TextAnchor.MiddleCenter);
         }

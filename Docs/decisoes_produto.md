@@ -89,3 +89,11 @@ Enquanto o alcance desta decisão não for detalhado, continuam valendo os limit
 - Feita no ramo `personagens-125`. Merge em `main` e envio ao GitHub dependem de nova autorização.
 
 **Resultado:** etapa aprovada pelo responsável do produto em 2026-12-22. A aprovação não incluiu merge nem envio.
+
+## 2026-12-22: cenário aprimorado
+
+**Decisão:** com os personagens em 1,25x aprovados e publicados, o responsável do produto mandou começar o [cenário](cenario_hd.md): árvores, casas, caminhos e sombras nos dois mapas.
+
+- Regras, balanceamento e progresso salvo sem alteração. A circulação foi conferida nos dois mapas.
+- A interface é o passo seguinte e tem aprovação própria.
+- Feita no ramo `cenario-hd`. Merge em `main` e envio ao GitHub dependem de nova autorização.

@@ -24,7 +24,7 @@ namespace Solverde.EditorTools
         private static MapData LoadMap(string id) => MapData.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(MapPath(id)));
         private static string ScenePath(MapData map) => "Assets/Scenes/" + map.scene + ".unity";
         public static string[] ScenePaths => MapIds.Select(id => ScenePath(LoadMap(id))).ToArray();
-        private static readonly string[] Terrain = { "cobble", "dirt", "flag", "grass", "decals" };
+        private static readonly string[] Terrain = { "cobble", "dirt", "flag", "grass", "decals", "curb", "sun" };
 
         [InitializeOnLoadMethod]
         private static void FirstOpen()
@@ -156,7 +156,9 @@ namespace Solverde.EditorTools
                 SpriteRenderer sprite = AddSprite(go, sprites[0], lit, o.upper ? Layers.Upper : o.flat ? Layers.LowPlants : Layers.World);
                 sprite.spriteSortPoint = SpriteSortPoint.Pivot;
                 if (o.flat) sprite.sortingOrder = 2; else go.AddComponent<YSort>();
-                if (!o.flat && !o.upper && o.h >= 90) go.AddComponent<FadeWhenHiding>();
+                // arbustos e mudas mais altos que meio personagem tambem escondem quem passa atras
+                bool plant = o.id.StartsWith("bush_") || o.id.StartsWith("tree_");
+                if (!o.flat && !o.upper && o.h >= (plant ? 56 : 90)) go.AddComponent<FadeWhenHiding>();
                 if (o.frames > 1) go.AddComponent<SpriteLoop>().Setup(sprites, 7f, true);
                 if (!string.IsNullOrEmpty(o.shadow)) AddSprite(Child(go, "Sombra"), ArtImporter.Load(o.shadow)[0], shadow, Layers.Shadows);
                 if (o.colW > 0)
@@ -251,7 +253,9 @@ namespace Solverde.EditorTools
             Layer(terrain, "Piso", Layers.Ground, 0, map, map.ground, tiles[0], lit);
             Layer(terrain, "Caminhos", Layers.Paths, 0, map, map.dirt, tiles[1], lit);
             Layer(terrain, "Lajes", Layers.Paths, 1, map, map.flag, tiles[2], lit);
-            Layer(terrain, "Grama", Layers.LowPlants, 0, map, map.grass, tiles[3], lit);
+            Layer(terrain, "Guias", Layers.Paths, 2, map, map.curb, tiles[5], lit);
+            Layer(terrain, "Grama", Layers.LowPlants, -1, map, map.grass, tiles[3], lit);
+            Layer(terrain, "Luz na grama", Layers.LowPlants, 0, map, map.sun, tiles[6], lit);
             Layer(terrain, "Vegetacao baixa", Layers.LowPlants, 1, map, map.decals, tiles[4], lit);
             Collision(world, map);
 
