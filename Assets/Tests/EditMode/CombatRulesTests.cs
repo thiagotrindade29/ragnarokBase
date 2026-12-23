@@ -86,26 +86,113 @@ public class CombatRulesTests
         Assert.AreEqual(100, f.Hp);
     }
 
+    private class Same : IDice { private readonly float value; public Same(float v) => value = v; public float Roll() => value; }
+    private static Senses At(float distance, float fromHome = 0f, bool alive = true, bool hidden = false, bool unreachable = false) => new Senses { distance = distance, range = 1f, fromHome = fromHome, alive = alive, hidden = hidden, unreachable = unreachable };
+
     [Test]
     public void MonstroPassivoSoReageProvocadoEVoltaParaCasa()
     {
-        var mind = new MonsterMind(false, 5f, 9f);
-        Assert.AreEqual(MonsterOrder.Idle, mind.Decide(1f, true, 1f, 0f));
+        var mind = new MonsterMind(MonsterTraits.None, 5f, 9f, new Same(0.5f));
+        Assert.AreEqual(MonsterState.Idle, mind.Decide(0.1f, At(1f)));
         mind.Provoke();
-        Assert.AreEqual(MonsterOrder.Chase, mind.Decide(3f, true, 1f, 0f));
-        Assert.AreEqual(MonsterOrder.Strike, mind.Decide(0.9f, true, 1f, 0f));
-        Assert.AreEqual(MonsterOrder.Return, mind.Decide(3f, true, 1f, 9.5f));
-        Assert.AreEqual(MonsterOrder.Return, mind.Decide(1f, true, 1f, 4f), "segue ate chegar em casa");
-        Assert.AreEqual(MonsterOrder.Idle, mind.Decide(3f, true, 1f, 0.5f));
+        Assert.AreEqual(MonsterState.Chase, mind.Decide(0.1f, At(3f)));
+        Assert.AreEqual(MonsterState.Attack, mind.Decide(0.1f, At(0.9f)));
+        Assert.AreEqual(MonsterState.Return, mind.Decide(0.1f, At(3f, 9.5f)));
+        Assert.AreEqual(MonsterState.Return, mind.Decide(0.1f, At(1f, 4f)), "segue ate chegar em casa");
+        Assert.AreEqual(MonsterState.Idle, mind.Decide(0.1f, At(3f, 0.5f)));
     }
 
     [Test]
-    public void MonstroAgressivoAtacaQuemEntraNaVisao()
+    public void MonstroAgressivoProcuraACadaMeioSegundo()
     {
-        var mind = new MonsterMind(true, 4f, 9f);
-        Assert.AreEqual(MonsterOrder.Idle, mind.Decide(4.1f, true, 1f, 0f));
-        Assert.AreEqual(MonsterOrder.Chase, mind.Decide(3.9f, true, 1f, 0f));
-        Assert.AreEqual(MonsterOrder.Return, mind.Decide(1f, false, 1f, 2f), "alvo morto");
+        var mind = new MonsterMind(MonsterTraits.Aggressive, 4f, 9f, new Same(0.5f));
+        Assert.AreEqual(MonsterState.Idle, mind.Decide(0.1f, At(4.1f)));
+        Assert.AreEqual(MonsterState.Idle, mind.Decide(0.3f, At(3.9f)), "ainda nao olhou de novo");
+        Assert.AreEqual(MonsterState.Chase, mind.Decide(0.3f, At(3.9f)));
+        Assert.AreEqual(MonsterState.Return, mind.Decide(0.1f, At(1f, 2f, alive: false)), "alvo morto");
+    }
+
+    [Test]
+    public void ParadoDescansaDeDoisASeisSegundosAntesDePassear()
+    {
+        foreach (float roll in new[] { 0f, 0.999f })
+        {
+            var mind = new MonsterMind(MonsterTraits.None, 5f, 9f, new Same(roll));
+            float waited = 0f;
+            while (mind.Decide(0.05f, At(99f)) == MonsterState.Idle) waited += 0.05f;
+            Assert.AreEqual(roll < 0.5f ? 2f : 6f, waited, 0.11f);
+            Assert.AreEqual(MonsterState.Wander, mind.State);
+            mind.Rest();
+            Assert.AreEqual(MonsterState.Idle, mind.State);
+        }
+    }
+
+    [Test]
+    public void DesisteDeAlvoInalcancavelDepoisDeCincoSegundos()
+    {
+        var mind = new MonsterMind(MonsterTraits.None, 5f, 9f, new Same(0.5f));
+        mind.Provoke();
+        for (int i = 0; i < 9; i++) Assert.AreEqual(MonsterState.Chase, mind.Decide(0.5f, At(3f, unreachable: true)));
+        Assert.AreEqual(MonsterState.Chase, mind.Decide(0.4f, At(3f)), "achou caminho: a conta recomeca");
+        for (int i = 0; i < 9; i++) mind.Decide(0.5f, At(3f, unreachable: true));
+        Assert.AreEqual(MonsterState.Return, mind.Decide(0.6f, At(3f, 2f, unreachable: true)));
+    }
+
+    [Test]
+    public void SoODetectorEnxergaQuemEstaEscondido()
+    {
+        var blind = new MonsterMind(MonsterTraits.Aggressive, 4f, 9f, new Same(0.5f));
+        var keen = new MonsterMind(MonsterTraits.Aggressive | MonsterTraits.Detector, 4f, 9f, new Same(0.5f));
+        Assert.AreEqual(MonsterState.Idle, blind.Decide(0.1f, At(2f, hidden: true)));
+        Assert.AreEqual(MonsterState.Chase, keen.Decide(0.1f, At(2f, hidden: true)));
+    }
+
+    [Test]
+    public void AjudaSoVemDeQuemEstaSossegado()
+    {
+        var mind = new MonsterMind(MonsterTraits.Assist, 5f, 9f, new Same(0.5f));
+        Assert.IsTrue(mind.Answer());
+        Assert.IsFalse(mind.Answer(), "ja esta em combate");
+        mind.Decide(0.1f, At(3f, 10f));
+        Assert.IsFalse(mind.Answer(), "voltando para casa");
+        mind.Die();
+        mind.Provoke();
+        Assert.AreEqual(MonsterState.Dead, mind.Decide(0.1f, At(1f)));
+    }
+
+    [Test]
+    public void AlvoSoMudaComMuitoMaisDanoOuProvocacao()
+    {
+        var threat = new Threat<string>(10f);
+        threat.Notice("ana");
+        threat.Notice("bia");
+        Assert.AreEqual("ana", threat.Target, "ja tinha alvo");
+        threat.Hurt("bia", 5f);
+        Assert.AreEqual("ana", threat.Target, "um arranhao nao muda o alvo");
+        threat.Hurt("ana", 40f);
+        threat.Hurt("bia", 60f);
+        Assert.AreEqual("ana", threat.Target, "65 contra 40 ainda nao e muito mais");
+        threat.Hurt("bia", 10f);
+        Assert.AreEqual("bia", threat.Target);
+        threat.Taunt("ana");
+        Assert.AreEqual("ana", threat.Target);
+        threat.Hurt("bia", 5f);
+        Assert.AreEqual("ana", threat.Target, "a provocacao precisa durar");
+        threat.Forget();
+        Assert.IsNull(threat.Target);
+    }
+
+    [Test]
+    public void ComportamentosDoArquivoSeCombinam()
+    {
+        CombatData data = CombatData.Load();
+        Assert.AreEqual(MonsterTraits.Aggressive | MonsterTraits.Assist, data.Monster("mob_espinhaco").Traits);
+        Assert.AreEqual(MonsterTraits.Looter, data.Monster("mob_brotolho").Traits);
+        Assert.AreEqual(MonsterTraits.None, data.Monster("mob_musgorra").Traits);
+        Assert.AreEqual(MonsterTraits.Aggressive, data.Monster("mob_basatu").Traits);
+        Assert.AreEqual(MonsterTraits.Detector, data.Monster("mob_ramalto").Traits);
+        CollectionAssert.AreEqual(new[] { "mob_ramalto" }, data.monsters.Where(m => m.boss).Select(m => m.id));
+        foreach (MonsterData m in data.monsters.Where(m => m.Has(MonsterTraits.Assist))) Assert.Greater(m.help, 0f, m.name);
     }
 
     /// <summary>Equilibrio: 400 duelos por monstro com os dados reais do jogo.</summary>

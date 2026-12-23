@@ -18,7 +18,7 @@ public partial class BalanceTests
     // o que a simulacao supoe sobre o jogador; o resto vem dos dados. Walk foi calibrado com a caca automatica na cena real
     private const float Walk = 3f, Loot = 1.5f, Trip = 75f, Step = 0.05f;
     /// <summary>Chance de um segundo monstro agressivo entrar na luta. Na cena real, os Espinhacos atacam juntos.</summary>
-    private const float Company = 0.4f;
+    private const float Company = 0.4f, Pack = 0.6f; // Pack: quando o bando atende ao chamado
     private const int Careers = 30, Duels = 250;
     private static readonly int[] Marks = { 1, 3, 5, 7, 10 };
     private static readonly Dictionary<string, string[]> Builds = new Dictionary<string, string[]>
@@ -28,11 +28,12 @@ public partial class BalanceTests
     };
 
     private GameTables tables;
-    private MonsterData[] monsters;
+    private MonsterData[] monsters; // so os comuns: o chefe volta a cada meia hora e nao e caca de rotina
+    private MonsterData boss;
     private MapZone[] zones;
 
     [SetUp]
-    public void Prepare() { tables = GameData.Load().Tables; monsters = CombatData.Load().monsters; zones = MapData.Parse(UnityEngine.Resources.Load<UnityEngine.TextAsset>("Maps/campos_do_sul")).zones; }
+    public void Prepare() { tables = GameData.Load().Tables; MonsterData[] all = CombatData.Load().monsters; boss = all.Single(m => m.boss); monsters = all.Where(m => !m.boss).ToArray(); zones = MapData.Parse(UnityEngine.Resources.Load<UnityEngine.TextAsset>("Maps/campos_do_sul")).zones; }
 
     private struct Duel { public float seconds, taken, wins; }
 
@@ -81,7 +82,7 @@ public partial class BalanceTests
     }
 
     /// <summary>So ha companhia onde a area tem mais de um monstro agressivo; cada Basatu guarda um territorio sozinho.</summary>
-    private bool Crowds(MonsterData m) => m.aggressive && zones.Any(z => z.monster == m.id && z.max > 1);
+    private bool Crowds(MonsterData m) => m.Has(MonsterTraits.Aggressive) && zones.Any(z => z.monster == m.id && z.max > 1);
 
     private Career Play(string[] build, int seed, string[] learn = null, string[] refine = null, int routine = 0)
     {
@@ -116,7 +117,7 @@ public partial class BalanceTests
             MonsterData prey = ranking.FirstOrDefault(m => gone[m].Count < zones.Where(z => z.monster == m.id).Sum(z => z.max)) ?? monsters[0];
             // descansa ate 70% e caminha ate o proximo
             for (float w = 0f; w < Walk || body.Hp < body.Stats.maxHp * 0.7f; w += Step) { body.Tick(Step); time += Step; }
-            int foes = Crowds(prey) && dice.Roll() < Company ? 2 : 1;
+            int foes = Crowds(prey) && dice.Roll() < (prey.Has(MonsterTraits.Assist) ? Pack : Company) ? 2 : 1;
             List<Fighter> enemies = Enumerable.Range(0, foes).Select(_ => new Fighter(prey.stats)).ToList();
             while (!body.Dead && enemies.Count > 0)
             {

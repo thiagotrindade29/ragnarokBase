@@ -153,12 +153,12 @@ public class BasatuPlayTests
         while (Time.time - start < 120f && !Hero.Dead)
         {
             foreach (MonsterController m in MonsterController.All) if (m.Body.Dead && seen.Add(m) && m.Data.id == id) kills++;
-            bool hunted = MonsterController.All.Any(m => !m.Body.Dead && m.Data.aggressive && Vector2.Distance(m.Body.Position, Hero.Position) < 2.6f);
+            bool hunted = MonsterController.All.Any(m => !m.Body.Dead && m.Data.Has(MonsterTraits.Aggressive) && Vector2.Distance(m.Body.Position, Hero.Position) < 2.6f);
             if (Time.time > next && (hunted || Hero.Fighter.Hp > Hero.Fighter.Stats.maxHp * 0.7f))
             {
                 next = Time.time + 0.6f;
                 LootDrop drop = LootDrop.All.OrderBy(l => Vector2.Distance(l.Position, Hero.Position)).FirstOrDefault();
-                MonsterController prey = MonsterController.All.Where(m => !m.Body.Dead && (hunted ? m.Data.aggressive : m.Data.id == id)).OrderBy(m => Vector2.Distance(m.Body.Position, Hero.Position)).FirstOrDefault();
+                MonsterController prey = MonsterController.All.Where(m => !m.Body.Dead && (hunted ? m.Data.Has(MonsterTraits.Aggressive) : m.Data.id == id)).OrderBy(m => Vector2.Distance(m.Body.Position, Hero.Position)).FirstOrDefault();
                 if (!hunted && drop != null && Vector2.Distance(drop.Position, Hero.Position) < 6f) yield return Click(drop.Position);
                 else if (prey != null) yield return Click(prey.Body.Position + Vector2.up * 0.4f);
             }

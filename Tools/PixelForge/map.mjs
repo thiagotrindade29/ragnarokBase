@@ -110,7 +110,7 @@ sow(['bush_a', 'bush_big', 'bush_lime', 'bush_red', 'bush_white', 'bush_blue'], 
 sow(['plant_flowers_pink', 'plant_flowers_red', 'plant_flowers_violet', 'plant_flowers_gold'], 290, 9, 24, .42); sow(['plant_fern_a', 'plant_fern_b'], 210, 9, 27, .4); sow(['plant_grass_a', 'plant_grass_b'], 480, 8, 19, .3); sow(['plant_mushrooms'], 26, 6, 24);
 
 const spawn = at(47.4, 48.3);
-const exits = [{ ...rect(40.9, 82.5, 5, 1.3), to: 'Campos_do_Sul', label: 'Campos do Sul', toX: 19 * T, toY: 4.6 * T, toDir: 0 }];
+const exits = [{ ...rect(40.9, 82.5, 5, 1.3), to: 'Campos_do_Sul', label: 'Campos do Sul', toX: 50 * T, toY: 4.6 * T, toDir: 0 }];
 const city = finish({ id: 'solverde', name: 'Solverde', scene: 'Solverde_City', spawn, npcs, exits, edge: (x, y, w, h) => x < 1 || y < 13 || x >= w - 1 || y >= h - 1 });
 // dados embutidos: o preview abre com duplo clique, sem servidor
 const j = q => fs.readFileSync(path.join(ART, q), 'utf8');

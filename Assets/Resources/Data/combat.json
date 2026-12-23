@@ -1,14 +1,14 @@
 {
   "monsters": [
-    { "id": "mob_brotolho", "exp": 12, "loot": [{"item": "folha", "chance": 0.65}, {"item": "nabo", "chance": 0.08}, {"item": "fruta", "chance": 0.12}], "name": "Brotolho", "aggressive": false, "sight": 5, "leash": 9, "speed": 1.7, "height": 1.35, "respawn": 9,
+    { "id": "mob_brotolho", "exp": 12, "loot": [{"item": "folha", "chance": 0.65}, {"item": "nabo", "chance": 0.08}, {"item": "fruta", "chance": 0.12}], "name": "Brotolho", "traits": ["looter"], "sight": 5, "leash": 9, "speed": 1.7, "height": 1.35, "respawn": 9,
       "stats": { "maxHp": 48, "attack": 9, "defense": 1, "accuracy": 4, "evasion": 4, "critical": 0.03, "interval": 1.6, "range": 1.15, "regen": 0 } },
-    { "id": "mob_musgorra", "exp": 32, "loot": [{"item": "cogumelo", "chance": 0.6}, {"item": "musgo", "chance": 0.45}, {"item": "pocao", "chance": 0.12}, {"item": "broquel", "chance": 0.03}], "name": "Musgorra", "aggressive": false, "sight": 5, "leash": 8, "speed": 1.1, "height": 1.25, "respawn": 14,
+    { "id": "mob_musgorra", "exp": 32, "loot": [{"item": "cogumelo", "chance": 0.6}, {"item": "musgo", "chance": 0.45}, {"item": "pocao", "chance": 0.12}, {"item": "broquel", "chance": 0.03}], "name": "Musgorra", "traits": [], "sight": 5, "leash": 8, "speed": 1.1, "height": 1.25, "respawn": 14,
       "stats": { "maxHp": 110, "attack": 14, "defense": 7, "accuracy": 6, "evasion": 0, "critical": 0.03, "interval": 2.0, "range": 1.3, "regen": 0 } },
-    { "id": "mob_espinhaco", "exp": 38, "loot": [{"item": "espinho", "chance": 0.6}, {"item": "presa", "chance": 0.15}, {"item": "pocao", "chance": 0.12}, {"item": "botas_trilha", "chance": 0.03}], "name": "Espinhaço", "aggressive": true, "sight": 4.5, "leash": 11, "speed": 3.0, "height": 1.4, "respawn": 18,
+    { "id": "mob_espinhaco", "exp": 38, "loot": [{"item": "espinho", "chance": 0.6}, {"item": "presa", "chance": 0.15}, {"item": "pocao", "chance": 0.12}, {"item": "botas_trilha", "chance": 0.03}], "name": "Espinhaço", "traits": ["aggressive", "assist"], "help": 6, "sight": 4.5, "leash": 11, "speed": 3.0, "height": 1.4, "respawn": 18,
       "stats": { "maxHp": 84, "attack": 18, "defense": 3, "accuracy": 14, "evasion": 9, "critical": 0.08, "interval": 1.4, "range": 1.35, "regen": 0 } },
-    { "id": "mob_basatu", "exp": 92, "loot": [{"item": "basalto", "chance": 0.8}, {"item": "nucleo", "chance": 0.08}, {"item": "pocao", "chance": 0.06}], "name": "Basatú", "aggressive": true, "sight": 2.6, "leash": 5.5, "speed": 1.5, "height": 1.5, "respawn": 22,
+    { "id": "mob_basatu", "exp": 92, "loot": [{"item": "basalto", "chance": 0.8}, {"item": "nucleo", "chance": 0.08}, {"item": "pocao", "chance": 0.06}], "name": "Basatú", "traits": ["aggressive"], "sight": 2.6, "leash": 5.5, "speed": 1.5, "height": 1.5, "respawn": 22,
       "stats": { "maxHp": 185, "attack": 28, "defense": 10, "accuracy": 18, "evasion": 6, "critical": 0.05, "interval": 1.8, "range": 1.45, "regen": 0 } },
-    { "id": "mob_ramalto", "exp": 125, "loot": [{"item": "broto", "chance": 0.6}, {"item": "pocao_grande", "chance": 0.05}], "name": "Ramalto", "aggressive": false, "sight": 5, "leash": 10, "speed": 2.4, "height": 2.05, "respawn": 16,
-      "stats": { "maxHp": 240, "attack": 38, "defense": 9, "accuracy": 26, "evasion": 12, "critical": 0.05, "interval": 1.7, "range": 1.45, "regen": 0 } }
+    { "id": "mob_ramalto", "exp": 900, "loot": [{"item": "broto", "chance": 1}, {"item": "broto", "chance": 1}, {"item": "broto", "chance": 0.6}, {"item": "pocao_grande", "chance": 0.8}], "name": "Ramalto", "traits": ["detector"], "boss": true, "sight": 6, "leash": 13, "speed": 2.6, "height": 2.05, "respawn": 1800,
+      "stats": { "maxHp": 2800, "attack": 60, "defense": 11, "accuracy": 28, "evasion": 12, "critical": 0.08, "interval": 1.6, "range": 1.45, "regen": 0 } }
   ]
 }

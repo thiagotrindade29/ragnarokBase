@@ -14,6 +14,8 @@ namespace Solverde
         public bool HasMonsters => Data.zones.Length > 0;
 
         private bool[] blocked;
+        private float[] cost; private int[] parent, visit; // memoria da busca, reaproveitada: o campo e grande e os monstros recalculam sempre
+        private int search;
         private int columns, rows;
         private float cell; // tamanho da celula em unidades do mundo
 
@@ -29,6 +31,7 @@ namespace Solverde
             columns = Data.collision[0].Length;
             cell = (float)Data.collisionCell / Data.tile;
             blocked = new bool[rows * columns];
+            cost = new float[blocked.Length]; parent = new int[blocked.Length]; visit = new int[blocked.Length];
             for (int y = 0; y < rows; y++)
                 for (int x = 0; x < columns; x++)
                     blocked[y * columns + x] = Data.collision[y][x] == '1';
@@ -48,12 +51,10 @@ namespace Solverde
             if (!exact && !NearestFree(ref e)) return false;
             if (s.x < 0 || s.y < 0 || s.x >= columns || s.y >= rows) return false;
 
-            int start = s.y * columns + s.x, goal = e.y * columns + e.x, count = columns * rows;
-            var cost = new float[count];
-            var parent = new int[count];
-            for (int i = 0; i < count; i++) { cost[i] = float.MaxValue; parent[i] = -1; }
+            int start = s.y * columns + s.x, goal = e.y * columns + e.x;
+            search++;
             var open = new MinHeap();
-            cost[start] = 0f;
+            cost[start] = 0f; visit[start] = search;
             open.Push(start, 0f);
 
             while (open.Count > 0)
@@ -69,14 +70,15 @@ namespace Solverde
                         if (diagonal && (IsBlocked(x + dx, y) || IsBlocked(x, y + dy))) continue; // nao corta quinas
                         int next = (y + dy) * columns + x + dx;
                         float g = cost[current] + (diagonal ? 1.41421f : 1f);
-                        if (g >= cost[next] - 1e-4f) continue;
+                        if (visit[next] == search && g >= cost[next] - 1e-4f) continue;
+                        visit[next] = search;
                         cost[next] = g;
                         parent[next] = current;
                         int ax = Mathf.Abs(x + dx - e.x), ay = Mathf.Abs(y + dy - e.y);
                         open.Push(next, g + Mathf.Max(ax, ay) + 0.41421f * Mathf.Min(ax, ay));
                     }
             }
-            if (goal != start && parent[goal] < 0) return false;
+            if (goal != start && visit[goal] != search) return false;
 
             var raw = new List<Vector2>();
             for (int c = goal; c != start; c = parent[c]) raw.Add(ToPoint(c));

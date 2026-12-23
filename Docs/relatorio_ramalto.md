@@ -1,5 +1,7 @@
 # Relatório para teste: Ramalto nos Campos do Sul
 
+> **Atualização:** depois deste relatório o Ramalto virou o chefe dos Campos do Sul, com outros números. Veja o [relatório do mapa novo e das regras](relatorio_campos_e_monstros.md).
+
 Data: 2026-12-23. Ramo: `biblia-visual`. Não está na `main` nem no GitHub.
 
 ![Ramalto no jogo](elenco_novo/ramalto_no_jogo.png)

@@ -61,6 +61,19 @@ const ok = (x, y, r, gap) => { if (r >= 20 && hides(x, y)) return false; const g
 const sow = (ids, n, r, gap, dens = 0) => { let c = 0; for (let k = 0; k < n * 40 && c < n; k++) { const x = R() * W * T, y = R() * H * T; if (noise(x / 110, y / 110, 21) < dens || !ok(x, y, r, gap)) continue; const o = { id: ids[(R() * ids.length) | 0], x: Math.round(x), y: Math.round(y) }; objects.push(o); placed.push([x, y]); collide(o); c++; } return c; };
 const plant = (id, x, y) => { const o = { id, x: Math.round(x), y: Math.round(y) }; objects.push(o); placed.push([x, y]); collide(o); };
 
+// Mata fechada: arvores em toda area onde open(x,y) e falso, e o chao dela vira parede. A orla recebe troncos mais juntos.
+// Logo ao sul de um lugar aberto so entra o que e baixo (arbusto, muda, arvore pequena), senao a copa esconderia o caminho.
+const LOW = ['bush_big', 'bush_a', 'bush_lime', 'bush_big', 'tree_sapling'], MID = ['tree_small', 'bush_big', 'tree_sapling'], COVER = 1.2;
+const wild = (open, trees, { core = 74, rim = 54, low = 40 } = {}) => {
+  const inside = (x, y) => !open(x, y) && !wet(Math.floor(x), Math.floor(y)), edgeNear = (x, y) => [[2, 0], [-2, 0], [0, 2], [0, -2]].some(([a, b]) => open(x + a, y + b)); let c = 0;
+  const headroom = (x, y) => { for (let d = .5; d < 8; d += .5) if ([-1.4, 0, 1.4].some(a => open(x + a, y - d) || wet(Math.floor(x + a), Math.floor(y - d)))) return d + COVER; return 9; };
+  for (let k = 0; k < W * H * 16; k++) { const x = R() * W, y = 1 + R() * (H - .6); if (!inside(x, y) || !inside(x + .5, y) || !inside(x - .5, y) || !inside(x, y + .4) || [[-1, 0], [1, 0], [0, 1], [0, -1]].some(([a, b]) => wet(Math.floor(x + a), Math.floor(y + b)))) continue;
+    const h = headroom(x, y), fits = trees(x, y).filter(id => meta[id].ay / T <= h), kinds = fits.length ? fits : h > 4.2 ? MID : LOW, X = x * T, Y = y * T, gap = !fits.length ? low : edgeNear(x, y) ? rim : core;
+    if (placed.some(p => Math.hypot(p[0] - X, (p[1] - Y) * 1.35) < gap)) continue; plant(kinds[(R() * kinds.length) | 0], X, Y); c++; }
+  for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) if (inside((cx + .5) / 2, (cy + .5) / 2)) block(cx, cy);
+  return c;
+};
+
 // Fecha a borda (menos as saidas), elimina bolsoes inalcancaveis e grava. extra: npcs, zones, exits, ambient...
 const finish = ({ id, name, scene, spawn, edge, npcs = [], zones = [], exits = [], ...extra }) => {
 for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (edge(x, y, cw, ch)) blocked[y * cw + x] = 1;
@@ -75,7 +88,7 @@ const far = npcs.filter(p => !seen[(p.y / cell | 0) * cw + (p.x / cell | 0)]), g
 console.log(`${name}: objetos ${objects.length}, npcs ${npcs.length}, inalcancaveis: ${far.map(p => p.name).join(', ') || 'nenhum'}, grama ${(g / (W * H) * 100).toFixed(0)}%`);
 return map;
 };
-return { W, H, R, objects, put, P, solid, keep, ok, sow, plant, finish, isB, noise };
+return { W, H, R, objects, wild, put, P, solid, keep, ok, sow, plant, finish, isB, noise };
 }
 
 export const n = (sprite, name, x, y, dir, wander, sign, ...lines) => ({ sprite, name, x: Math.round(x * T), y: Math.round(y * T), dir, wander, sign, lines });

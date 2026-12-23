@@ -4,64 +4,111 @@ using UnityEngine;
 
 namespace Solverde
 {
-    /// <summary>Monstro do campo: passeia, persegue, ataca e volta para casa conforme o MonsterMind.</summary>
+    /// <summary>Corpo do monstro: executa o que o MonsterMind decide, escolhe o alvo, chama o bando e recolhe itens.</summary>
     [RequireComponent(typeof(Combatant))]
     public class MonsterController : MonoBehaviour
     {
-        private const float RepathTime = 0.35f, CorpseTime = 1.3f, FadeTime = 0.6f, Elbow = 1f, ShoveSpeed = 1.2f;
+        private const float RepathTime = 0.35f, CorpseTime = 1.3f, FadeTime = 0.6f, Elbow = 1f, ShoveSpeed = 1.2f, Roam = 3.5f;
+        private const float Grace = 1f, SeekEvery = 1f, SeekRadius = 6f, GrabDistance = 0.45f, ThreatFloor = 0.15f, Detour = 2f;
+        private const int BagSize = 5;
 
         private static readonly List<MonsterController> all = new List<MonsterController>();
         public static IReadOnlyList<MonsterController> All => all;
 
         public Combatant Body { get; private set; }
         public MonsterData Data { get; private set; }
+        public MonsterState State => mind.State;
+        public Combatant Target => threat.Target;
+        /// <summary>Itens que o saqueador carrega. Voltam ao chao quando ele cai.</summary>
+        public IReadOnlyList<LootDrop> Bag => bag;
 
+        private readonly List<LootDrop> bag = new List<LootDrop>();
         private MonsterMind mind;
+        private Threat<Combatant> threat;
+        private LootDrop prize;
         private Vector2 home;
-        private float rest, repath, deadFor;
-        private bool goingHome;
+        private float repath, seek, deadFor, born = -1f;
+        private bool lost, strolling;
         private SpriteRenderer[] sprites;
 
         private void OnEnable() => all.Add(this);
         private void OnDisable() => all.Remove(this);
 
-        public void Setup(MonsterData data)
+        /// <param name="fresh">Acabou de renascer: surge aos poucos e, por um instante, nao ataca nem e atacado.</param>
+        public void Setup(MonsterData data, bool fresh = false)
         {
             Data = data;
             home = transform.position;
-            rest = Random.Range(0.5f, 4f);
-            mind = new MonsterMind(data.aggressive, data.sight, data.leash);
+            mind = new MonsterMind(data.Traits, data.sight, data.leash, new Dice(Random.Range(1, int.MaxValue)));
+            threat = new Threat<Combatant>(data.stats.maxHp * ThreatFloor);
             sprites = GetComponentsInChildren<SpriteRenderer>();
             Body = GetComponent<Combatant>();
             Body.Setup(data.name, data.height * CharacterAnimator.Scale, new Fighter(data.stats));
-            Body.Attacked += _ => mind.Provoke();
-            Body.Died += Reward;
+            Body.Attacked += Wounded;
+            Body.Taunted += by => { threat.Taunt(by); mind.Provoke(); };
+            Body.Died += Fall;
+            if (!fresh) return;
+            Body.Shelter(Grace);
+            born = Time.time;
+            Fade(0f);
         }
 
         private void Update()
         {
             if (Body.Dead) { Vanish(); return; }
+            if (born >= 0f)
+            {
+                float t = (Time.time - born) / Grace;
+                Fade(Mathf.Clamp01(t));
+                if (t < 1f) return;
+                born = -1f;
+            }
             SpreadOut();
             if (Body.IsActing) return;
-            Combatant hero = PlayerController.Body;
-            Vector2 toHero = hero.Position - Body.Position;
-            MonsterOrder order = mind.Decide(toHero.magnitude, !hero.Dead, Data.stats.range, Vector2.Distance(Body.Position, home));
-            if (goingHome && order != MonsterOrder.Return) { goingHome = false; if (order == MonsterOrder.Idle) Body.Fighter.Restore(); }
+            // quem ele observa: o alvo atual ou, sossegado, o jogador mais proximo (por enquanto existe um so)
+            Combatant foe = threat.Target != null ? threat.Target : PlayerController.Body;
+            Vector2 toFoe = foe.Position - Body.Position;
+            MonsterState before = mind.State, now = mind.Decide(Time.deltaTime, new Senses { distance = toFoe.magnitude, range = Data.stats.range, fromHome = Vector2.Distance(Body.Position, home), alive = !foe.Dead, hidden = foe.Hidden, unreachable = lost });
+            if (now == MonsterState.Chase || now == MonsterState.Attack) { threat.Notice(foe); prize = null; strolling = false; }
+            if (now == MonsterState.Return && before != now) { threat.Forget(); lost = false; repath = 0f; }
+            if (before == MonsterState.Return && mind.Calm) Body.Fighter.Restore();
             repath -= Time.deltaTime;
-            switch (order)
+            switch (now)
             {
-                case MonsterOrder.Idle: Wander(); break;
-                case MonsterOrder.Chase:
-                    if (repath <= 0f) Walk(hero.Position - toHero.normalized * (Data.stats.range * 0.8f), Data.speed);
-                    break;
-                case MonsterOrder.Strike:
+                case MonsterState.Idle:
+                case MonsterState.Wander: if (!Scavenge()) Wander(); break;
+                case MonsterState.Chase: if (repath <= 0f) Pursue(foe.Position - toFoe.normalized * (Data.stats.range * 0.8f)); break;
+                case MonsterState.Attack:
+                    lost = false;
                     if (Body.Mover.IsMoving) Body.Mover.Stop();
-                    Body.TryStrike(hero);
+                    Body.TryStrike(foe);
                     break;
-                case MonsterOrder.Return:
-                    goingHome = true;
-                    if (repath <= 0f) Walk(home, Data.speed * 1.5f);
-                    break;
+                case MonsterState.Return: if (repath <= 0f) Walk(home, Data.speed * 1.5f); break;
+            }
+        }
+
+        /// <summary>Caminho inexistente, ou uma volta enorme por causa de rio e mata, conta como alvo inalcancavel.</summary>
+        private void Pursue(Vector2 point)
+        {
+            Walk(point, Data.speed);
+            lost = !Body.Mover.IsMoving || Body.Mover.Remaining > Data.leash * Detour;
+        }
+
+        private void Wounded(Combatant by, int damage)
+        {
+            if (by != null) threat.Hurt(by, damage);
+            mind.Provoke();
+            if (by != null && !Body.Dead && Data.Has(MonsterTraits.Assist)) CallForHelp(by);
+        }
+
+        /// <summary>Vizinhos da mesma especie que estao sossegados vem ajudar. Quem atende nao chama outros, para nao puxar o mapa inteiro.</summary>
+        private void CallForHelp(Combatant against)
+        {
+            foreach (MonsterController m in all)
+            {
+                if (m == this || m.Data.id != Data.id || m.Body.Dead || m.Body.Sheltered || Vector2.Distance(m.Body.Position, Body.Position) > Data.help || !m.mind.Answer()) continue;
+                m.threat.Notice(against);
+                Hud.Current.Float(m.Body.Position + Vector2.up * (m.Body.Height + 0.2f), "!", new Color32(255, 160, 130, 255), 18f);
             }
         }
 
@@ -82,27 +129,61 @@ namespace Solverde
             if (!WorldMap.Current.IsBlocked(next)) transform.position = next;
         }
 
-        private void Wander()
+        /// <summary>Saqueador: vai ate um item esquecido perto dele e guarda. Devolve verdadeiro enquanto esta ocupado com isso.</summary>
+        private bool Scavenge()
         {
-            if (Body.Mover.IsMoving || (rest -= Time.deltaTime) > 0f) return;
-            rest = Random.Range(1.5f, 6f);
-            Vector2 point = home + Vector2.Scale(Random.insideUnitCircle, new Vector2(1f, 0.7f)) * 2.5f;
-            if (!WorldMap.Current.IsBlocked(point)) Walk(point, Data.speed * 0.6f);
+            if (!Data.Has(MonsterTraits.Looter) || bag.Count >= BagSize) return false;
+            if (prize != null && !prize.isActiveAndEnabled) { prize = null; Body.Mover.Stop(); }
+            if (prize == null)
+            {
+                if ((seek -= Time.deltaTime) > 0f) return false;
+                seek = SeekEvery;
+                foreach (LootDrop l in LootDrop.All)
+                    if (l.Forgotten && Vector2.Distance(l.Position, home) < Data.leash && Vector2.Distance(l.Position, Body.Position) < (prize == null ? SeekRadius : Vector2.Distance(prize.Position, Body.Position))) prize = l;
+                if (prize == null) return false;
+                Walk(prize.Position, Data.speed);
+            }
+            if (Vector2.Distance(prize.Position, Body.Position) <= GrabDistance)
+            {
+                Body.Mover.Stop();
+                bag.Add(prize);
+                prize.Stow();
+                Hud.Current.Float(Body.Position + Vector2.up * (Body.Height + 0.2f), "guardou " + prize.Item.name, new Color32(205, 214, 226, 255), 11f);
+                prize = null;
+            }
+            else if (!Body.Mover.IsMoving) prize = null; // nao ha caminho ate la
+            return prize != null;
         }
 
-        private void Reward()
+        private void Wander()
         {
+            if (mind.State != MonsterState.Wander) return;
+            if (strolling) { if (!Body.Mover.IsMoving) { strolling = false; mind.Rest(); } return; }
+            Vector2 point = home + Vector2.Scale(Random.insideUnitCircle, new Vector2(1f, 0.7f)) * Roam;
+            if (WorldMap.Current.IsBlocked(point)) { mind.Rest(); return; }
+            Walk(point, Data.speed * 0.6f);
+            strolling = true;
+        }
+
+        private void Fall()
+        {
+            mind.Die();
+            for (int i = 0; i < bag.Count; i++) bag[i].Release(Body.Position, i);
+            bag.Clear();
             if (Body.LastAttacker == null || Body.LastAttacker != PlayerController.Body) return;
             Reward reward = Progress.Defeat(Data.id);
             LootDrop.Scatter(reward.drops, Body.Position);
             if (reward.exp > 0) Hud.Current.Float(Body.Position + Vector2.up * (Body.Height + 0.35f), "+" + reward.exp + " exp", new Color32(255, 227, 154, 255), 12f);
+            if (Data.boss) Progress.Notices.Enqueue($"Você derrotou o {Data.name}, chefe dos {WorldMap.Current.Data.name}!");
         }
+
+        private void Fade(float alpha) { foreach (SpriteRenderer s in sprites) { Color c = s.color; c.a = alpha; s.color = c; } }
 
         private void Vanish()
         {
             deadFor += Time.deltaTime;
             float alpha = 1f - Mathf.Clamp01((deadFor - CorpseTime) / FadeTime);
-            foreach (SpriteRenderer s in sprites) { Color c = s.color; c.a = alpha; s.color = c; }
+            Fade(alpha);
             if (alpha <= 0f) Destroy(gameObject);
         }
 
@@ -113,9 +194,17 @@ namespace Solverde
             foreach (MonsterController m in all)
             {
                 Vector2 d = p - m.Body.Position;
-                if (!m.Body.Dead && Mathf.Abs(d.x) < 0.65f * CharacterAnimator.Scale && d.y > -0.25f * CharacterAnimator.Scale && d.y < m.Body.Height && (best == null || m.Body.Position.y < best.Body.Position.y)) best = m;
+                if (!m.Body.Dead && !m.Body.Sheltered && Mathf.Abs(d.x) < 0.65f * CharacterAnimator.Scale && d.y > -0.25f * CharacterAnimator.Scale && d.y < m.Body.Height && (best == null || m.Body.Position.y < best.Body.Position.y)) best = m;
             }
             return best;
+        }
+
+        private void OnDrawGizmosSelected()
+        {
+            if (Data == null) return;
+            Gizmos.color = Color.yellow; Gizmos.DrawWireSphere(transform.position, Data.sight);
+            Gizmos.color = Color.cyan; Gizmos.DrawWireSphere(home, Data.leash);
+            Gizmos.color = Color.magenta; Gizmos.DrawWireSphere(transform.position, Data.help);
         }
     }
 }

@@ -13,6 +13,7 @@ public static class TestSession
         if (Directory.Exists(Folder)) Directory.Delete(Folder, true);
         Progress.UseFile(SavePath);
         SceneTravel.Reset();
+        MonsterArea.Forget();
     }
 
     /// <summary>

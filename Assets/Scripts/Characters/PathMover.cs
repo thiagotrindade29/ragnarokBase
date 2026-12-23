@@ -18,6 +18,18 @@ namespace Solverde
 
         private void Awake() => Animator = GetComponent<CharacterAnimator>();
 
+        /// <summary>Quanto falta andar no caminho atual, em tiles.</summary>
+        public float Remaining
+        {
+            get
+            {
+                float sum = 0f;
+                Vector2 at = transform.position;
+                for (int i = step; i < path.Count; i++) { sum += Vector2.Distance(at, path[i]); at = path[i]; }
+                return sum;
+            }
+        }
+
         public bool MoveTo(Vector2 point) { step = 0; return WorldMap.Current.FindPath(transform.position, point, path); }
         public void Stop() { path.Clear(); step = 0; Animator.SetMoving(false); }
 

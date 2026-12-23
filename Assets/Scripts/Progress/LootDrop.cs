@@ -9,6 +9,9 @@ namespace Solverde
     {
         private const float Lifetime = 60f, Warning = 8f, HopTime = 0.35f, HopHeight = 0.6f;
 
+        /// <summary>Tempo so do jogador, antes que um saqueador possa recolher.</summary>
+        public const float HeroFirst = 4f;
+
         private static readonly List<LootDrop> all = new List<LootDrop>();
         public static IReadOnlyList<LootDrop> All => all;
 
@@ -22,14 +25,36 @@ namespace Solverde
         private void OnEnable() => all.Add(this);
         private void OnDisable() => all.Remove(this);
 
+        /// <summary>Ja ficou tempo suficiente no chao para um saqueador se interessar.</summary>
+        public bool Forgotten => age >= HeroFirst;
+
+        /// <summary>Um saqueador guarda o item: some do chao, mas continua existindo.</summary>
+        public void Stow() => gameObject.SetActive(false);
+
+        /// <summary>O saqueador caiu: o item volta ao chao, com o tempo contado do inicio.</summary>
+        public void Release(Vector2 origin, int order)
+        {
+            from = origin;
+            Position = Around(origin, order, 0.9f);
+            age = 0f;
+            transform.position = origin;
+            sprite.sortingOrder = YSort.OrderFor(Position.y);
+            gameObject.SetActive(true);
+        }
+
+        private static Vector2 Around(Vector2 origin, int order, float reach)
+        {
+            float angle = (order * 137.5f + 200f) * Mathf.Deg2Rad;
+            Vector2 to = origin + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.7f) * reach;
+            return WorldMap.Current.IsBlocked(to) ? origin : to;
+        }
+
         /// <summary>Espalha os itens em volta do ponto, so em lugares onde o jogador consegue chegar.</summary>
         public static void Scatter(List<Drop> drops, Vector2 origin)
         {
             for (int i = 0; i < drops.Count; i++)
             {
-                float angle = (i * 137.5f + 200f) * Mathf.Deg2Rad;
-                Vector2 to = origin + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle) * 0.7f) * (drops.Count > 1 ? 0.6f : 0.25f);
-                if (WorldMap.Current.IsBlocked(to)) to = origin;
+                Vector2 to = Around(origin, i, drops.Count > 1 ? 0.6f : 0.25f);
                 Item item = Progress.Data.Tables.Items[drops[i].item];
                 var go = new GameObject("Item " + item.name);
                 go.transform.position = origin;
@@ -65,7 +90,7 @@ namespace Solverde
         /// <summary>Tenta guardar na mochila. Se nao couber, o item continua no chao.</summary>
         public void Take()
         {
-            if (Progress.PickUp(id, Item)) { gameObject.SetActive(false); Destroy(gameObject); }
+            if (gameObject.activeSelf && Progress.PickUp(id, Item)) { gameObject.SetActive(false); Destroy(gameObject); }
         }
 
         public static LootDrop At(Vector2 p)

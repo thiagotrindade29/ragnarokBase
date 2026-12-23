@@ -103,6 +103,7 @@ namespace Solverde
             Text(new Rect(22f * k, 33f * k, w, 16f * k), help, 10.5f, FontStyle.Normal, Ink, TextAnchor.MiddleLeft);
 
             Status();
+            foreach (MonsterController m in MonsterController.All) Boss(m);
             for (int i = 0; i < notices.Count; i++) Outlined(new Vector2(22f * k, Screen.height - (30f + 17f * (notices.Count - 1 - i)) * k), notices[i].text, 11.5f, new Color(1f, 0.93f, 0.72f, Mathf.Clamp01(NoticeSeconds - notices[i].age)), TextAnchor.UpperLeft);
 
             Windows.Draw(GameInput.Pointer, speaker == null && !ShowDefeat);
@@ -120,7 +121,20 @@ namespace Solverde
             Vector2 p = ToGui(m.transform.position);
             Bar(new Rect(p.x - 24f * k, p.y + 5f * k, 48f * k, 6f * k), (float)f.Hp / f.Stats.maxHp, new Color32(207, 74, 66, 255));
             foreach (Effect e in f.Effects) Icon(new Rect(p.x + 27f * k, p.y + 1f * k, 14f * k, 14f * k), SkillArt.Current.Icon(e.Id));
-            if (hovered) Outlined(m.transform.position, 12f * k, m.Body.DisplayName, 10f, m.Data.aggressive ? new Color32(255, 160, 130, 255) : new Color32(255, 227, 154, 255));
+            if (hovered) Outlined(m.transform.position, 12f * k, m.Body.DisplayName + (m.Bag.Count > 0 ? $" (carrega {m.Bag.Count})" : ""), 10f, m.Data.Has(MonsterTraits.Aggressive) ? new Color32(255, 160, 130, 255) : new Color32(255, 227, 154, 255));
+        }
+
+        /// <summary>Barra larga do chefe, enquanto ele luta ou esta sob o cursor.</summary>
+        private void Boss(MonsterController m)
+        {
+            if (!m.Data.boss || m.Body.Dead || m.State != MonsterState.Chase && m.State != MonsterState.Attack && m != HoveredMonster) return;
+            float k = K;
+            Fighter f = m.Body.Fighter;
+            var r = new Rect((Screen.width - 340f * k) / 2f, 62f * k, 340f * k, 42f * k);
+            Panel(r);
+            Text(new Rect(r.x + 14f * k, r.y + 5f * k, r.width, 18f * k), m.Data.name + ", o chefe", 13f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
+            Text(new Rect(r.x, r.y + 5f * k, r.width - 14f * k, 18f * k), f.Hp + " / " + f.Stats.maxHp, 10.5f, FontStyle.Bold, Ink, TextAnchor.MiddleRight);
+            Bar(new Rect(r.x + 14f * k, r.y + 25f * k, r.width - 28f * k, 9f * k), (float)f.Hp / f.Stats.maxHp, new Color32(207, 74, 66, 255));
         }
 
         private void Status()

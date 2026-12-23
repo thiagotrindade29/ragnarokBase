@@ -19,7 +19,10 @@ namespace Solverde
         /// <summary>Dados usados no combate. Testes trocam por valores fixos.</summary>
         public static IDice Dice { get; set; } = new Dice(Environment.TickCount);
 
-        public event Action<Combatant> Attacked;
+        /// <summary>Levou um ataque: de quem e quanto doeu (0 = errou).</summary>
+        public event Action<Combatant, int> Attacked;
+        /// <summary>Alguem chamou a atencao dele com um brado.</summary>
+        public event Action<Combatant> Taunted;
         public event Action Died;
 
         public string DisplayName { get; private set; }
@@ -31,19 +34,25 @@ namespace Solverde
         public bool Dead => Fighter.Dead;
         /// <summary>No meio de um golpe: nao anda.</summary>
         public bool IsActing => Time.time < actingUntil;
+        /// <summary>Acabou de surgir: nao da nem leva golpes.</summary>
+        public bool Sheltered => Time.time < shelteredUntil;
+        /// <summary>Escondido: so os detectores enxergam. Nenhuma habilidade usa isto ainda.</summary>
+        public bool Hidden { get; set; }
 
         /// <summary>Inimigos vivos a uma distancia. Quem controla o personagem define.</summary>
         public Func<float, IEnumerable<Combatant>> Rivals { get; set; }
 
         private Action impact; // o que acontece no momento do impacto
-        private float impactAt, actingUntil, spinFrom = -1f;
+        private float impactAt, actingUntil, shelteredUntil, spinFrom = -1f;
         private Vector2 facing;
 
         public void Setup(string displayName, float height, Fighter fighter) { DisplayName = displayName; Height = height; Fighter = fighter; Mover = GetComponent<PathMover>(); }
 
+        public void Shelter(float seconds) => shelteredUntil = Time.time + seconds;
+
         public bool TryStrike(Combatant target)
         {
-            if (IsActing || target.Dead || !Fighter.TryBegin()) return false;
+            if (IsActing || Sheltered || target.Dead || target.Sheltered || !Fighter.TryBegin()) return false;
             Act(CharacterAction.Attack, target.Position - Position, StrikeTime, () => Hit(target, 1f));
             return true;
         }
@@ -51,7 +60,7 @@ namespace Solverde
         /// <summary>Usa uma habilidade. target so vale para golpes; os demais alcancam quem estiver em volta no impacto.</summary>
         public bool TryCast(SkillDef skill, SkillRank rank, Combatant target)
         {
-            if (IsActing || skill.use == SkillUse.Strike && (target == null || target.Dead) || !Fighter.TryCast(skill, rank)) return false;
+            if (IsActing || skill.use == SkillUse.Strike && (target == null || target.Dead || target.Sheltered) || !Fighter.TryCast(skill, rank)) return false;
             Act(skill.Offensive ? CharacterAction.Attack : CharacterAction.Skill, target != null ? target.Position - Position : Vector2.zero, CastTime, () => Land(skill, rank, target));
             if (skill.use == SkillUse.Spin) spinFrom = Time.time;
             return true;
@@ -77,7 +86,7 @@ namespace Solverde
                 case SkillUse.Strike: Hit(target, rank.power); break;
                 case SkillUse.Spin: foreach (Combatant c in Rivals(skill.radius).ToArray()) c.Receive(this, Fighter.Strike(c.Fighter, Dice, rank.power)); break;
                 case SkillUse.Stance: Fighter.Apply(new Effect(skill.id, rank)); break;
-                case SkillUse.Shout: foreach (Combatant c in Rivals(skill.radius).ToArray()) { c.Fighter.Apply(new Effect(skill.id, rank)); c.Attacked?.Invoke(this); } break;
+                case SkillUse.Shout: foreach (Combatant c in Rivals(skill.radius).ToArray()) { c.Fighter.Apply(new Effect(skill.id, rank)); c.Taunted?.Invoke(this); } break;
             }
         }
 
@@ -107,9 +116,10 @@ namespace Solverde
 
         public void Receive(Combatant attacker, HitResult hit)
         {
+            if (Sheltered) return;
             LastAttacker = attacker;
             AnyStruck?.Invoke(this, hit);
-            Attacked?.Invoke(attacker);
+            Attacked?.Invoke(attacker, hit.Damage);
             if (hit.Killed)
             {
                 impact = null;

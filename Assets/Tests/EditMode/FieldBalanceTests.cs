@@ -57,8 +57,7 @@ public partial class BalanceTests
     [Test]
     public void CamposDoSulComESemOBasatu()
     {
-        // compara a chegada do Basatu; o Ramalto veio depois e tem a propria comparacao, logo abaixo
-        MonsterData[] all = monsters = monsters.Where(m => m.id != "mob_ramalto").ToArray();
+        MonsterData[] all = monsters;
         Career[] Run() => Enumerable.Range(1, Careers).Select(s => Play(Builds["Equilibrado"], s)).ToArray();
         monsters = all.Where(m => m.id != Basatu).ToArray();
         Career[] before = Run();
@@ -100,47 +99,44 @@ public partial class BalanceTests
         Assert.AreEqual(0, table[$"7 inicial {Basatu} 1 False"].falls, "um contra um precisa ser possivel ate com a espada de treino");
     }
 
-    /// <summary>O Ramalto e do nivel 9: nao pode mudar o ritmo dos niveis 1 a 7 nem virar atalho de experiencia ou de dinheiro nos seguintes. A terceira carreira ignora o Basatu e insiste no Ramalto.</summary>
-    [Test]
-    public void CamposDoSulComESemORamalto()
+    /// <summary>Uma luta inteira contra o chefe, bebendo ate flasks pocoes quando a vida passa da metade.</summary>
+    private (bool won, float seconds, int used) Challenge(Stats hero, int flasks, string potion, int seed)
     {
-        MonsterData[] all = monsters;
-        MonsterData stag = all.First(m => m.id == "mob_ramalto");
-        Career[] Run() => Enumerable.Range(1, Careers).Select(s => Play(Builds["Equilibrado"], s)).ToArray();
-        monsters = all.Where(m => m != stag).ToArray();
-        Career[] before = Run();
-        monsters = all.Where(m => m.id != Basatu).ToArray();
-        Career[] keen = Run();
-        monsters = all;
-        Career[] after = Run();
-        double Spent(Career[] c, int l) => c.Average(x => x.reached[l + 1] - x.reached[l]);
-        double Money(Career[] c, int l) => c.Average(x => x.earned[l]) / Spent(c, l) * 60;
-        double Share(int l) => 100.0 * after.Sum(x => x.prey[l].TryGetValue(stag.name, out int n) ? n : 0) / after.Sum(x => x.kills[l]);
-        var text = new StringBuilder("| Nível | Tempo sem ele | Tempo com ele | Insistindo nele | Dinheiro/min sem | Dinheiro/min com | Insistindo nele | Ramaltos entre as caças | Derrotas sem / com / insistindo |\n|---|---|---|---|---|---|---|---|---|\n");
-        for (int l = 1; l <= 9; l++) text.AppendLine($"| {l} | {Clock(Spent(before, l))} | {Clock(Spent(after, l))} | {Clock(Spent(keen, l))} | {N(Money(before, l))} | {N(Money(after, l))} | {N(Money(keen, l))} | {N(Share(l))}% | {N(before.Average(c => c.deaths[l]), 2)} / {N(after.Average(c => c.deaths[l]), 2)} / {N(keen.Average(c => c.deaths[l]), 2)} |");
-        text.AppendLine("\n| Nível | Equipamento | Contra um | Vida perdida |\n|---|---|---|---|");
-        foreach (int l in new[] { 7, 8, 9 })
-            foreach (string gear in new[] { "inicial", "comprado", "melhor" })
-            {
-                Stats s = Dressed(after[0], l, gear);
-                Duel d = Fight(s, stag, 7);
-                text.AppendLine($"| {l} | {gear} | {Verdict(d, s)} | {N(100 * d.taken / s.maxHp)}% |");
-            }
-        Write("ramalto", text);
+        var dice = new Dice(seed);
+        var a = new Fighter(hero);
+        var foes = new List<Fighter> { new Fighter(boss.stats) };
+        float t = 0f;
+        int used = 0;
+        while (!a.Dead && foes.Count > 0)
+        {
+            t += Exchange(a, foes, dice);
+            if (used < flasks && a.CanHeal && a.Hp < hero.maxHp * 0.5f && a.Heal(tables.Items[potion].heal) > 0) used++;
+        }
+        return (!a.Dead, t, used);
+    }
 
-        for (int l = 1; l <= 7; l++) Assert.That(Spent(after, l) / Spent(before, l), Is.InRange(0.85, 1.15), "o ritmo mudou no nivel " + l);
-        for (int l = 5; l <= 9; l++)
-        {
-            Assert.Greater(Spent(keen, l), Spent(before, l) * 0.7, "insistir no Ramalto virou atalho no nivel " + l);
-            Assert.Less(Money(keen, l), Money(before, l) * 1.25, "insistir no Ramalto virou inflacao no nivel " + l);
-        }
-        for (int l = 8; l <= 9; l++)
-        {
-            Assert.Greater(Spent(after, l), Spent(before, l) * 0.7, "experiencia de graca no nivel " + l);
-            Assert.Less(Money(after, l), Money(before, l) * 1.25, "inflacao no nivel " + l);
-            Assert.Less(after.Average(c => c.deaths[l]), 0.5, "mortal demais no nivel " + l);
-        }
-        Stats nine = Dressed(after[0], 9, "melhor");
-        Assert.That(Verdict(Fight(nine, stag, 7), nine), Is.EqualTo("fácil").Or.EqualTo("justo"), "e a caca segura do nivel 9");
+    /// <summary>O chefe tem que ser um desafio do nivel 9 em diante, com preparo, e nunca virar rotina de experiencia.</summary>
+    [Test]
+    public void RamaltoEChefeParaONivel9ComPocoes()
+    {
+        Career career = Play(Builds["Equilibrado"], 1);
+        var text = new StringBuilder("| Nível | Equipamento | Sem poção | 10 poções rosas | 10 poções grandes | Duração | Poções grandes usadas |\n|---|---|---|---|---|---|---|\n");
+        var wins = new Dictionary<string, float>();
+        foreach (int l in new[] { 7, 8, 9, 10 })
+            foreach (string gear in new[] { "comprado", "melhor" })
+            {
+                Stats s = Dressed(career, l, gear);
+                var runs = new[] { (0, "pocao"), (10, "pocao"), (10, "pocao_grande") }.Select(k => Enumerable.Range(1, 200).Select(i => Challenge(s, k.Item1, k.Item2, i)).ToArray()).ToArray();
+                float[] rate = runs.Select(r => r.Count(x => x.won) / 200f).ToArray();
+                for (int i = 0; i < 3; i++) wins[$"{l} {gear} {i}"] = rate[i];
+                text.AppendLine($"| {l} | {gear} | {N(100 * rate[0])}% | {N(100 * rate[1])}% | {N(100 * rate[2])}% | {N(runs[2].Average(x => x.seconds))} s | {N(runs[2].Average(x => x.used), 1)} |");
+            }
+        Write("chefe", text);
+        Assert.Less(wins["9 melhor 0"], 0.2f, "sem preparo ninguem vence o chefe");
+        Assert.Less(wins["7 comprado 2"], 0.5f, "cedo demais no nivel 7");
+        Assert.Greater(wins["9 melhor 2"], 0.9f, "no nivel 9, bem equipado e com pocoes, da para vencer sozinho");
+        float perMinute = boss.exp / (boss.respawn / 60f), hunt = HuntFor(Dressed(career, 9, "comprado"), monsters.First(m => m.id == Basatu), 1, false, 11).exp;
+        Assert.Less(perMinute, hunt * 0.15f, "esperar o chefe nao pode render mais que cacar");
+        Assert.IsFalse(boss.loot.Any(d => tables.Items[d.item].Wearable), "item raro so por missao");
     }
 }

@@ -45,19 +45,19 @@ public class RamaltoPlayTests
     [UnityTest]
     public IEnumerator PastaLongeDaSaidaEDosOutrosTerritorios()
     {
-        yield return Until(() => Herd.Length == 3, 5f, "tres Ramaltos");
+        yield return Until(() => Herd.Length == 1, 5f, "um chefe");
         MonsterArea[] areas = Object.FindObjectsByType<MonsterArea>();
         foreach (MonsterArea a in areas.Where(a => a.monsterId == Ramalto))
         {
             Bounds box = a.GetComponent<BoxCollider2D>().bounds;
-            Assert.Greater(Vector2.Distance(box.center, MapExit.All[0].area.center), 15f, a.areaId + " perto da saida");
+            Assert.Greater(Vector2.Distance(box.center, MapExit.All[0].area.center), 60f, a.areaId + " perto da saida");
             foreach (MonsterArea o in areas.Where(o => o != a)) Assert.IsFalse(box.Intersects(o.GetComponent<BoxCollider2D>().bounds), a.areaId + " sobre " + o.areaId);
         }
         foreach (MonsterController m in Herd) Assert.IsFalse(WorldMap.Current.IsBlocked(m.Body.Position), "preso no cenario");
         LogAssert.NoUnexpectedReceived();
     }
 
-    /// <summary>Nao liga para quem passa; provocado, revida ate o fim, e cai com os itens dele.</summary>
+    /// <summary>Nao liga para quem passa; provocado, revida. Derrotado, continua ausente mesmo se o jogador sair e voltar.</summary>
     [UnityTest]
     public IEnumerator SoLutaSeForAtacado()
     {
@@ -77,9 +77,13 @@ public class RamaltoPlayTests
         yield return null;
         input.ClickDown = false;
         yield return Until(() => Hero.Fighter.Hp < full, 15f, "revidar com a chifrada");
-        yield return Until(() => m.Body.Dead, 60f, "derrotar o Ramalto");
-        Assert.IsFalse(Hero.Dead, "no nivel 9 com bom equipamento a luta e segura");
+        Assert.AreEqual(MonsterState.Attack, m.State);
+        Assert.AreEqual(Hero, m.Target);
+        m.DefeatedByHero();
         yield return Until(() => m == null, 4f, "corpo sumir");
+        yield return SceneManager.LoadSceneAsync("Campos_do_Sul");
+        yield return new WaitForSeconds(2f);
+        Assert.AreEqual(0, Herd.Length, "sair e entrar no mapa nao traz o chefe de volta");
         LogAssert.NoUnexpectedReceived();
     }
 }

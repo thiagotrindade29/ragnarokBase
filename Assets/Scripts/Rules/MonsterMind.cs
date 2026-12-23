@@ -1,33 +1,75 @@
+using System;
+
 namespace Solverde.Rules
 {
-    public enum MonsterOrder { Idle, Chase, Strike, Return }
+    /// <summary>Comportamentos que se combinam. None = so luta depois de levar um golpe.</summary>
+    [Flags]
+    public enum MonsterTraits
+    {
+        None = 0,
+        /// <summary>Procura jogadores dentro da visao e ataca.</summary>
+        Aggressive = 1,
+        /// <summary>Ao levar um golpe, chama os vizinhos da mesma especie.</summary>
+        Assist = 2,
+        /// <summary>Recolhe itens esquecidos no chao e os devolve ao cair.</summary>
+        Looter = 4,
+        /// <summary>Enxerga quem esta escondido.</summary>
+        Detector = 8
+    }
 
-    /// <summary>Decide o que o monstro faz. Recebe apenas distancias; quem move e anima e o MonsterController.</summary>
+    public enum MonsterState { Idle, Wander, Chase, Attack, Return, Dead }
+
+    /// <summary>O que o monstro percebe do alvo neste instante.</summary>
+    public struct Senses { public float distance, range, fromHome; public bool alive, hidden, unreachable; }
+
+    /// <summary>Maquina de estados do monstro. Recebe apenas distancias e tempo; quem move e anima e o MonsterController.</summary>
     public class MonsterMind
     {
-        private readonly bool aggressive;
+        public const float LookEvery = 0.5f, GiveUpAfter = 5f, ShortRest = 2f, LongRest = 6f, HomeRadius = 1f, ChaseSight = 2.5f;
+
+        private readonly MonsterTraits traits;
         private readonly float sight, leash;
-        private bool returning;
+        private readonly IDice dice;
+        private float look, rest, stuck;
 
-        public bool Provoked { get; private set; }
+        public MonsterState State { get; private set; }
+        public bool Calm => State == MonsterState.Idle || State == MonsterState.Wander;
 
-        public MonsterMind(bool aggressive, float sight, float leash) { this.aggressive = aggressive; this.sight = sight; this.leash = leash; }
+        public MonsterMind(MonsterTraits traits, float sight, float leash, IDice dice) { this.traits = traits; this.sight = sight; this.leash = leash; this.dice = dice; Rest(); }
 
-        public void Provoke() { Provoked = true; returning = false; }
+        /// <summary>Fica parado por alguns segundos sorteados antes do proximo passeio.</summary>
+        public void Rest() { State = MonsterState.Idle; rest = ShortRest + (LongRest - ShortRest) * dice.Roll(); }
 
-        public MonsterOrder Decide(float toTarget, bool targetAlive, float range, float fromHome)
+        /// <summary>Levou um golpe: parte para cima, mesmo se ja estava voltando para casa.</summary>
+        public void Provoke() { if (State == MonsterState.Dead || State == MonsterState.Attack) return; State = MonsterState.Chase; stuck = 0f; }
+
+        /// <summary>Um vizinho pediu ajuda. So atende quem esta sossegado.</summary>
+        public bool Answer() { if (!Calm) return false; Provoke(); return true; }
+
+        public void Die() => State = MonsterState.Dead;
+
+        public MonsterState Decide(float seconds, Senses s)
         {
-            if (returning && fromHome > 1f) return MonsterOrder.Return;
-            returning = false;
-            if (targetAlive && aggressive && toTarget <= sight) Provoked = true;
-            if (!Provoked) return MonsterOrder.Idle;
-            if (!targetAlive || fromHome > leash || toTarget > sight * 2.5f)
+            bool sees = s.alive && (!s.hidden || (traits & MonsterTraits.Detector) != 0);
+            if (State == MonsterState.Dead) return State;
+            if (State == MonsterState.Return) { if (s.fromHome > HomeRadius) return State; Rest(); }
+            if (Calm)
             {
-                Provoked = false;
-                returning = true;
-                return MonsterOrder.Return;
+                if ((traits & MonsterTraits.Aggressive) != 0 && (look -= seconds) <= 0f)
+                {
+                    look = LookEvery;
+                    if (sees && s.distance <= sight) Provoke();
+                }
+                if (Calm)
+                {
+                    if (State == MonsterState.Idle && (rest -= seconds) <= 0f) State = MonsterState.Wander;
+                    return State;
+                }
             }
-            return toTarget <= range ? MonsterOrder.Strike : MonsterOrder.Chase;
+            if (!sees || s.fromHome > leash || s.distance > sight * ChaseSight) return State = MonsterState.Return;
+            if (s.distance <= s.range) { stuck = 0f; return State = MonsterState.Attack; }
+            stuck = s.unreachable ? stuck + seconds : 0f;
+            return State = stuck >= GiveUpAfter ? MonsterState.Return : MonsterState.Chase;
         }
     }
 }
