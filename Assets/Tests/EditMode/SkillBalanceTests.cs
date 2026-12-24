@@ -36,7 +36,7 @@ public partial class BalanceTests
             if (who.CanUse(s) != Refusal.None) continue;
             SkillRank r = who.Skills.Current(s);
             if (s.use == SkillUse.Mend) { if (a.Hp < a.Stats.maxHp * 0.75f && a.TryCast(s, r)) { a.Mend(r.heal); return true; } continue; }
-            if (s.use == SkillUse.Dare) { if (foes[0].Hp > 4f * blow && foes[0].Effects.All(e => e.Id != s.id) && a.TryCast(s, r)) { if (!foes[0].Boss) foes[0].Apply(new Effect(s.id, r)); return true; } continue; }
+            if (s.use == SkillUse.Dare) { if ((foes[0].Boss ? foes[0].Armor > 1f : foes[0].Hp > 4f * blow) && foes[0].Effects.All(e => e.Id != s.id) && a.TryCast(s, r)) { if (foes[0].Boss) foes[0].Soften(); else foes[0].Apply(new Effect(s.id, r)); return true; } continue; }
             if (s.use == SkillUse.Craft) continue;
             if (s.use == SkillUse.Stance && r.haste > 0f) { if (foes.Sum(f => f.Hp) > 3f * blow && a.TryCast(s, r)) { a.Apply(new Effect(s.id, r)); return true; } continue; }
             if (s.use == SkillUse.Shot || s.use == SkillUse.Rain)

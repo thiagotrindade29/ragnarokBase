@@ -33,7 +33,16 @@ public partial class BalanceTests
     private MapZone[] zones;
 
     [SetUp]
-    public void Prepare() { tables = GameData.Load().Tables; MonsterData[] all = CombatData.Load().monsters; boss = all.Single(m => m.boss); monsters = all.Where(m => !m.boss).ToArray(); zones = MapData.Parse(UnityEngine.Resources.Load<UnityEngine.TextAsset>("Maps/campos_do_sul")).zones; }
+    public void Prepare() { tables = GameData.Load().Tables; Settle("campos_do_sul"); }
+
+    /// <summary>Monstros e chefe do mapa em que a simulacao acontece.</summary>
+    private void Settle(string map)
+    {
+        zones = MapData.Parse(UnityEngine.Resources.Load<UnityEngine.TextAsset>("Maps/" + map)).zones;
+        MonsterData[] here = CombatData.Load().monsters.Where(m => zones.Any(z => z.monster == m.id)).ToArray();
+        boss = here.Single(m => m.boss);
+        monsters = here.Where(m => !m.boss).ToArray();
+    }
 
     private struct Duel { public float seconds, taken, wins; }
 

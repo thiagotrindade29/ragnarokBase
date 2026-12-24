@@ -79,7 +79,7 @@ public class BasatuPlayTests
         {
             Assert.AreEqual(1, a.maxAlive, a.areaId);
             Bounds box = a.GetComponent<BoxCollider2D>().bounds;
-            Assert.Greater(Vector2.Distance(box.center, MapExit.All[0].area.center), 15f, a.areaId + " perto da saida");
+            Assert.Greater(Vector2.Distance(box.center, MapExit.All.First(e => e.scene == "Solverde_City").area.center), 15f, a.areaId + " perto da saida");
             foreach (MonsterArea o in Object.FindObjectsByType<MonsterArea>().Where(o => o != a)) Assert.IsFalse(box.Intersects(o.GetComponent<BoxCollider2D>().bounds), a.areaId + " sobre " + o.areaId);
         }
         foreach (MonsterController m in MonsterController.All)

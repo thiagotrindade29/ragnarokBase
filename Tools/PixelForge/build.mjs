@@ -13,7 +13,7 @@ if (!isMainThread) {
     if (j.kind === 'char') { parentPort.postMessage({ j, meta: chars.build(j.name, j.anim) }); return; }
     const r = make(j.name), d = dirOf(j.name), f = path.join(ART, d, j.name + '.png');
     r.im.save(f); r.shadow?.save(path.join(ART, d, j.name + '_shadow.png'));
-    parentPort.postMessage({ j, meta: { id: j.name, file: `${d}/${j.name}.png`, w: r.im.w / r.frames, h: r.im.h, ax: r.im.ax, ay: r.im.ay, frames: r.frames, shadow: r.shadow ? `${d}/${j.name}_shadow.png` : '', sw: r.shadow?.w || 0, sh: r.shadow?.h || 0, sax: r.shadow?.ax || 0, say: r.shadow?.ay || 0, colW: r.col?.[0] || 0, colH: r.col?.[1] || 0, upper: r.layer === 'upper', flat: !!r.flat, poly: r.poly || [], lightX: r.light?.[0] || 0, lightY: r.light?.[1] || 0 } });
+    parentPort.postMessage({ j, meta: { id: j.name, file: `${d}/${j.name}.png`, w: r.im.w / r.frames, h: r.im.h, ax: r.im.ax, ay: r.im.ay, frames: r.frames, shadow: r.shadow ? `${d}/${j.name}_shadow.png` : '', sw: r.shadow?.w || 0, sh: r.shadow?.h || 0, sax: r.shadow?.ax || 0, say: r.shadow?.ay || 0, colW: r.col?.[0] || 0, colH: r.col?.[1] || 0, upper: r.layer === 'upper', flat: !!r.flat, poly: r.poly || [], lightX: r.light?.[0] || 0, lightY: r.light?.[1] || 0, ...(r.glow && { glow: r.glow, reach: r.reach }) } });
   });
 } else {
   const flt = process.argv[2] ? new RegExp(process.argv[2]) : /./, t0 = Date.now();

@@ -191,7 +191,7 @@ public class CombatRulesTests
         Assert.AreEqual(MonsterTraits.None, data.Monster("mob_musgorra").Traits);
         Assert.AreEqual(MonsterTraits.Aggressive, data.Monster("mob_basatu").Traits);
         Assert.AreEqual(MonsterTraits.Detector, data.Monster("mob_ramalto").Traits);
-        CollectionAssert.AreEqual(new[] { "mob_ramalto" }, data.monsters.Where(m => m.boss).Select(m => m.id));
+        CollectionAssert.AreEqual(new[] { "mob_ramalto", "mob_kargath" }, data.monsters.Where(m => m.boss).Select(m => m.id));
         foreach (MonsterData m in data.monsters.Where(m => m.Has(MonsterTraits.Assist))) Assert.Greater(m.help, 0f, m.name);
     }
 

@@ -19,7 +19,7 @@ namespace Solverde.EditorTools
     public static class CityBuilder
     {
         /// <summary>Mapas do jogo; o primeiro e a cena inicial.</summary>
-        private static readonly string[] MapIds = { "solverde", "campos_do_sul" };
+        private static readonly string[] MapIds = { "solverde", "campos_do_sul", "minas_de_solverde" };
         private static string MapPath(string id) => "Assets/Resources/Maps/" + id + ".json";
         private static MapData LoadMap(string id) => MapData.Parse(AssetDatabase.LoadAssetAtPath<TextAsset>(MapPath(id)));
         private static string ScenePath(MapData map) => "Assets/Scenes/" + map.scene + ".unity";
@@ -175,9 +175,11 @@ namespace Solverde.EditorTools
                 {
                     GameObject lamp = Child(go, "Luz");
                     lamp.transform.localPosition = new Vector3(o.lightX, o.lightY) / 32f;
-                    Light2D light = ProjectSetup.Light(lamp, Light2D.LightType.Point, new Color(1f, 0.84f, 0.51f), 0.5f);
+                    var tint = new Color(1f, 0.84f, 0.51f);
+                    if (!string.IsNullOrEmpty(o.glow)) ColorUtility.TryParseHtmlString("#" + o.glow, out tint);
+                    Light2D light = ProjectSetup.Light(lamp, Light2D.LightType.Point, tint, o.reach > 0f ? 0.9f : 0.5f);
                     light.pointLightInnerRadius = 0.2f;
-                    light.pointLightOuterRadius = 2f;
+                    light.pointLightOuterRadius = o.reach > 0f ? o.reach : 2f;
                 }
                 return PrefabUtility.SaveAsPrefabAsset(go, folder + "/" + o.id + ".prefab");
             }
@@ -226,7 +228,9 @@ namespace Solverde.EditorTools
             ArtImporter.Slice("Skills/ward.png", 80, 90, center);
             ArtImporter.Slice("Skills/shout.png", 288, 232, center);
             foreach ((string file, int w, int h) in new[] { ("arc", 56, 56), ("ring", 96, 78), ("rise", 72, 88), ("stars", 48, 22), ("mark", 24, 24), ("arrow", 32, 32), ("aim", 96, 96) }) ArtImporter.Slice($"Skills/{file}.png", w, h, center);
-            var mobs = CombatData.Load().monsters.Where(m => m.skills != null).SelectMany(m => m.skills).ToArray();
+            MonsterData[] beasts = CombatData.Load().monsters;
+            var mobs = beasts.Where(m => m.skills != null).SelectMany(m => m.skills).ToArray();
+            var venoms = beasts.Select(m => m.Venom).Where(v => v != null).ToArray(); // so tem icone
             ArtImporter.Slice("Skills/mob_icons.png", 24, 24, center);
             foreach (var s in mobs) ArtImporter.SliceGrid($"Skills/mob_{s.id}.png", 8, 3, center);
             var art = AssetDatabase.LoadAssetAtPath<SkillArt>(path);
@@ -247,6 +251,7 @@ namespace Solverde.EditorTools
             art.silhouette = ProjectSetup.Material("Silhueta", "Ardelume/Silhueta");
             Sprite[] faces = ArtImporter.Load("Skills/mob_icons.png");
             art.mobs = mobs.Select((s, i) => { Sprite[] all = ArtImporter.Load($"Skills/mob_{s.id}.png"); return new MobSkillArt { id = s.id, icon = faces[i], warning = all.Take(8).ToArray(), back = all.Skip(8).Take(8).ToArray(), front = all.Skip(16).ToArray() }; }).ToArray();
+            art.mobs = art.mobs.Concat(venoms.Select((v, i) => new MobSkillArt { id = v.id, icon = faces[mobs.Length + i], warning = new Sprite[0], back = new Sprite[0], front = new Sprite[0] })).ToArray();
             art.material = ProjectSetup.Material("SpriteUnlit", "Universal Render Pipeline/2D/Sprite-Unlit-Default");
             if (art.ids.Length != art.icons.Length) throw new System.InvalidOperationException("Icones desatualizados. Rode: node Tools/PixelForge/skills.mjs");
             EditorUtility.SetDirty(art);
@@ -268,6 +273,9 @@ namespace Solverde.EditorTools
 
             GameObject terrain = Child(world, "Terrenos");
             terrain.AddComponent<Grid>();
+            if (!string.IsNullOrEmpty(map.backdrop)) Backdrop(terrain, map, lit);
+            else
+            {
             Layer(terrain, "Piso", Layers.Ground, 0, map, map.ground, tiles[0], lit);
             Layer(terrain, "Caminhos", Layers.Paths, 0, map, map.dirt, tiles[1], lit);
             Layer(terrain, "Lajes", Layers.Paths, 1, map, map.flag, tiles[2], lit);
@@ -276,6 +284,7 @@ namespace Solverde.EditorTools
             Layer(terrain, "Grama", Layers.LowPlants, -1, map, map.grass, tiles[3], lit);
             Layer(terrain, "Luz na grama", Layers.LowPlants, 0, map, map.sun, tiles[6], lit);
             Layer(terrain, "Vegetacao baixa", Layers.LowPlants, 1, map, map.decals, tiles[4], lit);
+            }
             Collision(world, map);
 
             var groups = new Dictionary<string, Transform>();
@@ -347,10 +356,12 @@ namespace Solverde.EditorTools
                 go.AddComponent<SpriteLoop>().Setup(ring, 8f, true);
                 var exit = go.AddComponent<MapExit>();
                 exit.scene = e.to; exit.label = e.label; exit.arrival = new Vector2(e.toX, e.toY); exit.facing = e.toDir;
+                exit.level = e.level; exit.slain = e.slain; exit.refusal = e.refusal;
                 exit.area = new Rect(e.x / map.tile, -(e.y + e.h) / map.tile, e.w / map.tile, e.h / map.tile);
             }
 
             Transform areas = Child(world, "Areas de monstros").transform;
+            CombatData beasts = CombatData.Load();
             foreach (MapZone z in map.zones)
             {
                 GameObject go = Child(areas.gameObject, z.id);
@@ -359,14 +370,39 @@ namespace Solverde.EditorTools
                 box.isTrigger = true;
                 box.size = new Vector2(z.w, z.h) / map.tile;
                 var area = go.AddComponent<MonsterArea>();
-                area.areaId = z.id; area.monsterId = z.monster; area.maxAlive = z.max; area.prefab = cast[z.monster];
+                area.areaId = z.id; area.monsterId = z.monster; area.maxAlive = z.max;
+                // desenho proprio ainda nao aprovado: usa o que o monstro indica em look
+                area.prefab = cast.TryGetValue(z.monster, out GameObject own) ? own : cast[beasts.Monster(z.monster).look];
             }
 
             ProjectSetup.Light(new GameObject("Luz global"), Light2D.LightType.Global, new Color(map.ambient[0] / 255f, map.ambient[1] / 255f, map.ambient[2] / 255f), 1f);
+            if (map.torch > 0f)
+            {
+                GameObject torch = Child(player, "Lanterna");
+                torch.transform.localPosition = new Vector3(0f, 0.7f);
+                Light2D glow = ProjectSetup.Light(torch, Light2D.LightType.Point, new Color(1f, 0.86f, 0.66f), 0.55f);
+                glow.pointLightInnerRadius = 1f;
+                glow.pointLightOuterRadius = map.torch;
+            }
             Camera(player.transform);
 
             Directory.CreateDirectory("Assets/Scenes");
             EditorSceneManager.SaveScene(scene, ScenePath(map));
+        }
+
+        /// <summary>Chao de caverna: a imagem inteira, em pedacos que cabem na placa de video, do canto de cima a esquerda.</summary>
+        private static void Backdrop(GameObject terrain, MapData map, Material lit)
+        {
+            const int w = 704, h = 768; // cabem um numero inteiro de vezes no mapa de 110 x 96
+            ArtImporter.Slice(map.backdrop, w, h, new Vector2(0f, 1f));
+            int columns = map.width * map.tile / w, i = 0;
+            foreach (Sprite s in ArtImporter.Load(map.backdrop))
+            {
+                GameObject go = Child(terrain, "Chao " + (i + 1));
+                go.transform.position = new Vector3(i % columns * w, -(i / columns) * h) / map.tile;
+                AddSprite(go, s, lit, Layers.Ground);
+                i++;
+            }
         }
 
         private static GameObject Place(GameObject prefab, Transform parent, Vector3 position)

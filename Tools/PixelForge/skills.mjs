@@ -170,7 +170,14 @@ const MOB_ICONS = {
     return v > 6.6 && v < 9.4 && abs(u) < 9.6 ? [tone(P.dirt, 3 - (v - 7))] : null; },
   esporos: (u, v) => { for (const [x, y, r] of [[-3.6, 2.4, 5], [4, 3.4, 4.2], [.8, -3.6, 4.6]]) { const d = hypot(u - x, v - y); if (d < r) return [tone(P.purple, 5.2 - d * .45 - (v - y) * .22)]; }
     return hash(floor(u / 2), floor(v / 2), 3) > .9 && hypot(u, v) < 10 ? [P.green[5]] : null; },
-  furia: (u, v) => { const y = 9 - v, w = 7 * sin(min(1, y / 18 + .22) * PI) * (1 - y / 26) + sin(y * .9 + u * .3) * 1.1; if (y < 0 || y > 18 || abs(u) > w) return null; return [abs(u) < w * .42 && y < 10 ? tone(P.glow, 5 - y * .25) : tone(P.red, 4.6 - abs(u) * .2 - y * .04)]; }
+  furia: (u, v) => { const y = 9 - v, w = 7 * sin(min(1, y / 18 + .22) * PI) * (1 - y / 26) + sin(y * .9 + u * .3) * 1.1; if (y < 0 || y > 18 || abs(u) > w) return null; return [abs(u) < w * .42 && y < 10 ? tone(P.glow, 5 - y * .25) : tone(P.red, 4.6 - abs(u) * .2 - y * .04)]; },
+  martelo: (u, v) => { const a = (u - v) * .707, b = (u + v) * .707; if (a > .6 && a < 8.4 && abs(b) < 5.6) return [tone(P.iron, 4.6 - b * .3 + (a > 7 ? -1.4 : 0) + (abs(b) < 1 ? .8 : 0))]; if (a > -9.5 && a <= .6 && abs(b) < 1.4) return [tone(P.wood, 4 - b)];
+    return v > 5 && abs(v - 7.4 - sin(u * 1.4)) < 1 && u < 2 ? [P.orange[5]] : null; },
+  sobrecarga: (u, v) => { const r = hypot(u, v + 1.4); if (v < 2.6 && r > 4 && r < 8.6) return [tone(P.red, 4.4 - u * .16 - v * .1)]; if (v >= 2.6 && v < 8.6 && abs(abs(u) - 6.2) < 2.3) return v > 6 ? [tone(P.silver, 5)] : [tone(P.red, 4 - u * .1)];
+    return abs(u) < 3.4 && abs(v - 5 - sin(u * 2.2) * 1.6) < .9 ? [P.glass[6]] : null; },
+  chamado: (u, v) => { for (const [x, y, r] of [[-5.4, -3.6, 1], [5, -5.4, .8]]) { const a = abs(u - x), b = v - y; if (a < 4.8 * r && abs(b + a * .35 - sin(a * 1.6) * .8) < 1.5 * r) return [tone(P.purple, 4.4 - a * .2)]; }
+    for (const [x, h, s] of [[-4, 8, -.2], [1, 12, .05], [5.4, 7, .3]]) { const y = 9 - v, c = x + s * y, w = 2.6 * (y > h * .66 ? max(0, (h - y) / (h * .34)) : 1); if (y >= 0 && y < h && abs(u - c) < w) return [tone(P.glass, u - c < -.6 ? 5.6 : 3.4)]; } return v > 7.6 && v < 9.8 && abs(u) < 8.4 ? [tone(P.slate, 3)] : null; },
+  peconha: (u, v) => { const w = v < 0 ? (v + 9) * .55 : Math.sqrt(max(0, 36 - (v - 2.4) ** 2)); if (v < -9 || abs(u) > w) return null; const eye = min(hypot(u - 2.2, v - 2), hypot(u + 2.2, v - 2)); return [eye < 1.4 ? P.black[1] : abs(u) < 1.6 && abs(v - 5.6) < .7 ? P.black[1] : tone(P.green, 5 - u * .24 - v * .12)]; }
 };
 const BURST = {
   // raizes: estacas de madeira rompem o chao em dois aneis e recolhem
@@ -191,11 +198,27 @@ const BURST = {
   furia: (rx, ry) => (k, half) => (u, v, x, y) => {
     for (let i = 0; i < 14; i++) { const a = i / 14 * TAU, bx = cos(a) * rx * .8, by = sin(a) * ry * .8; if ((by < 0) !== !half) continue; const up = by - v, h = (30 + hash(i, 2) * 20) * sin(min(1, (k + 1) / 7) * PI), p = up / max(1, h), w = 6.6 * sin(min(1, p * .75 + .25) * PI) ** .7; const d = abs(u - bx - sin(up * .22 + k * 1.3 + i) * 2.4 * p); if (up >= 0 && p < 1 && d < w) return [d > w - 1.3 ? P.red[2] : d < w * .45 && p < .45 ? tone(P.glow, 5 - p * 4) : p < .6 ? P.orange[3] : P.red[3]]; }
     for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + k * .35, r = .35 + k * .09, lx = cos(a) * rx * r, ly = sin(a) * ry * r - k * 3; if ((sin(a) < 0) !== !half) continue; if (abs(u - lx) + abs(v - ly) * 1.6 < 3.4) return [tone(P.autumn, 3 + i % 3)]; }
-    return null; }
+    return null; },
+  // martelo: lajes de pedra saltam do chao rachado, com brasa por baixo. O corredor e feito de varias destas, em sequencia
+  martelo: (rx, ry) => { const slabs = [[-17, -9, 15, -.5], [13, -11, 17, .4], [-3, -2, 22, .1], [-19, 7, 13, -.6], [16, 8, 16, .5], [1, 13, 14, .15]];
+    return (k, half) => { const g = k < 1 ? .6 : k < 4 ? 1 : max(0, 1 - (k - 4) / 3); return (u, v, x, y) => {
+      for (const [sx, sy, sh, lean] of slabs) { if ((sy < 0) !== !half) continue; const up = sy - v, h = sh * g, c = sx + lean * up, w = 7.5 - up * .16, cut = h - (u - c) * lean * .9; if (h > 2 && up >= -2 && up < cut && abs(u - c) < w) return [abs(u - c) > w - 1.1 || up > cut - 1.2 ? (up > cut - 1.2 ? P.stone[6] : P.black[1]) : tone(P.stone, 3.6 - (u - c) * lean * .5 - (up < 3 ? 1 : 0) + (hash(x, y, 4) > .92 ? 1 : 0))]; }
+      if ((v < 0) !== !half) return null; const r = hypot(u / rx, v / ry); if (r > 1) return null;
+      const crack = abs(sin(Math.atan2(v, u) * 3.5 + r * 5)); if (k < 6 && crack < .22 && r < .92) return [k < 3 ? P.orange[5] : P.orange[2], 235];
+      return hash(x >> 1, y >> 1, k + 60) < .34 - k * .045 && r > .35 ? [tone(P.stone, 5 - k * .3), 200] : null; }; }; },
+  // sobrecarga: aneis de energia fecham sobre o Colosso e raios correm para dentro
+  sobrecarga: (rx, ry) => (k, half) => (u, v, x, y) => { if ((v < 0) !== !half) return null; const q = v * rx / ry, r = hypot(u, q) / rx, a = Math.atan2(q, u);
+    for (const lag of [0, .32]) { const R = 1.02 - (k + 1) / 8 * .92 + lag; if (R < 1 && R > .08 && abs(r - R - sin(a * 11 + k) * .012) < .014) return [lag ? P.blue[4] : P.glass[6], 235]; }
+    const n = 14, s = (a / TAU + 1) * n + sin(r * 26 + k * 2.1) * .13 + k * .06, f = s - floor(s), from = .98 - k * .1, to = from - .34; if (abs(f - .5) * r * rx * TAU / n < 1.5 && r < from && r > max(.06, to)) return [r < to + .08 ? P.white[6] : P.glass[5]];
+    return hash(x >> 1, y >> 1, k + 90) > .992 && r < 1 ? [P.glass[6]] : null; },
+  // chamado: poeira no chao e lascas de cristal que sobem em volta
+  chamado: (rx, ry) => (k, half) => (u, v, x, y) => { for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + hash(i, 1) * .3, bx = cos(a) * rx * .82, by = sin(a) * ry * .82; if ((by < 0) !== !half) continue; const h = (16 + hash(i, 3) * 16) * sin(min(1, (k + 1) / 8) * PI) ** .6, up = by - v, w = 3.8 * (up > h * .6 ? max(0, (h - up) / (h * .4)) : 1), d = u - bx - cos(a) * up * .25; if (up >= 0 && up < h && abs(d) < w) return [abs(d) > w - .9 ? P.glass[1] : tone(P.glass, d < 0 ? 5.6 : 3.4)]; }
+    const r = hypot(u / rx, v / ry); return (v < 0) === !half && abs(r - .4 - k * .08) < .09 && hash(x >> 1, y >> 1, k + 70) < .6 - k * .07 ? [tone(P.stone, 4.6), 190] : null; }
 };
-const FRAMES = 8, FLAT = .8, warnTone = { raizes: P.red, esporos: P.purple };
+const FRAMES = 8, FLAT = .8, warnTone = { raizes: P.red, esporos: P.purple, martelo: P.red, sobrecarga: P.blue };
 const mobSkills = JSON.parse(fs.readFileSync(path.join(ROOT, 'Assets/Resources/Data/combat.json'), 'utf8')).monsters.flatMap(m => m.skills ?? []);
-let mobIcons = new Img(24 * mobSkills.length, 24); mobSkills.forEach((s, i) => paint(mobIcons, i * 24, 24, 24, MOB_ICONS[s.id])); mobIcons = outline(mobIcons);
+const venoms = JSON.parse(fs.readFileSync(path.join(ROOT, 'Assets/Resources/Data/combat.json'), 'utf8')).monsters.flatMap(m => m.venom ?? []); // so icone, no fim da folha
+let mobIcons = new Img(24 * (mobSkills.length + venoms.length), 24); [...mobSkills, ...venoms].forEach((s, i) => paint(mobIcons, i * 24, 24, 24, MOB_ICONS[s.id])); mobIcons = outline(mobIcons);
 out(mobIcons, 'mob_icons.png');
 const mobSheets = mobSkills.map(s => {
   const rx = (s.radius || 1.7) * 32, ry = rx * FLAT, w = 2 * Math.ceil(rx) + 24, h = 2 * Math.ceil(ry) + 76, im = new Img(w * FRAMES, h * 3), row = new Img(w, h);
@@ -216,7 +239,7 @@ if (process.argv[2]?.endsWith('.png')) {
   const o = new Img(820, 560); o.blit(icons.scale(2), 4, 4); o.blit(slash, 340, 90); o.blit(spin, 0, 84); o.blit(ward, 0, 200, 0, 0, 480, 90); [1, 3, 5].forEach((k, i) => o.blit(shout.crop(k * 288, 0, 288, 232), 384 + i * 140 - 40, 190));
   o.blit(arc, 4, 440); o.blit(ring, 236, 430); o.blit(rise, 4, 300); o.blit(stars, 630, 440); o.blit(mark, 630, 480);
   o.bg([116, 150, 96]).scale(2).save(process.argv[2]);
-  const m = new Img(1000, 700); m.blit(mobIcons.scale(2), 4, 4); let top = 56;
+  const m = new Img(2100, 1700); m.blit(mobIcons.scale(2), 4, 4); let top = 56;
   for (const { w, h, im } of mobSheets) { [1, 6].forEach((k, i) => m.blit(im.crop(k * w, 0, w, h), i * w, top)); [1, 3, 5].forEach((k, i) => { for (const r of [1, 2]) m.blit(im.crop(k * w, r * h, w, h), (i + 2) * w, top); }); top += h + 2; }
   m.bg([116, 150, 96]).save(process.argv[2].replace('.png', '_mob.png'));
 }

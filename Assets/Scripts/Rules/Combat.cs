@@ -27,6 +27,8 @@ namespace Solverde.Rules
         public float stride;
         /// <summary>Quantas vezes mais rapido se descansa sentado; 0 = ainda nao sabe se sentar.</summary>
         public float rest;
+        /// <summary>Elemento dos golpes e do corpo (ver <see cref="Elements"/>). Vazio = neutro.</summary>
+        public string element;
     }
 
     /// <summary>Sorteio de 0 (incluso) a 1 (excluso). Testes fornecem valores fixos.</summary>
@@ -58,7 +60,7 @@ namespace Solverde.Rules
         public static int Damage(Stats attacker, Stats target, bool critical, float roll, float skill = 1f, float through = 1f, float armor = 1f)
         {
             float power = attacker.attack * skill * (1f - Spread + 2f * Spread * roll);
-            return Math.Max(1, (int)Math.Round((critical ? power * CriticalPower : power - target.defense * armor) * through));
+            return Math.Max(1, (int)Math.Round((critical ? power * CriticalPower : power - target.defense * armor) * through * Elements.Rate(attacker.element, target.element)));
         }
     }
 
@@ -79,6 +81,11 @@ namespace Solverde.Rules
         public bool Stunned => effects.Count > 0 && effects.Any(e => e.Stun);
         public bool Steady => Boss || effects.Count > 0 && effects.Any(e => e.Steady);
         public bool Hidden => effects.Count > 0 && effects.Any(e => e.Hide);
+        public bool Poisoned => effects.Count > 0 && effects.Any(e => e.Drain > 0f);
+        /// <summary>Ate quantos tiles enxerga quem esta de tocaia; 0 = nao enxerga.</summary>
+        public float Keen => effects.Count > 0 ? effects.Max(e => e.Reveal) : 0f;
+        /// <summary>Peconha dos golpes comuns, com chance propria. Nulo = nao tem.</summary>
+        public MobSkill Venom { get; set; }
         /// <summary>Um pulso devolveu esta vida agora.</summary>
         public event Action<int> Pulsed;
 
@@ -171,6 +178,12 @@ namespace Solverde.Rules
         /// <summary>Encerra um efeito antes da hora, como a Guarda de quem tirou o escudo.</summary>
         public void End(string effect) => effects.RemoveAll(e => e.Id == effect);
 
+        /// <summary>Antidoto: tira so o veneno.</summary>
+        public void Cure() => effects.RemoveAll(e => e.Drain > 0f);
+
+        /// <summary>Quebra a couraca passageira. E o que a Afronta faz com um chefe.</summary>
+        public void Soften() => effects.RemoveAll(e => e.Harden > 0f);
+
         /// <summary>Tira todos os efeitos, bons e ruins.</summary>
         public void Cleanse() => effects.Clear();
 
@@ -178,7 +191,7 @@ namespace Solverde.Rules
         private float Through(Fighter target) => effects.Aggregate(1f, (p, e) => p * (1f - e.Weaken)) * target.effects.Aggregate(1f, (p, e) => p * (1f - e.Guard));
 
         private float Fury => 1f + effects.Sum(e => e.Rage);
-        private float Armor => effects.Aggregate(1f, (p, e) => p * (1f - e.Sunder));
+        public float Armor => effects.Aggregate(1f, (p, e) => p * (1f - e.Sunder) * (1f + e.Harden));
 
         /// <summary>Tira a vida e gasta as posturas que aguentam um numero de golpes.</summary>
         private void Suffer(int damage)
@@ -207,7 +220,22 @@ namespace Solverde.Rules
         }
 
         /// <summary>Um golpe comum (power 1) ou de habilidade.</summary>
-        public HitResult Strike(Fighter target, IDice dice, float power = 1f, float aim = 0f) => Dead || target.Dead ? default : target.Take(Aim(target, dice, power, aim));
+        public HitResult Strike(Fighter target, IDice dice, float power = 1f, float aim = 0f)
+        {
+            if (Dead || target.Dead) return default;
+            HitResult hit = target.Take(Aim(target, dice, power, aim));
+            if (Venom != null && hit.Landed && !hit.Killed && dice.Roll() < Venom.chance) target.Apply(new Effect(Venom));
+            return hit;
+        }
+
+        /// <summary>O que uma magia de monstro faz com quem estava na area, alem do empurrao, que e do corpo.</summary>
+        public HitResult Afflict(Fighter target, IDice dice, MobSkill skill)
+        {
+            HitResult hit = skill.power > 0f ? Blast(target, dice, skill.power) : default;
+            if (skill.poison > 0f) target.Apply(new Effect(skill));
+            if (skill.stun > 0f && !target.Boss) target.Apply(new Effect(skill.id, skill.stun, false));
+            return hit;
+        }
 
         /// <summary>Resolve um golpe sem tirar a vida ainda. O tiro e decidido quando a flecha sai; <see cref="Take"/> vale quando ela chega.</summary>
         public HitResult Aim(Fighter target, IDice dice, float power = 1f, float aim = 0f)

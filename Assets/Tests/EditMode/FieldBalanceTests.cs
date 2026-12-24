@@ -109,7 +109,7 @@ public partial class BalanceTests
         const float Return = 0.5f, Recover = 0.35f;
         var dice = new Dice(seed);
         var a = new Fighter(hero);
-        var foe = new Fighter(boss.stats) { Boss = true };
+        Fighter foe = boss.NewFighter();
         var foes = new List<Fighter> { foe };
         var book = new MobSkillBook(dodge < 0f ? null : boss.skills, dice);
         MobSkill casting = null;
@@ -117,19 +117,16 @@ public partial class BalanceTests
         int used = 0;
         for (; !a.Dead && !foe.Dead; t += Step)
         {
-            if (away <= 0f && !(who != null && a.Ready && Cast(a, foes, dice, who)) && a.TryBegin()) a.Strike(foe, dice);
+            if (away <= 0f && !(who != null && a.Ready && Cast(a, foes, dice, who)) && a.TryBegin()) a.Strike(foes[0], dice);
+            Rally(foes, foe, a, dice);
             away -= Step;
             book.Tick(Step);
             if (casting != null)
             {
                 if ((castLeft -= Step) <= 0f)
                 {
-                    if (casting.haste > 0f) foe.Apply(new Effect(casting));
-                    if (casting.Area && away <= 0f)
-                    {
-                        if (casting.power > 0f) foe.Blast(a, dice, casting.power);
-                        if (casting.poison > 0f) a.Apply(new Effect(casting));
-                    }
+                    Unleash(casting, foe, foes);
+                    if (casting.Area && away <= 0f) foe.Afflict(a, dice, casting);
                     casting = null;
                     busy = Recover;
                 }
@@ -145,6 +142,20 @@ public partial class BalanceTests
             if (used < flasks && a.CanHeal && a.Hp < hero.maxHp * 0.5f && a.Heal(tables.Items[potion].heal) > 0) used++;
         }
         return (!a.Dead, t, used);
+    }
+
+    /// <summary>O que a magia faz do lado do chefe: furia, couraca e reforcos, que passam a frente na fila de alvos.</summary>
+    private static void Unleash(MobSkill s, Fighter foe, List<Fighter> foes)
+    {
+        if (s.haste > 0f || s.harden > 0f) foe.Apply(new Effect(s));
+        for (int i = 0; i < s.count; i++) foes.Insert(0, CombatData.Load().Monster(s.summon).NewFighter());
+    }
+
+    /// <summary>Os reforcos tambem batem.</summary>
+    private static void Rally(List<Fighter> foes, Fighter boss, Fighter hero, IDice dice)
+    {
+        foreach (Fighter f in foes) if (f != boss) { if (f.TryBegin()) f.Strike(hero, dice); f.Tick(Step); }
+        foes.RemoveAll(f => f.Dead && f != boss);
     }
 
     private ICharacterView Trained(Stats s, int level, string style)

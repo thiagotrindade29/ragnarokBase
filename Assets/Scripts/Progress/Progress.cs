@@ -189,6 +189,8 @@ namespace Solverde
         public static void Craft(Recipe r) { if (Accepted(Authority.Craft(Data.Tables.Crafting.npc, r.id))) Made(r); }
         public static void Carve(SkillDef s) { if (Accepted(Authority.Carve(s.id))) Made(s.makes); }
         private static void Made(Recipe r) { Sync(); Notices.Enqueue($"Você recebeu {r.count} x {Data.Tables.Items[r.item].name}."); }
+        public static void Store(Shop keeper, Item item, int count) => Accepted(Authority.Store(keeper.npc, item.id, count));
+        public static void Retrieve(Shop keeper, Item item, int count) { if (Accepted(Authority.Retrieve(keeper.npc, item.id, count))) Sync(); }
         public static void SortBag() { Authority.SortBag(); dirty = true; }
 
         public static void Wear(Item item) { if (Accepted(Authority.Wear(item.id))) { Retune(); Notices.Enqueue("Você equipou " + item.name + "."); } }
@@ -243,7 +245,7 @@ namespace Solverde
             foreach (Stack s in Hero.Items)
             {
                 Item i = Data.Tables.Items[s.item];
-                if (i.kind != ItemKind.Potion) continue;
+                if (i.kind != ItemKind.Potion || i.heal <= 0) continue;
                 if (best == null || (best.heal < missing ? i.heal > best.heal : i.heal >= missing && i.heal < best.heal)) best = i;
             }
             return best;
@@ -254,6 +256,15 @@ namespace Solverde
         public static void Drink(Item potion)
         {
             Combatant body = PlayerController.Body;
+            if (potion.cure)
+            {
+                if (!body.Fighter.Poisoned) { Notices.Enqueue("Você não está envenenado."); return; }
+                if (!Accepted(Authority.Consume(potion.id, out _))) return;
+                body.Fighter.Cure();
+                Fx.Current.Rise(body.transform, Fx.Green);
+                Notices.Enqueue("O veneno passou.");
+                return;
+            }
             if (!body.Fighter.CanHeal) { if (body.Fighter.Hp >= body.Fighter.Stats.maxHp) Notices.Enqueue("Sua vida já está cheia."); return; } // nao gasta a pocao a toa
             if (!Accepted(Authority.Consume(potion.id, out int healing))) return;
             Hud.Current.Float(body.Position + Vector2.up * body.Height, "+" + body.Fighter.Heal(healing), new Color32(150, 232, 120, 255), 16f);
@@ -273,6 +284,7 @@ namespace Solverde
             switch (r)
             {
                 case Refusal.BagFull: return "Não cabe na mochila.";
+                case Refusal.ChestFull: return "Não cabe no baú.";
                 case Refusal.LevelTooLow: return "Seu nível ainda é baixo para isso.";
                 case Refusal.WrongClass: return "Sua classe não usa esse equipamento.";
                 case Refusal.NoPoints: return "Pontos de atributo insuficientes.";

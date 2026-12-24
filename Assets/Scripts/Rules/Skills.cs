@@ -49,6 +49,8 @@ namespace Solverde.Rules
         public int hits;
         /// <summary>Postura: golpes mais rapidos (0.1 = 10%). Nela, aim vale para todo golpe.</summary>
         public float haste;
+        /// <summary>Postura: ate quantos tiles enxerga quem esta de tocaia.</summary>
+        public float reveal;
         /// <summary>Passiva: alcance do arco em tiles, chance de acertar e atributos a mais.</summary>
         public float range;
         public int accuracy;
@@ -107,16 +109,18 @@ namespace Solverde.Rules
         public readonly float Aim;
         /// <summary>Defesa perdida, ataque ganho e parte da magia que nao entra.</summary>
         public readonly float Sunder, Rage, Ward;
+        /// <summary>Defesa ganha por um tempo, e ate onde revela quem esta de tocaia.</summary>
+        public readonly float Harden, Reveal;
         /// <summary>Nao age; nao tropeca ao ser golpeado; passa por caido.</summary>
         public readonly bool Stun, Steady, Hide;
         /// <summary>Golpes que ainda aguenta; 0 = nao conta.</summary>
         public int Hits { get; internal set; }
         public float Left { get; internal set; }
         internal float Next;
-        public Effect(string id, SkillRank r) { Id = id; Total = Left = r.seconds; Guard = r.guard; Weaken = r.weaken; Sunder = r.sunder; Rage = r.rage; Ward = r.ward; Hits = r.hits; Haste = r.haste; Aim = r.aim; Steady = r.ward > 0f; }
+        public Effect(string id, SkillRank r) { Id = id; Total = Left = r.seconds; Guard = r.guard; Weaken = r.weaken; Sunder = r.sunder; Rage = r.rage; Ward = r.ward; Hits = r.hits; Haste = r.haste; Aim = r.aim; Reveal = r.reveal; Steady = r.ward > 0f; }
         /// <summary>Atordoado, ou fingindo de caido (hide), por um tempo.</summary>
         public Effect(string id, float seconds, bool hide) { Id = id; Total = Left = seconds; Hide = hide; Stun = !hide; }
-        public Effect(MobSkill s) { Id = s.id; Total = Left = s.seconds; Drain = s.poison; Every = Next = s.every; Haste = s.haste; }
+        public Effect(MobSkill s) { Id = s.id; Total = Left = s.seconds; Drain = s.poison; Every = Next = s.every; Haste = s.haste; Harden = s.harden; }
     }
 
     /// <summary>Habilidades aprendidas por um personagem.</summary>

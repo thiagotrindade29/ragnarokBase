@@ -19,6 +19,10 @@ namespace Solverde.Rules
         /// <summary>2 = ocupa tambem o lugar do escudo.</summary>
         public int hands;
         public AttributeValue[] attributes;
+        /// <summary>Pocao que tira o veneno.</summary>
+        public bool cure;
+        /// <summary>Elemento que a arma ou a flecha da aos golpes. O da flecha vale mais.</summary>
+        public string element;
         public int price, level, heal, attack, defense, maxHp, evasion;
         public float critical;
         /// <summary>Arco: ate onde atira, em tiles. 0 = arma de perto.</summary>
@@ -69,6 +73,8 @@ namespace Solverde.Rules
         public string[] buys;
         /// <summary>Parte do preco paga ao jogador. Sempre menor que 1.</summary>
         public float rate;
+        /// <summary>Tambem guarda itens do jogador no bau.</summary>
+        public bool storage;
 
         /// <summary>Ninguem compra flecha: feita ou entalhada, ela sairia mais barata do que valeria.</summary>
         public bool Wants(Item item) => item.kind != ItemKind.Ammo && (buys.Length == 0 || buys.Contains(item.Origin));
@@ -109,18 +115,19 @@ namespace Solverde.Rules
     /// <summary>Mochila: uma pilha por item.</summary>
     public class Bag
     {
-        public const int Slots = 24, MaxStack = 99;
+        public const int Slots = 24, MaxStack = 99, ChestSlots = 36;
         private readonly List<Stack> stacks = new List<Stack>();
         private readonly Func<string, int> limit;
+        private readonly int slots;
         public IReadOnlyList<Stack> Stacks => stacks;
         /// <summary>Entrou ou saiu alguma coisa.</summary>
         public event Action Changed;
 
         /// <param name="limit">Tamanho da pilha de cada item; sem ele vale MaxStack.</param>
-        public Bag(Func<string, int> limit = null) => this.limit = limit ?? (_ => MaxStack);
+        public Bag(Func<string, int> limit = null, int slots = Slots) { this.limit = limit ?? (_ => MaxStack); this.slots = slots; }
 
         public int Count(string item) => stacks.Find(s => s.item == item)?.count ?? 0;
-        public bool Fits(string item, int count) { int now = Count(item); return count <= limit(item) - now && (now > 0 || stacks.Count < Slots); }
+        public bool Fits(string item, int count) { int now = Count(item); return count <= limit(item) - now && (now > 0 || stacks.Count < slots); }
 
         /// <summary>Tudo ou nada: se nao couber, a mochila nao muda.</summary>
         public bool Add(string item, int count)

@@ -37,6 +37,9 @@ namespace Solverde.Rules
         /// <summary>Flecha escolhida. Arquivos de antes do arco nao tem este campo.</summary>
         public string ammo = "";
         public List<Stack> items = new List<Stack>();
+        /// <summary>Itens no bau e chefes ja vencidos. Arquivos de antes das Minas nao tem estes campos.</summary>
+        public List<Stack> chest = new List<Stack>();
+        public List<string> trophies = new List<string>();
         /// <summary>Numeros de combate no momento da gravacao, para consulta. Ao carregar valem os recalculados pelas tabelas atuais.</summary>
         public Stats attributes;
     }
@@ -52,6 +55,12 @@ namespace Solverde.Rules
         public int Exp { get; private set; }
         public int Gold { get; private set; }
         public Bag Bag { get; }
+        /// <summary>Bau: o mesmo em qualquer lugar que guarde itens.</summary>
+        public Bag Chest { get; }
+        public IReadOnlyList<Stack> Stored => Chest.Stacks;
+        private readonly List<string> trophies = new List<string>();
+        public bool Slew(string boss) => trophies.Contains(boss);
+        internal void Triumph(string boss) { if (!Slew(boss)) trophies.Add(boss); }
         public IReadOnlyList<Stack> Items => Bag.Stacks;
         public int Count(string item) => Bag.Count(item);
         /// <summary>Muda sempre que nivel, atributo ou equipamento muda.</summary>
@@ -79,6 +88,8 @@ namespace Solverde.Rules
         {
             this.tables = tables;
             Bag = new Bag(id => tables.Items[id].Stack);
+            Chest = new Bag(id => tables.Items[id].Stack, Bag.ChestSlots);
+            trophies.AddRange((save.trophies ?? new List<string>()).Where(t => t != null && tables.Bounties.ContainsKey(t)).Distinct());
             Class = tables.Classes.TryGetValue(save.classId ?? "", out ClassDef known) ? known : tables.Classes[tables.DefaultClass];
             Level = Math.Max(1, Math.Min(Class.growth.maxLevel, save.level));
             Exp = AtMaxLevel ? 0 : Math.Max(0, Math.Min(ExpToNext - 1, save.exp));
@@ -90,11 +101,8 @@ namespace Solverde.Rules
             ClassExp = AtMaxClassLevel ? 0 : Math.Max(0, Math.Min(ClassExpToNext - 1, save.classExp));
             Study(save.skills);
             Recall(save.bar);
-            foreach (Stack s in save.items ?? new List<Stack>())
-            {
-                string id = s?.item == null ? "" : Known(s.item, s.grade);
-                if (tables.Items.ContainsKey(id)) Bag.Add(id, Math.Min(s.count, tables.Items[id].Stack - Bag.Count(id)));
-            }
+            Fill(Bag, save.items);
+            Fill(Chest, save.chest);
             foreach ((string kind, string plain) in new[] { (ItemKind.Weapon, save.weapon), (ItemKind.Shield, save.shield), (ItemKind.Head, save.head), (ItemKind.Armor, save.armor), (ItemKind.Boots, save.boots), (ItemKind.Charm, save.charm) })
             {
                 string id = string.IsNullOrEmpty(plain) ? "" : Known(plain, (save.grades ?? new List<AttributeValue>()).Where(g => g?.id == kind).Select(g => g.value).FirstOrDefault());
@@ -115,8 +123,29 @@ namespace Solverde.Rules
             spent = spent.Select(s => new AttributeValue { id = s.Key, value = s.Value }).ToList(),
             weapon = Id(ItemKind.Weapon), shield = Id(ItemKind.Shield), head = Id(ItemKind.Head), armor = Id(ItemKind.Armor), boots = Id(ItemKind.Boots), charm = Id(ItemKind.Charm), ammo = quiver,
             grades = worn.Where(w => Refining.Grade(w.Value) > 0).Select(w => new AttributeValue { id = w.Key, value = Refining.Grade(w.Value) }).ToList(),
-            items = Bag.Stacks.Select(s => new Stack { item = Refining.Origin(s.item), count = s.count, grade = Refining.Grade(s.item) }).ToList()
+            items = List(Bag), chest = List(Chest), trophies = trophies.ToList()
         };
+
+        private static List<Stack> List(Bag bag) => bag.Stacks.Select(s => new Stack { item = Refining.Origin(s.item), count = s.count, grade = Refining.Grade(s.item) }).ToList();
+
+        private void Fill(Bag bag, List<Stack> saved)
+        {
+            foreach (Stack s in saved ?? new List<Stack>())
+            {
+                string id = s?.item == null ? "" : Known(s.item, s.grade);
+                if (tables.Items.ContainsKey(id)) bag.Add(id, Math.Min(s.count, tables.Items[id].Stack - bag.Count(id)));
+            }
+        }
+
+        /// <summary>Passa itens da mochila para o bau, ou de volta. Tudo ou nada.</summary>
+        internal Refusal Carry(string item, int count, bool store)
+        {
+            Bag from = store ? Bag : Chest, to = store ? Chest : Bag;
+            if (count < 1 || from.Count(item) < count) return Refusal.NotOwned;
+            if (!to.Add(item, count)) return store ? Refusal.ChestFull : Refusal.BagFull;
+            from.Remove(item, count);
+            return Refusal.None;
+        }
 
         private string Id(string kind) => worn.TryGetValue(kind, out string id) ? Refining.Origin(id) : "";
 
@@ -466,7 +495,8 @@ namespace Solverde.Rules
                 interval = Math.Max(CombatRules.FastestStrike, b.interval / (1f + Points(a => a.haste))),
                 range = bow ? held.range + passive.Sum(r => r.range) : b.range, regen = b.regen + passive.Sum(r => r.regen),
                 maxEnergy = b.maxEnergy + g.maxEnergy * up, energyRegen = b.energyRegen + passive.Sum(r => r.energyRegen),
-                pulse = passive.Sum(r => r.pulse) + (int)Math.Round(life * passive.Sum(r => r.pulsePart)), stride = passive.Sum(r => r.stride), rest = passive.Sum(r => r.rest)
+                pulse = passive.Sum(r => r.pulse) + (int)Math.Round(life * passive.Sum(r => r.pulsePart)), stride = passive.Sum(r => r.stride), rest = passive.Sum(r => r.rest),
+                element = (bow ? Nocked?.element : null) ?? held?.element ?? ""
             };
         }
     }

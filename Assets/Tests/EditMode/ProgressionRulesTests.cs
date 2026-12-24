@@ -147,16 +147,18 @@ public class ProgressionRulesTests
     }
 
     // ---------- drops
+    private static readonly string[] Mined = { "minerio_ferro", "cristal_azul" };
     [Test]
     public void CadaMonstroTemSeusItensEChancesValidas()
     {
-        Assert.AreEqual(5, tables.Bounties.Count);
+        Assert.AreEqual(CombatData.Load().monsters.Length, tables.Bounties.Count);
         var first = new HashSet<string>();
         foreach (var b in tables.Bounties)
         {
             Assert.Greater(b.Value.exp, 0, b.Key);
             foreach (Loot l in b.Value.loot) { Assert.IsTrue(tables.Items.ContainsKey(l.item), l.item); Assert.That(l.chance, Is.GreaterThan(0f).And.LessThanOrEqualTo(1f)); }
-            Assert.IsTrue(first.Add(b.Value.loot[0].item), "o item principal precisa ser proprio de cada monstro");
+            // nas Minas os minerios sao divididos de proposito: dois monstros largam ferro e dois largam cristal
+            if (!Mined.Contains(b.Value.loot[0].item)) Assert.IsTrue(first.Add(b.Value.loot[0].item), "o item principal precisa ser proprio de cada monstro: " + b.Key);
         }
     }
 

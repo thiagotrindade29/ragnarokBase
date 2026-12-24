@@ -86,6 +86,10 @@ namespace Solverde
         {
             bool hero = victim == PlayerController.Body;
             Color color = !hit.Landed ? new Color32(205, 214, 226, 255) : hero ? new Color32(255, 112, 96, 255) : hit.Critical ? new Color32(255, 214, 84, 255) : Color.white;
+            // o elemento do golpe vale mais ou menos neste alvo: numero laranja e maior, ou apagado
+            float edge = hit.Landed && victim.LastAttacker != null ? Elements.Rate(victim.LastAttacker.Fighter.Stats.element, victim.Fighter.Stats.element) : 1f;
+            if (edge > 1f) { Float(victim.Position + Vector2.up * victim.Height, hit.Damage + "!", new Color32(255, 158, 66, 255), hit.Critical ? 23f : 19f); return; }
+            if (edge < 1f) { Float(victim.Position + Vector2.up * victim.Height, hit.Damage.ToString(), new Color32(150, 160, 178, 255), 13f); return; }
             Float(victim.Position + Vector2.up * victim.Height, hit.Landed ? hit.Damage.ToString() : "Errou", color, hit.Critical ? 21f : hit.Landed ? 16f : 12f);
         }
 
@@ -139,11 +143,19 @@ namespace Solverde
             float k = K;
             Fighter f = m.Body.Fighter;
             bool hovered = m == HoveredMonster;
-            if (m.Body.Dead || !hovered && f.Hp >= f.Stats.maxHp && f.Effects.Count == 0) return;
+            if (m.Body.Dead || m.Lurking || !hovered && f.Hp >= f.Stats.maxHp && f.Effects.Count == 0) return;
             Vector2 p = ToGui(m.transform.position);
             Bar(new Rect(p.x - 24f * k, p.y + 5f * k, 48f * k, 6f * k), (float)f.Hp / f.Stats.maxHp, new Color32(207, 74, 66, 255));
             for (int i = 0; i < f.Effects.Count; i++) Icon(new Rect(p.x + (27f + 16f * i) * k, p.y + 1f * k, 14f * k, 14f * k), SkillArt.Current.Icon(f.Effects[i].Id));
-            if (hovered) Outlined(m.transform.position, 12f * k, m.Body.DisplayName + (m.Bag.Count > 0 ? $" (carrega {m.Bag.Count})" : ""), 10f, m.Data.Has(MonsterTraits.Aggressive) ? new Color32(255, 160, 130, 255) : new Color32(255, 227, 154, 255));
+            if (hovered) Outlined(m.transform.position, 12f * k, m.Body.DisplayName + Nature(f.Stats.element) + (m.Bag.Count > 0 ? $" (carrega {m.Bag.Count})" : ""), 10f, m.Data.Has(MonsterTraits.Aggressive) ? new Color32(255, 160, 130, 255) : new Color32(255, 227, 154, 255));
+        }
+
+        /// <summary>Elemento e fraqueza, ao lado do nome.</summary>
+        private static string Nature(string element)
+        {
+            if (string.IsNullOrEmpty(element)) return "";
+            string weak = Elements.Weakness(element);
+            return "  " + Elements.Name(element) + (weak != null ? ", fraco contra " + Elements.Name(weak) : "");
         }
 
         /// <summary>Nome da habilidade e barra de preparo sobre a cabeca do monstro.</summary>
@@ -164,7 +176,7 @@ namespace Solverde
             Fighter f = m.Body.Fighter;
             var r = new Rect((Screen.width - 340f * k) / 2f, 62f * k, 340f * k, 42f * k);
             Panel(r);
-            Text(new Rect(r.x + 14f * k, r.y + 5f * k, r.width, 18f * k), m.Data.name + ", o chefe", 13f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
+            Text(new Rect(r.x + 14f * k, r.y + 5f * k, r.width, 18f * k), m.Data.name + ", " + (string.IsNullOrEmpty(m.Data.title) ? "o chefe" : m.Data.title) + Nature(f.Stats.element), 13f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
             Text(new Rect(r.x, r.y + 5f * k, r.width - 14f * k, 18f * k), f.Hp + " / " + f.Stats.maxHp, 10.5f, FontStyle.Bold, Ink, TextAnchor.MiddleRight);
             Bar(new Rect(r.x + 14f * k, r.y + 25f * k, r.width - 28f * k, 9f * k), (float)f.Hp / f.Stats.maxHp, new Color32(207, 74, 66, 255));
         }
@@ -182,13 +194,13 @@ namespace Solverde
             Panel(r);
             Text(new Rect(r.x + 12f * k, r.y + 5f * k, 120f * k, 16f * k), hero.Class.name + "  Nv. " + hero.Level, 11.5f, FontStyle.Bold, Accent, TextAnchor.MiddleLeft);
             Purse(r.xMax - 10f * k, r.y + 5f * k);
-            Effect venom = f.Effects.FirstOrDefault(e => e.Drain > 0f);
-            if (venom != null)
+            Effect venom = f.Effects.FirstOrDefault(e => e.Drain > 0f), ill = f.Effects.FirstOrDefault(e => e.Stun) ?? venom;
+            if (ill != null)
             {
                 var tag = new Rect(r.x, r.yMax + 6f * k, 126f * k, 24f * k);
                 Panel(tag);
-                Icon(new Rect(tag.x + 9f * k, tag.y + 4f * k, 16f * k, 16f * k), SkillArt.Current.Icon(venom.Id));
-                Text(new Rect(tag.x + 30f * k, tag.y, tag.width, tag.height), "Envenenado  " + Mathf.CeilToInt(venom.Left) + " s", 10.5f, FontStyle.Bold, Ink, TextAnchor.MiddleLeft);
+                Icon(new Rect(tag.x + 9f * k, tag.y + 4f * k, 16f * k, 16f * k), SkillArt.Current.Icon(ill.Id));
+                Text(new Rect(tag.x + 30f * k, tag.y, tag.width, tag.height), (ill.Stun ? "Atordoado  " : "Envenenado  ") + Mathf.CeilToInt(ill.Left) + " s", 10.5f, FontStyle.Bold, Ink, TextAnchor.MiddleLeft);
             }
             if (hero.Archery)
             {

@@ -36,7 +36,17 @@
     {"id": "gibao_batedor", "name": "Gibão de batedor", "kind": "armor", "type": "leve", "price": 700, "text": "Couro macio que não range na mata.", "level": 5, "defense": 4, "maxHp": 20, "attributes": [{"id": "agilidade", "value": 1}], "refine": {"maxHp": 12}},
     {"id": "flecha_comum", "name": "Flecha comum", "kind": "ammo", "type": "flecha", "stack": 999, "price": 1, "text": "Reta o bastante."},
     {"id": "flecha_ferro", "name": "Flecha de ferro", "kind": "ammo", "type": "flecha", "stack": 999, "price": 3, "text": "Ponta pesada, forjada pelo Dorn.", "level": 5, "attack": 8},
-    {"id": "flecha_espinho", "name": "Flecha de espinho", "kind": "ammo", "type": "flecha", "stack": 999, "price": 5, "text": "A ponta veio de um Espinhaço. Entra fundo.", "level": 7, "attack": 12}
+    {"id": "flecha_espinho", "name": "Flecha de espinho", "kind": "ammo", "type": "flecha", "stack": 999, "price": 5, "text": "A ponta veio de um Espinhaço. Entra fundo.", "level": 7, "attack": 12, "element": "terra"},
+    {"id": "minerio_ferro", "name": "Minério de ferro", "kind": "material", "price": 50, "text": "Bruto e pesado. O Dorn funde em fragmentos ou em pontas de flecha."},
+    {"id": "cristal_azul", "name": "Cristal azul", "kind": "material", "price": 46, "text": "Zumbe baixinho, como vento em fresta."},
+    {"id": "carvao_brilhante", "name": "Carvão brilhante", "kind": "material", "price": 46, "text": "Nunca esfria por dentro."},
+    {"id": "antidoto", "name": "Antídoto", "kind": "potion", "price": 40, "text": "Amargo, mas tira qualquer veneno na hora.", "cure": true},
+    {"id": "espada_larga", "name": "Espada larga", "kind": "weapon", "type": "espada", "price": 2800, "text": "Só quem desce às Minas volta com uma dessas.", "level": 12, "attack": 32, "attributes": [{"id": "forca", "value": 2}], "refine": {"attack": 5}},
+    {"id": "arco_composto", "name": "Arco composto", "kind": "weapon", "type": "arco", "hands": 2, "range": 5, "price": 2800, "text": "Chifre, tendão e aço, colados com paciência.", "level": 12, "attack": 24, "attributes": [{"id": "precisao", "value": 2}], "refine": {"attack": 5}},
+    {"id": "malha_leve", "name": "Cota de malha leve", "kind": "armor", "type": "leve", "price": 2400, "text": "Anéis finos sobre couro. Não pesa e não range.", "level": 12, "defense": 8, "maxHp": 45, "attributes": [{"id": "agilidade", "value": 2}], "refine": {"maxHp": 16}},
+    {"id": "botas_minerador", "name": "Botas de minerador", "kind": "boots", "type": "leve", "price": 900, "text": "Bico de ferro, sola grossa. Já viram muita pedra cair.", "level": 10, "defense": 2, "maxHp": 20, "refine": {"maxHp": 6}},
+    {"id": "flecha_incendiaria", "name": "Flecha incendiária", "kind": "ammo", "type": "flecha", "stack": 999, "price": 5, "text": "O carvão da ponta acende quando ela voa.", "level": 10, "attack": 10, "element": "fogo"},
+    {"id": "flecha_vento", "name": "Flecha de vento", "kind": "ammo", "type": "flecha", "stack": 999, "price": 5, "text": "Ponta de cristal. Chega antes do assobio.", "level": 10, "attack": 10, "element": "vento"}
   ],
   "shops": [
     {"npc": "Pípia", "sells": ["fruta"], "buys": [], "rate": 0.5},
@@ -45,6 +55,7 @@
     {"npc": "Ferreiro Dorn", "sells": ["espada_treino", "espada_ferro", "espada_aco", "broquel", "guarda_folha", "elmo_vigia", "colete", "malha"], "buys": [], "rate": 0.5},
     {"npc": "Tarin", "sells": ["flecha_comum", "arco_curto", "arco_caca", "arco_teixo", "capuz_batedor", "gibao_batedor", "botas_trilha", "amuleto_folha", "amuleto_presa"], "buys": [], "rate": 0.5},
     {"npc": "Kaleb", "sells": ["pocao_grande", "amuleto_presa", "lamina_clararrio", "peitoral_alvorecer"], "buys": [], "rate": 0.5},
+    {"npc": "Mercador Breno", "sells": ["pocao_grande", "antidoto", "flecha_comum", "flecha_ferro"], "buys": [], "rate": 0.5, "storage": true},
     {"npc": "Rurik", "sells": [], "buys": ["cogumelo"], "rate": 0.75}
   ],
   "refining": {
@@ -63,7 +74,11 @@
     "recipes": [
       {"id": "flecha_comum", "item": "flecha_comum", "count": 50, "gold": 10, "needs": [{"item": "folha", "count": 2}]},
       {"id": "flecha_ferro", "item": "flecha_ferro", "count": 50, "gold": 30, "needs": [{"item": "basalto", "count": 1}]},
-      {"id": "flecha_espinho", "item": "flecha_espinho", "count": 50, "gold": 50, "needs": [{"item": "espinho", "count": 2}, {"item": "basalto", "count": 1}]}
+      {"id": "flecha_espinho", "item": "flecha_espinho", "count": 50, "gold": 50, "needs": [{"item": "espinho", "count": 2}, {"item": "basalto", "count": 1}]},
+      {"id": "fundir_minerio", "item": "basalto", "count": 1, "gold": 5, "needs": [{"item": "minerio_ferro", "count": 1}]},
+      {"id": "flecha_ferro_minerio", "item": "flecha_ferro", "count": 50, "gold": 30, "needs": [{"item": "minerio_ferro", "count": 1}]},
+      {"id": "flecha_incendiaria", "item": "flecha_incendiaria", "count": 50, "gold": 60, "needs": [{"item": "carvao_brilhante", "count": 2}]},
+      {"id": "flecha_vento", "item": "flecha_vento", "count": 50, "gold": 60, "needs": [{"item": "cristal_azul", "count": 2}]}
     ]
   }
 }

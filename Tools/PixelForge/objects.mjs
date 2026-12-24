@@ -3,6 +3,7 @@ import { P, rng, hash, noise, tone, clamp, Img } from './core.mjs';
 import { box, cyl, ball, cap, torus, cut, inter, roof, gable, shingles, plain, bricks, planks, facade, render, trim, grow } from './solid.mjs';
 import { village } from './village.mjs';
 import { districts } from './bairros.mjs';
+import { mine } from './mina.mjs';
 import { FLORA, FLORA_COL } from './flora.mjs';
 import { foliage, outline, flowerDots } from './foliage.mjs';
 
@@ -71,13 +72,13 @@ export const CATALOG = {
 };
 export const PLANTS = FLORA;
 const KIT = { chimney, step, signBoard, ic, spire, barrel, crate };
-Object.assign(CATALOG, village(KIT), districts(KIT));
+Object.assign(CATALOG, village(KIT), districts(KIT), mine());
 export function make(name) {
   if (PLANTS[name]) { const p = PLANTS[name](); p.im.ay = Math.min(p.im.ay, p.im.h); return { ...p, col: FLORA_COL[name] || FLORA_COL[name.split('_')[0]], frames: 1 }; }
-  const frames = name === 'windmill' ? 8 : name === 'fountain' || name === 'pond' ? 4 : 1, outs = []; let shadow, c;
+  const frames = name === 'windmill' ? 8 : /^(fountain|pond|campfire|brazier)$/.test(name) ? 4 : 1, outs = []; let shadow, c;
   for (let t = 0; t < frames; t++) { c = CATALOG[name](t); const r = render(c.parts, c.v, { noShadow: !!c.noShadow }); if (c.post) { c.post(r.im); } outs.push(r.im); if (!t && !c.noShadow) shadow = trim(r.shadow); }
   if (frames === 1) { const im = trim(outs[0]); if (c.layer !== 'upper') im.ay = Math.min(im.ay, im.h); return { im, shadow, ...pick(c), frames }; }
   const s = new Img(outs[0].w * frames, outs[0].h); outs.forEach((o, i) => s.blit(o, i * o.w, 0)); s.ax = outs[0].ax; s.ay = outs[0].ay;
   return { im: s, shadow, ...pick(c), frames };
 }
-const pick = c => ({ col: c.col, layer: c.layer, light: c.light, flat: c.flat, poly: c.poly });
+const pick = c => ({ col: c.col, layer: c.layer, light: c.light, flat: c.flat, poly: c.poly, glow: c.glow, reach: c.reach });

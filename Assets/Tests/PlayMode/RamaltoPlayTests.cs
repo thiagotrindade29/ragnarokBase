@@ -50,7 +50,7 @@ public class RamaltoPlayTests
         foreach (MonsterArea a in areas.Where(a => a.monsterId == Ramalto))
         {
             Bounds box = a.GetComponent<BoxCollider2D>().bounds;
-            Assert.Greater(Vector2.Distance(box.center, MapExit.All[0].area.center), 60f, a.areaId + " perto da saida");
+            Assert.Greater(Vector2.Distance(box.center, MapExit.All.First(e => e.scene == "Solverde_City").area.center), 60f, a.areaId + " perto da saida");
             foreach (MonsterArea o in areas.Where(o => o != a)) Assert.IsFalse(box.Intersects(o.GetComponent<BoxCollider2D>().bounds), a.areaId + " sobre " + o.areaId);
         }
         foreach (MonsterController m in Herd) Assert.IsFalse(WorldMap.Current.IsBlocked(m.Body.Position), "preso no cenario");
@@ -182,7 +182,7 @@ public class RamaltoPlayTests
             yield return null;
             Assert.Less(m.GetComponent<SpriteRenderer>().color.g, 0.9f, "corpo avermelhado");
             Hero.Mover.Stop();
-            Hero.transform.position = MapExit.All[0].area.center + Vector2.up * 4f; // o heroi foi embora
+            Hero.transform.position = MapExit.All.First(e => e.scene == "Solverde_City").area.center + Vector2.up * 4f; // o heroi foi embora
             yield return Until(() => m.Body.Fighter.Hp == m.Body.Fighter.Stats.maxHp, 20f, "voltar para casa e se recompor");
             Assert.AreEqual(0, m.Body.Fighter.Effects.Count, "a furia acaba com a luta");
         }

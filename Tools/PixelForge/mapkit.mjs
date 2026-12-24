@@ -34,7 +34,7 @@ const objects = [], put = (id, x, y) => { if (!meta[id]) throw new Error('objeto
 const P = (id, ...xy) => xy.forEach(([x, y]) => put(id, x, y));
 
 // ---------- colisao em celulas de 16 px: 0 livre, 1 parede, 2 so impede de andar (agua, cerca e o que e baixo): a flecha passa por cima ----------
-const SHORT = /^(fence|lowwall|bridge_rail|pond|crops|boat|pier|bench|planter|pots|sacks|log|stump|table|firewood|rock_small|rock_mid)$/;
+const SHORT = /^(fence|lowwall|bridge_rail|pond|crops|boat|pier|bench|planter|pots|sacks|log|stump|table|firewood|rock_small|rock_mid|mine_cart|mine_cart_empty|ore_heap|campfire|storage_chest|brazier|crystal_blue_b|crystal_amber_b|stalagmite_b)$/;
 const cell = 16, cw = W * 2, ch = H * 2, blocked = new Uint8Array(cw * ch), fill = (x, y, v) => { if (x >= 0 && y >= 0 && x < cw && y < ch && blocked[y * cw + x] !== 1) blocked[y * cw + x] = v; }, block = (x, y) => fill(x, y, 1);
 const collide = o => {
   const m = meta[o.id], p = m.poly, block = (x, y) => fill(x, y, SHORT.test(o.id) ? 2 : 1);
@@ -89,7 +89,7 @@ const far = npcs.filter(p => !seen[(p.y / cell | 0) * cw + (p.x / cell | 0)]), g
 console.log(`${name}: objetos ${objects.length}, npcs ${npcs.length}, inalcancaveis: ${far.map(p => p.name).join(', ') || 'nenhum'}, grama ${(g / (W * H) * 100).toFixed(0)}%`);
 return map;
 };
-return { W, H, R, objects, wild, put, P, solid, keep, ok, sow, plant, finish, isB, noise };
+return { W, H, R, objects, fill, wild, put, P, solid, keep, ok, sow, plant, finish, isB, noise };
 }
 
 export const n = (sprite, name, x, y, dir, wander, sign, ...lines) => ({ sprite, name, x: Math.round(x * T), y: Math.round(y * T), dir, wander, sign, lines });

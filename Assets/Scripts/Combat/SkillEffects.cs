@@ -138,10 +138,10 @@ namespace Solverde
         {
             SkillArt art = SkillArt.Current;
             int used = 0, frame = (int)(Time.time * MarkFps);
-            foreach (MonsterController m in MonsterController.All)
+            foreach (Combatant body in MonsterController.All.Select(m => m.Body).Append(PlayerController.Body))
             {
-                if (m.Body == null || m.Body.Dead) continue;
-                foreach (Effect e in m.Body.Fighter.Effects)
+                if (body == null || body.Dead) continue;
+                foreach (Effect e in body.Fighter.Effects)
                 {
                     Sprite[] show = e.Stun ? art.stars : e.Sunder > 0f ? art.mark : null;
                     if (show == null) continue;
@@ -155,7 +155,7 @@ namespace Solverde
                     SpriteRenderer head = heads[used++];
                     head.enabled = true;
                     head.sprite = show[frame % show.Length];
-                    head.transform.position = m.Body.Position + Vector2.up * (m.Body.Height + (e.Stun ? 0.05f : 0.45f));
+                    head.transform.position = body.Position + Vector2.up * (body.Height + (e.Stun ? 0.05f : 0.45f));
                 }
             }
             for (int i = used; i < heads.Count; i++) heads[i].enabled = false;

@@ -151,7 +151,7 @@ public class ProjectTests
         Paint.LiftOver(new Rect(0f, float.NaN, 10f, 16f), new List<Rect> { new Rect(0f, 0f, 10f, 16f) }, 3f);
     }
 
-    [TestCase("solverde")] [TestCase("campos_do_sul")]
+    [TestCase("solverde")] [TestCase("campos_do_sul")] [TestCase("minas_de_solverde")]
     public void ConstrucoesEArvoresNaoFechamNenhumCaminho(string mapId)
     {
         MapData map = MapData.Parse(Resources.Load<TextAsset>("Maps/" + mapId));
@@ -169,7 +169,7 @@ public class ProjectTests
         foreach (MapZone z in map.zones) Assert.IsTrue(seen.Any(q => q.x * cell >= z.x && q.x * cell < z.x + z.w && q.y * cell >= z.y && q.y * cell < z.y + z.h), z.id);
     }
 
-    [TestCase("solverde", "Assets/Scenes/Solverde_City.unity")] [TestCase("campos_do_sul", "Assets/Scenes/Campos_do_Sul.unity")]
+    [TestCase("solverde", "Assets/Scenes/Solverde_City.unity")] [TestCase("campos_do_sul", "Assets/Scenes/Campos_do_Sul.unity")] [TestCase("minas_de_solverde", "Assets/Scenes/Minas_de_Solverde.unity")]
     public void CenaTemMapaCompletoSemReferenciasPerdidas(string mapId, string path)
     {
         var scene = EditorSceneManager.OpenScene(path);
@@ -179,7 +179,8 @@ public class ProjectTests
 
         MapData map = MapData.Parse(Resources.Load<TextAsset>("Maps/" + mapId));
         Assert.AreEqual(map.npcs.Length, Object.FindObjectsByType<NpcController>().Length);
-        foreach (string layer in new[] { "Piso", "Caminhos", "Lajes", "Guias", "Grama", "Luz na grama", "Vegetacao baixa", "Bloqueios" })
+        if (!string.IsNullOrEmpty(map.backdrop)) Assert.AreEqual(20, all.Count(t => t.name.StartsWith("Chao ")), "o chao pintado tem 5 x 4 pedacos");
+        else foreach (string layer in new[] { "Piso", "Caminhos", "Lajes", "Guias", "Grama", "Luz na grama", "Vegetacao baixa", "Bloqueios" })
             Assert.Greater(all.First(t => t.name == layer).GetComponent<Tilemap>().GetUsedTilesCount(), 0, layer);
         Assert.AreEqual(map.HasWater, all.Any(t => t.name == "Rio"), "rio");
         int placed = new[] { "Construcoes", "Vegetacao", "Objetos", "Elementos superiores" }.Sum(g => all.First(t => t.name == g).childCount);
@@ -188,8 +189,8 @@ public class ProjectTests
         Assert.AreEqual(map.zones.Length, areas.Length);
         foreach (MonsterArea a in areas) Assert.IsNotNull(a.prefab.GetComponent<MonsterController>(), a.areaId);
         MapExit[] exits = Object.FindObjectsByType<MapExit>();
-        Assert.AreEqual(1, exits.Length);
-        Assert.IsTrue(EditorBuildSettings.scenes.Any(s => s.path.EndsWith("/" + exits[0].scene + ".unity") && s.enabled), "saida para cena fora da build");
+        Assert.AreEqual(map.exits.Length, exits.Length);
+        foreach (MapExit e in exits) Assert.IsTrue(EditorBuildSettings.scenes.Any(s => s.path.EndsWith("/" + e.scene + ".unity") && s.enabled), "saida para cena fora da build");
         Assert.IsTrue(EditorBuildSettings.scenes.Any(s => s.path == path && s.enabled));
     }
 

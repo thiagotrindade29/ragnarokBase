@@ -54,13 +54,26 @@ namespace Solverde
             {
                 var p = new Vector2(Random.Range(bounds.min.x, bounds.max.x), Random.Range(bounds.min.y, bounds.max.y));
                 if (WorldMap.Current.IsBlocked(p) || Vector2.Distance(p, PlayerController.Body.Position) < HeroClearance || Crowded(p)) continue;
-                GameObject go = Instantiate(prefab, p, Quaternion.identity, transform);
-                go.GetComponent<MonsterController>().Setup(data, fresh);
-                go.GetComponent<Combatant>().Died += Lost;
-                if (fresh && data.boss) Progress.Notices.Enqueue($"O {data.name} voltou à sua clareira.");
+                Place(p, fresh).Body.Died += Lost;
+                if (fresh && data.boss) Progress.Notices.Enqueue($"O {data.name} voltou ao seu território.");
                 return true;
             }
             return false;
+        }
+
+        /// <summary>Um monstro desta area, fora da contagem dela. Serve aos reforcos que um chefe chama.</summary>
+        public MonsterController Place(Vector2 p, bool fresh)
+        {
+            MonsterController m = Instantiate(prefab, p, Quaternion.identity, transform).GetComponent<MonsterController>();
+            m.Setup(data, fresh);
+            return m;
+        }
+
+        /// <summary>Uma area deste mapa que crie a especie; nulo = nenhuma.</summary>
+        public static MonsterArea Of(string monster)
+        {
+            foreach (MonsterArea a in FindObjectsByType<MonsterArea>()) if (a.monsterId == monster) return a;
+            return null;
         }
 
         /// <summary>Ja existe um monstro vivo colado neste ponto.</summary>

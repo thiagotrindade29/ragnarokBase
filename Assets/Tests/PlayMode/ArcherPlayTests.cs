@@ -51,6 +51,7 @@ public class ArcherPlayTests
         input.OnScreen = at; input.ClickDown = true; yield return null; input.ClickDown = false; input.OnScreen = null; yield return null;
     }
 
+    private class Sure : IDice { public float Roll() => 0.5f; }
     private IEnumerator Click(Vector2 world) { input.Target = world; yield return null; input.ClickDown = true; yield return null; input.ClickDown = false; }
 
     private static IEnumerator Talk(string npc)
@@ -69,7 +70,7 @@ public class ArcherPlayTests
         foreach (MonsterController m in MonsterController.All.Where(x => x.Data.id == id).ToArray())
         {
             Vector2 at = m.Body.Position;
-            Vector2[] free = Enumerable.Range(0, 16).Select(i => at + new Vector2(Mathf.Cos(i * Mathf.PI / 8f), Mathf.Sin(i * Mathf.PI / 8f)) * distance).Where(p => Enumerable.Range(0, 25).All(k => !WorldMap.Current.IsBlocked(Vector2.Lerp(at, p, k / 24f)))).ToArray();
+            Vector2[] free = Enumerable.Range(0, 16).Select(i => at + new Vector2(Mathf.Cos(i * Mathf.PI / 8f), Mathf.Sin(i * Mathf.PI / 8f)) * distance).Where(p => Enumerable.Range(0, 25).All(k => !WorldMap.Current.IsBlocked(Vector2.Lerp(at, p, k / 24f)))).Where(p => CharacterAnimator.Directions.All(d => WorldMap.Current.Sees(p, p + d.normalized * 3f) && !WorldMap.Current.IsBlocked(p + d.normalized * 3f))).ToArray(); // campo aberto em volta do heroi
             if (free.Length == 0) continue;
             foreach (MonsterController o in MonsterController.All.Where(x => x != m).ToArray()) o.gameObject.SetActive(false);
             m.Body.Mover.Stop();
@@ -216,9 +217,10 @@ public class ArcherPlayTests
     public IEnumerator SaraivadaMiraNoChaoEmpurraEPodeSerCancelada()
     {
         yield return Open(Field, Archer(10, S("flecha_comum", 40)), "disparo_duplo", "disparo_duplo", "disparo_duplo", "saraivada");
-        MonsterController m = Lone("mob_basatu", 4f);
+        MonsterController m = Lone("mob_basatu", 3f);
         yield return null;
         SkillDef rain = Progress.Data.Tables.Skills["saraivada"];
+        Combatant.Dice = new Sure(); // sem erro por azar: a mira e que esta em prova
         yield return new WaitForSeconds(1f); // a cena termina de clarear
         float energy = Hero.Fighter.Energy;
         input.Target = m.Body.Position;
@@ -244,8 +246,7 @@ public class ArcherPlayTests
         yield return Photo("saraivada");
         yield return Until(() => m.Body.Fighter.Hp < hp, 3f, "acertar a area");
         Assert.AreEqual(37, Progress.Hero.Count("flecha_comum"));
-        yield return new WaitForSeconds(0.15f);
-        Assert.Greater(Vector2.Distance(before, m.Body.Position), 0.5f, "empurrado para fora");
+        yield return Until(() => Vector2.Distance(before, m.Body.Position) > 0.5f, 0.4f, "empurrado para fora");
         LogAssert.NoUnexpectedReceived();
     }
 

@@ -37,7 +37,7 @@ namespace Solverde
                 {
                     Classes = classes.classes.ToDictionary(c => c.id), DefaultClass = classes.defaultClass, Attributes = classes.attributes, Points = classes.points, Skills = skills.ToDictionary(s => s.id),
                     Items = file.refining.Expand(file.items).ToDictionary(i => i.id), Refining = file.refining, Crafting = file.crafting, Shops = file.shops.ToDictionary(s => s.npc),
-                    Bounties = combat.monsters.ToDictionary(m => m.id, m => new Bounty { exp = m.exp, loot = m.loot })
+                    Bounties = combat.monsters.ToDictionary(m => m.id, m => new Bounty { exp = m.exp, classExp = m.classExp, boss = m.boss, loot = m.loot })
                 }
             };
         }

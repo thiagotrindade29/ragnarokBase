@@ -40,6 +40,8 @@ namespace Solverde
         /// <summary>A loja mostra a bancada de refino, ou a de fabricar, em vez dos produtos.</summary>
         public bool Forging { get; private set; }
         public bool Crafting { get; private set; }
+        /// <summary>A loja mostra o bau do jogador.</summary>
+        public bool Keeping { get; private set; }
         private float forgedAt = -9f; // hora da ultima tentativa, para o brilho do resultado
         private bool forgedWell;
         public bool CharacterOpen { get; private set; }
@@ -50,11 +52,12 @@ namespace Solverde
         public void ToggleCharacter() { CharacterOpen = !CharacterOpen; SkillsOpen = false; selected = discarding = null; }
         /// <summary>Ocupa o mesmo canto da janela do personagem: abrir uma fecha a outra.</summary>
         public void ToggleSkills() { SkillsOpen = !SkillsOpen; CharacterOpen = false; selected = discarding = null; }
-        public void OpenShop(Shop shop) { BagOpen = CharacterOpen = SkillsOpen = Forging = Crafting = false; Shop = shop; selected = discarding = null; }
+        public void OpenShop(Shop shop) { BagOpen = CharacterOpen = SkillsOpen = Forging = Crafting = Keeping = false; Shop = shop; selected = discarding = null; }
         public void Propose(Proposal offer) { Close(); Offer = offer; }
         public void ToggleForge() { Forging = !Forging; Crafting = false; selected = discarding = null; forgedAt = -9f; }
         public void ToggleCraft() { Crafting = !Crafting; Forging = false; selected = discarding = null; forgedAt = -9f; }
-        public void Close() { BagOpen = CharacterOpen = SkillsOpen = Forging = Crafting = false; Shop = null; Offer = null; selected = discarding = null; held = null; }
+        public void ToggleChest() { Keeping = !Keeping; Forging = Crafting = false; selected = discarding = null; }
+        public void Close() { BagOpen = CharacterOpen = SkillsOpen = Forging = Crafting = Keeping = false; Shop = null; Offer = null; selected = discarding = null; held = null; }
 
         private static Vector2 Flip(Vector2 p) => new Vector2(p.x, Screen.height - p.y);
         /// <summary>O ponto da tela esta sobre a interface?</summary>
@@ -262,6 +265,7 @@ namespace Solverde
             foreach (AttributeValue a in r.attributes ?? Array.Empty<AttributeValue>()) parts.Add(Progress.Data.Tables.Attributes.First(d => d.id == a.id).name + " +" + a.value);
             if (s.makes != null && s.makes.Any) parts.Add(string.Join(" + ", s.makes.needs.Select(n => n.count + " " + Progress.Data.Tables.Items[n.item].name)) + " = " + s.makes.count + " flechas");
             if (r.aim > 0f) parts.Add("Mira +" + Part(r.aim));
+            if (r.reveal > 0f) parts.Add("Revela a " + r.reveal.ToString("0.#") + " tiles");
             if (r.stun > 0f) parts.Add("Atordoa " + Part(r.stun));
             if (r.attack > 0) parts.Add("Ataque +" + r.attack);
             if (r.heal > 0) parts.Add("Cura " + r.heal);
@@ -490,7 +494,10 @@ namespace Solverde
             // a bancada comeca no mesmo lugar da loja, para o botao de trocar nao sair debaixo do cursor
             if (Crafting) h = 76f * K + Progress.Data.Tables.Crafting.recipes.Length * (slot + 10f * K);
             if (Forging) h = 122f * K + (1 + Mathf.Max(3, Mathf.CeilToInt(Refinable().Length / (float)ForgeColumns))) * slot;
+            if (Keeping) { w = 2f * Columns * slot + 3f * pad; h = 36f * K + 20f * K + ChestRows * slot + 92f * K; }
             Begin(new Rect((Screen.width - w) / 2f, top, w, h), Shop.npc);
+            if (Shop.storage) Button(new Rect(frame.xMax - 226f * K, frame.y + 8f * K, 100f * K, 20f * K), "do:chest", Keeping ? "Ver a loja" : "Abrir o baú", ToggleChest);
+            if (Keeping) { Chest(frame.x + pad, frame.y + 36f * K); return; }
             if (Shop.npc == Progress.Data.Tables.Refining.npc) Button(new Rect(frame.xMax - 226f * K, frame.y + 8f * K, 100f * K, 20f * K), "do:forge", Forging ? "Ver a loja" : "Refinar peças", ToggleForge);
             if (Shop.npc == Progress.Data.Tables.Crafting.npc) Button(new Rect(frame.xMax - 332f * K, frame.y + 8f * K, 100f * K, 20f * K), "do:craft", Crafting ? "Ver a loja" : "Fabricar", ToggleCraft);
             float x = frame.x + pad, y = frame.y + 36f * K, right = x + list + pad;
@@ -513,6 +520,32 @@ namespace Solverde
             Grid(right, y, item => !Shop.Wants(item), item => SellOne("bag:" + item.id, item));
             StoreFooter();
         }
+
+        // ---------- bau
+        private const int ChestRows = 6;
+
+        /// <summary>De um lado o bau, do outro a mochila. Clicar de novo no item escolhido passa a pilha inteira.</summary>
+        private void Chest(float x, float y)
+        {
+            float right = x + Columns * slot + pad, row = frame.yMax - 74f * K;
+            Text(new Rect(x, y, 200f * K, 16f * K), $"Baú  {Progress.Hero.Stored.Count} / {Rules.Bag.ChestSlots}", 10.5f, FontStyle.Bold, Muted, TextAnchor.MiddleLeft);
+            Text(new Rect(right, y, 200f * K, 16f * K), "Sua mochila", 10.5f, FontStyle.Bold, Muted, TextAnchor.MiddleLeft);
+            Grid(x, y + 20f * K, Progress.Hero.Stored, Rules.Bag.ChestSlots, "chest:", item => false, item => Progress.Retrieve(Shop, item, Held(true, item)));
+            Grid(right, y + 20f * K, item => false, item => Progress.Store(Shop, item, Held(false, item)));
+            Item shown = Shown(out string key);
+            if (shown == null) { Text(new Rect(x, row, frame.width, 18f * K), "Clique em um item para guardar ou retirar. O baú é o mesmo em todo lugar.", 10.5f, FontStyle.Normal, Muted, TextAnchor.MiddleLeft); return; }
+            Describe(shown, x, row);
+            if (key != selected) return;
+            bool stored = key.StartsWith("chest:");
+            int have = Held(stored, shown);
+            void Move(int count) { if (stored) Progress.Retrieve(Shop, shown, count); else Progress.Store(Shop, shown, count); }
+            string verb = stored ? "Retirar " : "Guardar ";
+            Rect At(int i) => new Rect(frame.xMax - pad - (i + 1) * 104f * K + 4f * K, frame.yMax - 34f * K, 100f * K, 24f * K);
+            Button(At(0), "do:moveall", verb + have, () => Move(have));
+            if (have > 1) Button(At(1), "do:move", verb + 1, () => Move(1));
+        }
+
+        private static int Held(bool stored, Item item) => stored ? Progress.Hero.Stored.FirstOrDefault(s => s.item == item.id)?.count ?? 0 : Progress.Hero.Count(item.id);
 
         private void StoreFooter()
         {
@@ -701,15 +734,16 @@ namespace Solverde
             Button(new Rect(frame.xMax - 32f * K, frame.y + 8f * K, 22f * K, 20f * K), "close", "X", Close);
         }
 
-        private void Grid(float x, float y, Func<Item, bool> dim, Action<Item> primary)
+        private void Grid(float x, float y, Func<Item, bool> dim, Action<Item> primary) => Grid(x, y, Progress.Hero.Items, Rules.Bag.Slots, "bag:", dim, primary);
+
+        private void Grid(float x, float y, IReadOnlyList<Stack> items, int slots, string owner, Func<Item, bool> dim, Action<Item> primary)
         {
-            IReadOnlyList<Stack> items = Progress.Hero.Items;
-            for (int i = 0; i < Rules.Bag.Slots; i++)
+            for (int i = 0; i < slots; i++)
             {
                 var r = new Rect(x + i % Columns * slot, y + i / Columns * slot, slot, slot);
                 if (i >= items.Count) { Cell(r, null, null, 0, false, null); continue; }
                 Item item = Progress.Data.Tables.Items[items[i].item];
-                string key = "bag:" + item.id;
+                string key = owner + item.id;
                 Cell(r, key, item, items[i].count, selected == key, () => Pick(key, () => primary(item)), dim(item));
             }
         }
@@ -730,6 +764,7 @@ namespace Solverde
             string id = key.Substring(key.IndexOf(':') + 1);
             if (key.StartsWith("worn:")) return Progress.Hero.Worn(id);
             if (key.StartsWith("ware:")) return Progress.Data.Tables.Items[id];
+            if (key.StartsWith("chest:")) return Held(true, Progress.Data.Tables.Items[id]) > 0 ? Progress.Data.Tables.Items[id] : null;
             return key.StartsWith("bag:") && Progress.Hero.Count(id) > 0 ? Progress.Data.Tables.Items[id] : null;
         }
 
@@ -745,6 +780,8 @@ namespace Solverde
         {
             var parts = new List<string>();
             if (i.heal > 0) parts.Add("Cura " + i.heal);
+            if (i.cure) parts.Add("Tira o veneno");
+            if (!string.IsNullOrEmpty(i.element)) parts.Add("Elemento " + Elements.Name(i.element));
             if (i.attack > 0) parts.Add("Ataque +" + i.attack);
             if (i.range > 0f) parts.Add("Alcance " + i.range.ToString("0.#"));
             if (i.defense > 0) parts.Add("Defesa +" + i.defense);

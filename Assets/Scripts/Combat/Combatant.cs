@@ -10,7 +10,7 @@ namespace Solverde
     [RequireComponent(typeof(PathMover))]
     public class Combatant : MonoBehaviour
     {
-        private const float Windup = 0.25f, StrikeTime = 0.5f, CastTime = 0.62f, Reach = 1.35f, Recover = 0.35f, StumbleTime = 0.35f; // o impacto cai no 4o quadro do ataque
+        private const float Elbow = 1.1f, Windup = 0.25f, StrikeTime = 0.5f, CastTime = 0.62f, Reach = 1.35f, Recover = 0.35f, StumbleTime = 0.35f; // o impacto cai no 4o quadro do ataque
 
         /// <summary>Alguem foi golpeado (acerto ou erro). A interface e os efeitos escutam aqui.</summary>
         public static event Action<Combatant, HitResult> AnyStruck;
@@ -59,6 +59,10 @@ namespace Solverde
 
         /// <summary>Habilidade em preparo e quanto dela ja passou, de 0 a 1.</summary>
         public MobSkill Channeling { get; private set; }
+        /// <summary>Para onde vai a magia em preparo. Travada no comeco: da para sair da frente.</summary>
+        public Vector2 Bearing { get; private set; }
+        /// <summary>Chama outros monstros para a luta. Quem controla o personagem define.</summary>
+        public Action<MobSkill> Summons { get; set; }
         public float ChannelPart => Channeling == null ? 0f : Mathf.Clamp01(1f - (impactAt - Time.time) / Channeling.cast);
         private bool swung;
 
@@ -113,6 +117,7 @@ namespace Solverde
             Mover.Stop();
             Mover.Animator.Face(target.Position - Position);
             Channeling = skill;
+            Bearing = target.Position - Position;
             swung = false;
             impactAt = Time.time + skill.cast;
             actingUntil = impactAt + Recover;
@@ -124,14 +129,16 @@ namespace Solverde
         {
             Channeling = null;
             AnyBlast?.Invoke(this, skill, spot);
-            if (skill.haste > 0f) Fighter.Apply(new Effect(skill));
+            if (skill.haste > 0f || skill.harden > 0f) Fighter.Apply(new Effect(skill));
+            if (!string.IsNullOrEmpty(skill.summon)) Summons?.Invoke(skill);
             if (!skill.Area) return;
             foreach (Combatant c in Rivals(float.MaxValue).ToArray())
             {
                 Vector2 d = c.Position - spot;
-                if (!Ground.Inside(d.x, d.y, skill.radius)) continue;
-                if (skill.power > 0f) c.Receive(this, Fighter.Blast(c.Fighter, Dice, skill.power));
-                if (skill.poison > 0f) c.Fighter.Apply(new Effect(skill));
+                if (!skill.Catches(d.x, d.y, Bearing.x, Bearing.y)) continue;
+                HitResult hit = Fighter.Afflict(c.Fighter, Dice, skill);
+                if (hit.Landed) c.Receive(this, hit);
+                if (skill.pull > 0f && !c.Dead) c.Shove(-d, Mathf.Min(skill.pull, d.magnitude - Elbow));
             }
         }
 
@@ -159,7 +166,7 @@ namespace Solverde
                 case SkillUse.Spin: foreach (Combatant c in Rivals(skill.radius).ToArray()) c.Receive(this, Fighter.Strike(c.Fighter, Dice, skill, rank)); break;
                 case SkillUse.Stance: Fighter.Apply(new Effect(skill.id, rank)); break;
                 case SkillUse.Shout: foreach (Combatant c in Rivals(skill.radius).ToArray()) { c.Fighter.Apply(new Effect(skill.id, rank)); c.Taunted?.Invoke(this); } break;
-                case SkillUse.Dare: if (!target.Fighter.Boss) target.Fighter.Apply(new Effect(skill.id, rank)); target.Taunted?.Invoke(this); break; // o chefe so vem para cima
+                case SkillUse.Dare: if (target.Fighter.Boss) target.Fighter.Soften(); else target.Fighter.Apply(new Effect(skill.id, rank)); target.Taunted?.Invoke(this); break; // o chefe so perde a couraca e vem para cima
                 case SkillUse.Rain: Rain(skill, rank); break;
                 case SkillUse.Craft: Crafted?.Invoke(skill); break;
                 case SkillUse.Mend: AnyPulsed?.Invoke(this, Fighter.Mend(rank.heal)); break;

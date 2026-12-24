@@ -14,7 +14,9 @@ namespace Solverde.Rules
         /// <summary>Recolhe itens esquecidos no chao e os devolve ao cair.</summary>
         Looter = 4,
         /// <summary>Enxerga quem esta escondido.</summary>
-        Detector = 8
+        Detector = 8,
+        /// <summary>De tocaia enquanto esta sossegado: quase nao se ve e nao da para mirar nele ate chegar perto.</summary>
+        Lurker = 16
     }
 
     public enum MonsterState { Idle, Wander, Chase, Attack, Return, Dead }

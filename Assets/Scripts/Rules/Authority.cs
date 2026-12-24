@@ -8,7 +8,7 @@ namespace Solverde.Rules
     public enum Refusal { None, UnknownItem, NotOwned, BagFull, LevelTooLow, NotUsable, NotNeeded, NotEnoughGold, ShopRefuses, UnknownDrop, WrongClass, NoPoints, UnknownAttribute,
         UnknownSkill, SkillAtMax, NeedsSkill, NoSkillPoints, SkillNotLearned, NeedsShield, SkillResting, NoEnergy,
         NotRefinable, RefineAtMax, NoMaterial, NeedsFavor, ClassLevelTooLow, PointsLeft,
-        NeedsBow, NoArrows, UnknownRecipe }
+        NeedsBow, NoArrows, UnknownRecipe, ChestFull }
 
     [Serializable]
     public class Drop { public int id; public string item; }
@@ -47,6 +47,9 @@ namespace Solverde.Rules
         void SortBag();
         Refusal Buy(string npc, string item, int count);
         Refusal Sell(string npc, string item, int count);
+        /// <summary>Guarda itens no bau com quem oferece um, ou os traz de volta.</summary>
+        Refusal Store(string npc, string item, int count);
+        Refusal Retrieve(string npc, string item, int count);
         /// <summary>Solta flechas da aljava. So com um arco na mao.</summary>
         Refusal Shoot(int arrows);
         /// <summary>Fabrica um lote com quem sabe fazer, ou com uma habilidade manual.</summary>
@@ -69,6 +72,10 @@ namespace Solverde.Rules
         Stats Stats { get; }
         IReadOnlyList<Stack> Items { get; }
         int Count(string item);
+        /// <summary>O que esta no bau.</summary>
+        IReadOnlyList<Stack> Stored { get; }
+        /// <summary>Ja venceu este chefe.</summary>
+        bool Slew(string boss);
         Item Worn(string kind);
         ClassDef Class { get; }
         /// <summary>Classe atual e as anteriores, da mais nova para a mais antiga.</summary>
@@ -128,7 +135,10 @@ namespace Solverde.Rules
 
     /// <summary>O que um monstro rende.</summary>
     [Serializable]
-    public class Bounty { public int exp; public Loot[] loot; }
+    public class Bounty { public int exp;
+        /// <summary>Experiencia de classe, quando difere da outra; 0 = igual.</summary>
+        public int classExp;
+        public bool boss; public Loot[] loot; }
 
     /// <summary>Autoridade local: valida cada pedido com as mesmas regras que um servidor usaria.</summary>
     public class LocalAuthority : IProgressAuthority
@@ -148,7 +158,8 @@ namespace Solverde.Rules
         public Reward Defeat(string monsterId)
         {
             Bounty b = tables.Bounties[monsterId];
-            var reward = new Reward { exp = who.AtMaxLevel ? 0 : b.exp, levels = who.GainExp(b.exp), classLevels = who.GainClassExp(b.exp) };
+            var reward = new Reward { exp = who.AtMaxLevel ? 0 : b.exp, levels = who.GainExp(b.exp), classLevels = who.GainClassExp(b.classExp > 0 ? b.classExp : b.exp) };
+            if (b.boss) who.Triumph(monsterId);
             foreach (string item in Loot.Roll(b.loot, dice())) { ground[nextDrop] = item; reward.drops.Add(new Drop { id = nextDrop++, item = item }); }
             return reward;
         }
@@ -180,6 +191,9 @@ namespace Solverde.Rules
         public Refusal Arrange(int slot, string skill) => who.Arrange(slot, skill);
         public Refusal Promote(string npc, string id) => !tables.Classes.TryGetValue(id ?? "", out ClassDef to) ? Refusal.WrongClass : npc != to.trainer ? Refusal.ShopRefuses : who.Promote(to);
         public Refusal Shoot(int arrows) => who.Shoot(arrows);
+        public Refusal Store(string npc, string item, int count) => Keeps(npc) ? who.Carry(item, count, true) : Refusal.ShopRefuses;
+        public Refusal Retrieve(string npc, string item, int count) => Keeps(npc) ? who.Carry(item, count, false) : Refusal.ShopRefuses;
+        private bool Keeps(string npc) => tables.Shops.TryGetValue(npc ?? "", out Shop s) && s.storage;
         public Refusal Craft(string npc, string id) => npc != tables.Crafting.npc ? Refusal.ShopRefuses : tables.Crafting.recipes.FirstOrDefault(r => r.id == id) is Recipe recipe ? who.Craft(recipe) : Refusal.UnknownRecipe;
         public Refusal Carve(string id) => !tables.Skills.TryGetValue(id ?? "", out SkillDef s) || !s.makes.Any ? Refusal.UnknownSkill : who.CanUse(s) is Refusal no && no != Refusal.None ? no : who.Craft(s.makes);
         public Refusal DoFavor(string npc, string id) => !tables.Skills.TryGetValue(id ?? "", out SkillDef s) || !s.Gift ? Refusal.UnknownSkill : npc != s.favor.npc ? Refusal.ShopRefuses : who.DoFavor(s);

@@ -38,7 +38,7 @@ P('tree_autumn', [77.4, 14.8], [88.6, 15], [86.4, 22.6], [78.6, 21.6]); P('tree_
 // recanto escondido: a arvore mais velha dos campos
 P('tree_ancient', [91, 37.2]); P('statue', [87.6, 38.2]); P('bench', [89, 40.6]); P('rock_small', [93.6, 40], [86.8, 35.8]);
 // pedreira de basalto
-P('rock_basalt_a', [14.6, 56.6], [27.8, 55], [30, 61.6], [18.4, 65.4], [12.6, 62.8]); P('rock_basalt_b', [16.4, 55.4], [25.6, 54], [28.6, 63.4], [21.4, 66.8], [31.6, 58.8], [11.8, 59.4]); P('rock_big', [20, 54.6], [25.4, 65.6]); P('cart', [21.2, 58.4]); P('crates', [18.6, 58.6]);
+P('rock_basalt_a', [14.6, 56.6], [27.8, 55], [30, 61.6], [18.4, 65.4], [12.6, 62.8]); P('rock_basalt_b', [16.4, 55.4], [25.6, 54], [28.6, 63.4], [21.4, 66.8], [31.6, 58.8], [11.8, 59.4]); P('rock_big', [25.4, 65.6]); P('mine_mouth', [21.6, 55]); P('cart', [18.4, 60.6]); P('crates', [18.6, 58.6]);
 // ruinas
 P('ruin_arch', [82.2, 60.6]); P('ruin_tower', [89.4, 58.8]); P('ruin_wall', [74, 56.2], [88, 67.6]); P('ruin_column', [78.2, 61.4], [86.4, 61.8], [85.8, 65.8], [78.8, 66.4]); P('rock_big', [70.6, 60], [91.4, 64]); P('rock_mid', [80.6, 68.6], [72.6, 65.4]); P('log', [75.4, 67.8]); P('tree_autumn', [70.4, 65.4]);
 // toca do sudeste
@@ -54,7 +54,7 @@ P('signpost', [28.4, 17.2], [73, 23.4], [70.6, 46.4], [32.6, 47.6], [35.4, 66.8]
 solid();
 
 const npcs = [n('npc_hunter', 'Batedora Yara', 54, 7.4, 1, 0, '', 'Os campos são grandes: siga as trilhas e olhe as placas. Quanto mais ao sul, mais perigoso.', 'Brotolhos não brigam, mas catam o que você deixar no chão. Derrube um e ele devolve tudo.', 'Mexeu com um Espinhaço das ruínas, os vizinhos dele vêm junto. Puxe um de cada vez!', 'Os Basatús guardam a pedreira. Só chegue perto a partir do nível 6!', 'No fundo do sul vive o Ramalto, o senhor da galhada. É manso, até alguém bater nele. Leve poções!')];
-keep(npcs); keep([at(50, 4.6), at(50, 8), at(58, 62), at(54, 62), at(62, 62), at(59.5, 82), at(55.6, 82), at(63.4, 82)]);
+keep(npcs); keep([at(50, 4.6), at(50, 8), at(58, 62), at(54, 62), at(62, 62), at(59.5, 82), at(55.6, 82), at(63.4, 82), at(21.6, 56.4)]);
 const PINE = ['tree_pine', 'tree_pine_small', 'tree_pine', 'tree_tall'], AUTUMN = ['tree_autumn', 'tree_oak_a', 'tree_autumn', 'tree_lime'], WOOD = ['tree_oak_a', 'tree_oak_b', 'tree_tall', 'tree_lime', 'tree_oak_a', 'tree_pine'];
 console.log('mata:', wild(open, (x, y) => y > 70 && x < 62 ? PINE : x > 66 && y < 30 ? AUTUMN : WOOD), 'arvores');
 sow(['tree_oak_a', 'tree_lime', 'tree_small', 'tree_sapling', 'tree_small'], 26, 22, 150, .4);
@@ -68,7 +68,9 @@ const zones = [zone('campina', 'mob_brotolho', 37, 13, 22, 10, 5), zone('roca', 
   // um Basatu por territorio, longe da saida e dos outros
   zone('pedreira', 'mob_basatu', 13, 56, 5, 4, 1), zone('pedreira_leste', 'mob_basatu', 25, 57, 5, 4, 1), zone('pedreira_sul', 'mob_basatu', 19.6, 63.4, 5, 3, 1), zone('pinheiral', 'mob_basatu', 13.4, 79.4, 4, 5, 1),
   zone('clareira', 'mob_ramalto', 42, 80.6, 8, 4, 1)];
-const exits = [{ ...rect(47.5, 1.4, 5, 1.2), to: 'Solverde_City', label: 'Solverde', toX: 43.4 * T, toY: 81.2 * T, toDir: 4 }];
+const exits = [{ ...rect(47.5, 1.4, 5, 1.2), to: 'Solverde_City', label: 'Solverde', toX: 43.4 * T, toY: 81.2 * T, toDir: 4 },
+  // a mina cobra experiencia: nivel 10, ou o Ramalto vencido uma vez
+  { ...rect(20.7, 54.4, 1.8, 1), to: 'Minas_de_Solverde', label: 'Minas de Solverde', toX: 40 * T, toY: 7.4 * T, toDir: 0, level: 10, slain: 'mob_ramalto', refusal: 'As Minas são perigosas demais. Volte no nível 10 ou depois de vencer o Ramalto.' }];
 const map = finish({ id: 'campos_do_sul', name: 'Campos do Sul', scene: 'Campos_do_Sul', spawn: at(50, 4.6), npcs, zones, exits, edge: (x, y, w, h) => x < 2 || x >= w - 2 || y >= h - 2 || y < 3 || (y < 7 && (x < 90 || x > 110)) });
 
 // toda area precisa de chao livre e alcancavel para os monstros surgirem

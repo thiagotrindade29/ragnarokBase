@@ -205,7 +205,7 @@ public class FieldPlayTests
         int hp = Hero.Fighter.Hp;
         Assert.Less(hp, 120);
         yield return new WaitForSeconds(1.2f);
-        yield return Click(MapExit.All[0].area.center);
+        yield return Click(MapExit.All.First(e => e.scene == "Solverde_City").area.center);
         yield return Until(() => SceneManager.GetActiveScene().name == SceneTravel.City, 10f, "entrar na cidade");
         yield return null;
         Assert.That(Hero.Fighter.Hp, Is.InRange(hp, hp + 5));

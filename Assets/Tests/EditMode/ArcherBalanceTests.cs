@@ -46,7 +46,7 @@ public partial class BalanceTests
         const float Run = 3.9f, Aiming = 0.5f, Recover = 0.35f;
         ICharacterView who = hero.State;
         var dice = new Dice(seed);
-        Fighter a = new Fighter(who.Stats), foe = new Fighter(boss.stats) { Boss = true };
+        Fighter a = new Fighter(who.Stats), foe = boss.NewFighter();
         var foes = new List<Fighter> { foe };
         var book = new MobSkillBook(boss.skills, dice);
         MobSkill casting = null;
@@ -66,20 +66,20 @@ public partial class BalanceTests
                 {
                     if (d < 1.9f && dice.Roll() < kite) flee = 1.6f;       // colado: corre para reabrir a distancia
                     else if (skills && Cast(a, foes, dice, who)) { still = 0.62f; retreat = dice.Roll() < kite; }
-                    else if (a.TryBegin()) { a.Strike(foe, dice); arrows++; still = Aiming; retreat = dice.Roll() < kite; }
+                    else if (a.TryBegin()) { a.Strike(foes[0], dice); arrows++; still = Aiming; retreat = dice.Roll() < kite; }
                 }
                 else if (retreat && d < range - 0.3f) d += Run * Step;     // recua enquanto rearma
             }
+            Rally(foes, foe, a, dice);
             book.Tick(Step);
             if (casting != null)
             {
-                if (dodging && (casting.reach > 0f ? casting.cast - castLeft > 0.45f : d > casting.radius)) dodging = false; // ja esta fora
+                if (dodging && (casting.reach > 0f || casting.Line ? casting.cast - castLeft > 0.45f : d > casting.radius)) dodging = false; // ja esta fora
                 if ((castLeft -= Step) <= 0f)
                 {
-                    bool caught = casting.Area && (casting.reach > 0f ? !escaped(casting) : d <= casting.radius);
-                    if (casting.haste > 0f) foe.Apply(new Effect(casting));
-                    if (caught && casting.power > 0f) foe.Blast(a, dice, casting.power);
-                    if (caught && casting.poison > 0f) a.Apply(new Effect(casting));
+                    bool caught = casting.Area && (casting.reach > 0f || casting.Line ? !escaped(casting) && d <= casting.Range : d <= casting.radius);
+                    Unleash(casting, foe, foes);
+                    if (caught) { foe.Afflict(a, dice, casting); still = Math.Max(still, casting.stun); d = Math.Max(Math.Min(d, 1.1f), d - casting.pull); }
                     casting = null; dodging = false; busy = Recover;
                 }
             }

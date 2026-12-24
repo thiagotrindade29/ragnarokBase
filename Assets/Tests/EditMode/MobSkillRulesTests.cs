@@ -15,18 +15,19 @@ public class MobSkillRulesTests
     public void DadosDeTodasAsHabilidadesSaoValidos()
     {
         MobSkill[] all = CombatData.Load().monsters.Where(m => m.skills != null).SelectMany(m => m.skills).ToArray();
-        CollectionAssert.AreEqual(new[] { "raizes", "esporos", "furia" }, all.Select(s => s.id));
+        CollectionAssert.AreEqual(new[] { "raizes", "esporos", "furia", "martelo", "sobrecarga", "chamado" }, all.Select(s => s.id));
         foreach (MobSkill s in all)
         {
             Assert.GreaterOrEqual(s.cast, 1f, s.id + " precisa de aviso");
             Assert.IsTrue(s.hpBelow > 0f || s.chance > 0f, s.id + " nunca sairia");
-            Assert.IsTrue(s.power > 0f || s.poison > 0f || s.haste > 0f, s.id + " nao faz nada");
-            if (s.poison > 0f || s.haste > 0f) Assert.Greater(s.seconds, 0f, s.id);
+            Assert.IsTrue(s.power > 0f || s.poison > 0f || s.haste > 0f || s.pull > 0f || s.count > 0, s.id + " nao faz nada");
+            if (s.poison > 0f || s.haste > 0f || s.harden > 0f) Assert.Greater(s.seconds, 0f, s.id);
             if (s.poison > 0f) Assert.Greater(s.every, 0f, s.id);
             MobSkillArt art = SkillArt.Current.Mob(s.id);
             Assert.IsNotNull(art.icon, s.id);
             foreach (var frames in new[] { art.warning, art.back, art.front }) Assert.IsTrue(frames.Length == 8 && frames.All(f => f != null), s.id);
-            if (s.Area) Assert.GreaterOrEqual(art.warning[0].rect.width, s.radius * 64f, s.id + ": o desenho tem que cobrir a area da regra");
+            if (s.count > 0) Assert.IsNotNull(CombatData.Load().Monster(s.summon), s.id);
+            if (s.Area && !s.Line) Assert.GreaterOrEqual(art.warning[0].rect.width, s.radius * 64f, s.id + ": o desenho tem que cobrir a area da regra");
         }
     }
 

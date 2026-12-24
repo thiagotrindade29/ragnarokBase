@@ -24,11 +24,26 @@ namespace Solverde.Rules
         public float power;
         /// <summary>Veneno: parte da vida maxima perdida a cada tantos segundos.</summary>
         public float poison, every;
-        /// <summary>Duracao do veneno ou da furia, e quanto a furia acelera os golpes.</summary>
+        /// <summary>Duracao do veneno, da furia ou da couraca, e quanto a furia acelera os golpes.</summary>
         public float seconds, haste;
+        /// <summary>Corredor na direcao do alvo: comprimento em tiles, a partir do monstro. A largura e o dobro de radius.</summary>
+        public float length;
+        /// <summary>Segundos de atordoamento e quantos tiles puxa para perto quem estiver na area.</summary>
+        public float stun, pull;
+        /// <summary>Parte da defesa que ele ganha por seconds.</summary>
+        public float harden;
+        /// <summary>Chama count monstros desta especie para a luta.</summary>
+        public string summon;
+        public int count;
 
         public bool Aimed => reach > 0f;
         public bool Area => radius > 0f;
+        public bool Line => length > 0f;
+        /// <summary>De que distancia ele resolve usar.</summary>
+        public float Range => Line ? length : Aimed ? reach : radius;
+
+        /// <summary>Quem esta a (dx, dy) do centro da magia e atingido? (ax, ay) e a direcao travada no comeco do preparo.</summary>
+        public bool Catches(float dx, float dy, float ax, float ay) => Line ? Ground.Along(dx, dy, ax, ay, length, radius) : Ground.Inside(dx, dy, radius);
     }
 
     /// <summary>Areas no chao: a camera olha de cima e de frente, entao um circulo aparece achatado. A regra usa a mesma forma do desenho.</summary>
@@ -38,6 +53,19 @@ namespace Solverde.Rules
         /// <summary>Distancia de tiro em tiles, como no tabuleiro: a diagonal vale 1.</summary>
         public static float Tiles(float dx, float dy) => Math.Max(Math.Abs(dx), Math.Abs(dy));
         public static bool Inside(float dx, float dy, float radius) => dx * dx + dy * dy / (Flat * Flat) <= radius * radius;
+
+        /// <summary>Corredor de pontas redondas que sai do ponto zero na direcao (ax, ay): comprimento length, largura 2 x radius.</summary>
+        public static bool Along(float dx, float dy, float ax, float ay, float length, float radius) => Off(dx, dy, ax, ay, length, radius) <= radius;
+
+        /// <summary>Distancia, no plano do chao, ate a linha do meio do corredor.</summary>
+        public static float Off(float dx, float dy, float ax, float ay, float length, float radius)
+        {
+            dy /= Flat; ay /= Flat;
+            float size = (float)Math.Sqrt(ax * ax + ay * ay);
+            if (size < 1e-4f) { ax = 0f; ay = -1f; } else { ax /= size; ay /= size; }
+            float t = Math.Max(radius, Math.Min(length - radius, dx * ax + dy * ay)), x = dx - ax * t, y = dy - ay * t;
+            return (float)Math.Sqrt(x * x + y * y);
+        }
     }
 
     /// <summary>Escolhe quando o monstro usa cada habilidade: recarga, limite de usos, vida e sorteio de tempos em tempos.</summary>
@@ -69,7 +97,7 @@ namespace Solverde.Rules
         }
 
         private bool Usable(MobSkill s, float distance) =>
-            (!resting.TryGetValue(s.id, out float left) || left <= 0f) && (s.maxUses == 0 || !used.TryGetValue(s.id, out int n) || n < s.maxUses) && (!s.Area || distance <= (s.Aimed ? s.reach : s.radius));
+            (!resting.TryGetValue(s.id, out float left) || left <= 0f) && (s.maxUses == 0 || !used.TryGetValue(s.id, out int n) || n < s.maxUses) && (!s.Area || distance <= s.Range);
 
         private MobSkill Use(MobSkill s)
         {

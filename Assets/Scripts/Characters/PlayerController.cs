@@ -94,7 +94,7 @@ namespace Solverde
             else if (holding && GameInput.ClickHeld && (holdTimer += Time.deltaTime) > HoldInterval) { holdTimer = 0f; queued = pointer; }
             if (!GameInput.ClickHeld) holding = false;
 
-            if (Body.IsActing) return;
+            if (Body.IsActing || Body.Fighter.Stunned) return;
             if (wanted != null && Casting()) return;
             if (queued.HasValue) { MoveTo(queued.Value); queued = null; }
             if (target != null) TryTalk();

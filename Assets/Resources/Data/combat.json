@@ -15,6 +15,24 @@
         { "id": "furia", "name": "Fúria da Mata", "hpBelow": 0.5, "maxUses": 1, "cast": 1, "seconds": 600, "haste": 0.2 }
       ],
       "sight": 6, "leash": 13, "speed": 2.6, "rush": 3.6, "height": 2.05, "respawn": 1800,
-      "stats": { "maxHp": 2800, "attack": 50, "defense": 11, "accuracy": 28, "evasion": 12, "critical": 0.08, "interval": 1.6, "range": 1.45, "regen": 0 } }
+      "stats": { "maxHp": 2800, "attack": 50, "defense": 11, "accuracy": 28, "evasion": 12, "critical": 0.08, "interval": 1.6, "range": 1.45, "regen": 0 } },
+    { "id": "mob_morcego", "exp": 125, "loot": [{"item": "cristal_azul", "chance": 0.3}, {"item": "carvao_brilhante", "chance": 0.3}, {"item": "pocao", "chance": 0.1}], "name": "Morcego de Cristal", "look": "mob_espinhaco", "traits": ["aggressive", "assist"], "help": 4, "sight": 4.5, "leash": 10, "speed": 3.2, "height": 1.7, "respawn": 20,
+      "stats": { "maxHp": 310, "attack": 44, "defense": 6, "accuracy": 28, "evasion": 32, "critical": 0.08, "interval": 1.3, "range": 1.25, "regen": 0, "element": "vento" } },
+    { "id": "mob_rastejador", "exp": 150, "loot": [{"item": "minerio_ferro", "chance": 0.45}, {"item": "pocao", "chance": 0.12}, {"item": "botas_minerador", "chance": 0.04}], "name": "Rastejador de Fenda", "look": "mob_musgorra", "traits": ["aggressive", "looter"], 
+      "venom": { "id": "peconha", "name": "Peçonha", "chance": 0.3, "poison": 0.02, "every": 2, "seconds": 6 },
+      "sight": 4.5, "leash": 10, "speed": 2.4, "height": 1.35, "respawn": 24,
+      "stats": { "maxHp": 480, "attack": 52, "defense": 10, "accuracy": 32, "evasion": 18, "critical": 0.05, "interval": 1.6, "range": 1.4, "regen": 0, "element": "veneno" } },
+    { "id": "mob_golem", "exp": 235, "loot": [{"item": "minerio_ferro", "chance": 0.45}, {"item": "nucleo", "chance": 0.04}, {"item": "espada_larga", "chance": 0.03}, {"item": "malha_leve", "chance": 0.03}], "name": "Golem de Quartzo", "look": "mob_basatu", "traits": [], "sight": 5, "leash": 9, "speed": 1.3, "height": 1.95, "respawn": 30,
+      "stats": { "maxHp": 820, "attack": 68, "defense": 24, "accuracy": 34, "evasion": 8, "critical": 0.05, "interval": 2.1, "range": 1.5, "regen": 0, "element": "terra" } },
+    { "id": "mob_sentinela", "exp": 235, "loot": [{"item": "cristal_azul", "chance": 0.3}, {"item": "carvao_brilhante", "chance": 0.3}, {"item": "pocao_grande", "chance": 0.06}, {"item": "arco_composto", "chance": 0.04}], "name": "Sentinela Sombria", "look": "mob_espinhaco", "traits": ["aggressive", "detector", "assist", "lurker"], "help": 5, "sight": 3, "leash": 11, "speed": 3.0, "height": 1.9, "respawn": 30,
+      "stats": { "maxHp": 640, "attack": 62, "defense": 14, "accuracy": 40, "evasion": 24, "critical": 0.1, "interval": 1.4, "range": 1.4, "regen": 0, "element": "agua" } },
+    { "id": "mob_kargath", "exp": 2400, "loot": [{"item": "minerio_ferro", "chance": 1}, {"item": "minerio_ferro", "chance": 1}, {"item": "minerio_ferro", "chance": 1}, {"item": "minerio_ferro", "chance": 0.5}, {"item": "minerio_ferro", "chance": 0.5}, {"item": "cristal_azul", "chance": 0.85}, {"item": "cristal_azul", "chance": 0.85}, {"item": "cristal_azul", "chance": 0.5}, {"item": "pocao_grande", "chance": 0.8}, {"item": "pocao_grande", "chance": 0.8}, {"item": "pocao_grande", "chance": 0.4}, {"item": "pocao_grande", "chance": 0.4}], "name": "Kargath", "look": "mob_ramalto", "traits": ["aggressive", "detector"], "classExp": 1800, "boss": true, "title": "o Colosso de Ferro",
+      "skills": [
+        { "id": "martelo", "name": "Martelo Sísmico", "chance": 0.45, "cast": 1.4, "cooldown": 9, "length": 5, "radius": 1, "power": 2.4, "stun": 1.5 },
+        { "id": "sobrecarga", "name": "Sobrecarga Magnética", "hpBelow": 0.5, "maxUses": 1, "cast": 1, "radius": 6, "pull": 2, "harden": 0.3, "seconds": 10 },
+        { "id": "chamado", "name": "Chamado de Minério", "hpBelow": 0.25, "maxUses": 1, "cast": 1.2, "summon": "mob_morcego", "count": 2 }
+      ],
+      "sight": 7, "leash": 14, "speed": 2.2, "rush": 3.6, "height": 2.7, "respawn": 1800,
+      "stats": { "maxHp": 6000, "attack": 86, "defense": 18, "accuracy": 48, "evasion": 18, "critical": 0.08, "interval": 1.6, "range": 1.6, "regen": 0, "element": "terra" } }
   ]
 }
