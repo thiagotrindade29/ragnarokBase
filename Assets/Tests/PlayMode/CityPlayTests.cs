@@ -68,7 +68,7 @@ public class CityPlayTests
     [UnityTest]
     public IEnumerator CenaInicializaComJogadorNpcsECamera()
     {
-        Assert.AreEqual(43, NpcController.All.Count);
+        Assert.AreEqual(44, NpcController.All.Count);
         Assert.That(Vector2.Distance(Feet, Spawn), Is.LessThan(0.01f));
         Assert.IsTrue(WorldView.Current.View.Contains(Feet));
         yield return null;

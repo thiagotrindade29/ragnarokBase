@@ -28,14 +28,22 @@
     {"id": "elmo_vigia", "name": "Elmo de vigia", "kind": "head", "type": "pesada", "price": 320, "text": "Herança dos guardas do portão norte.", "level": 3, "defense": 2, "maxHp": 10, "refine": {"maxHp": 7}},
     {"id": "botas_trilha", "name": "Botas de trilha", "kind": "boots", "type": "leve", "price": 170, "text": "Conhecem cada pedra dos Campos do Sul.", "level": 2, "evasion": 3, "attributes": [{"id": "agilidade", "value": 1}], "refine": {"evasion": 1}},
     {"id": "lamina_clararrio", "name": "Lâmina Clararrio", "kind": "weapon", "type": "espada", "price": 1650, "text": "Temperada nas águas frias da serra.", "level": 7, "attack": 22, "attributes": [{"id": "forca", "value": 2}], "refine": {"attack": 4}},
-    {"id": "peitoral_alvorecer", "name": "Peitoral Alvorecer", "kind": "armor", "type": "pesada", "price": 1900, "text": "Reluz quando o sol nasce.", "level": 8, "defense": 10, "maxHp": 50, "attributes": [{"id": "vigor", "value": 2}], "refine": {"maxHp": 18}}
+    {"id": "peitoral_alvorecer", "name": "Peitoral Alvorecer", "kind": "armor", "type": "pesada", "price": 1900, "text": "Reluz quando o sol nasce.", "level": 8, "defense": 10, "maxHp": 50, "attributes": [{"id": "vigor", "value": 2}], "refine": {"maxHp": 18}},
+    {"id": "arco_curto", "name": "Arco curto", "kind": "weapon", "type": "arco", "hands": 2, "range": 5, "price": 40, "text": "Leve e honesto. O primeiro arco de quem caça.", "attack": 2, "refine": {"attack": 2}},
+    {"id": "arco_caca", "name": "Arco de caça", "kind": "weapon", "type": "arco", "hands": 2, "range": 5, "price": 820, "text": "Verga longa, corda bem esticada.", "level": 5, "attack": 10, "refine": {"attack": 3}},
+    {"id": "arco_teixo", "name": "Arco de teixo", "kind": "weapon", "type": "arco", "hands": 2, "range": 5, "price": 1700, "text": "Madeira escura da serra. Quase não faz barulho.", "level": 7, "attack": 16, "attributes": [{"id": "precisao", "value": 2}], "refine": {"attack": 4}},
+    {"id": "capuz_batedor", "name": "Capuz de batedor", "kind": "head", "type": "leve", "price": 300, "text": "Sombra nos olhos, sol no alvo.", "level": 3, "maxHp": 6, "attributes": [{"id": "precisao", "value": 1}], "refine": {"maxHp": 5}},
+    {"id": "gibao_batedor", "name": "Gibão de batedor", "kind": "armor", "type": "leve", "price": 700, "text": "Couro macio que não range na mata.", "level": 5, "defense": 4, "maxHp": 20, "attributes": [{"id": "agilidade", "value": 1}], "refine": {"maxHp": 12}},
+    {"id": "flecha_comum", "name": "Flecha comum", "kind": "ammo", "type": "flecha", "stack": 999, "price": 1, "text": "Reta o bastante."},
+    {"id": "flecha_ferro", "name": "Flecha de ferro", "kind": "ammo", "type": "flecha", "stack": 999, "price": 3, "text": "Ponta pesada, forjada pelo Dorn.", "level": 5, "attack": 8},
+    {"id": "flecha_espinho", "name": "Flecha de espinho", "kind": "ammo", "type": "flecha", "stack": 999, "price": 5, "text": "A ponta veio de um Espinhaço. Entra fundo.", "level": 7, "attack": 12}
   ],
   "shops": [
     {"npc": "Pípia", "sells": ["fruta"], "buys": [], "rate": 0.5},
     {"npc": "Dona Lume", "sells": ["pao"], "buys": [], "rate": 0.5},
     {"npc": "Sábia Nerith", "sells": ["pocao", "pocao_grande"], "buys": [], "rate": 0.5},
     {"npc": "Ferreiro Dorn", "sells": ["espada_treino", "espada_ferro", "espada_aco", "broquel", "guarda_folha", "elmo_vigia", "colete", "malha"], "buys": [], "rate": 0.5},
-    {"npc": "Tarin", "sells": ["botas_trilha", "amuleto_folha", "amuleto_presa"], "buys": [], "rate": 0.5},
+    {"npc": "Tarin", "sells": ["flecha_comum", "arco_curto", "arco_caca", "arco_teixo", "capuz_batedor", "gibao_batedor", "botas_trilha", "amuleto_folha", "amuleto_presa"], "buys": [], "rate": 0.5},
     {"npc": "Kaleb", "sells": ["pocao_grande", "amuleto_presa", "lamina_clararrio", "peitoral_alvorecer"], "buys": [], "rate": 0.5},
     {"npc": "Rurik", "sells": [], "buys": ["cogumelo"], "rate": 0.75}
   ],
@@ -48,6 +56,14 @@
       {"gold": 50, "chance": 0.8, "needs": [{"item": "basalto", "count": 3}]},
       {"gold": 120, "chance": 0.6, "needs": [{"item": "basalto", "count": 4}, {"item": "nucleo", "count": 1}]},
       {"gold": 250, "chance": 0.45, "needs": [{"item": "basalto", "count": 5}, {"item": "nucleo", "count": 1}]}
+    ]
+  },
+  "crafting": {
+    "npc": "Ferreiro Dorn",
+    "recipes": [
+      {"id": "flecha_comum", "item": "flecha_comum", "count": 50, "gold": 10, "needs": [{"item": "folha", "count": 2}]},
+      {"id": "flecha_ferro", "item": "flecha_ferro", "count": 50, "gold": 30, "needs": [{"item": "basalto", "count": 1}]},
+      {"id": "flecha_espinho", "item": "flecha_espinho", "count": 50, "gold": 50, "needs": [{"item": "espinho", "count": 2}, {"item": "basalto", "count": 1}]}
     ]
   }
 }

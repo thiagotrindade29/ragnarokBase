@@ -10,6 +10,8 @@ namespace Solverde
         public Sprite[] icons, slash, spin, ward, shout;
         /// <summary>Efeitos curtos de 4 quadros, tingidos na hora, e marcas em ciclo sobre a cabeca.</summary>
         public Sprite[] arc, ring, rise, stars, mark;
+        /// <summary>Flecha em 16 direcoes, a partir da direita e no sentido anti-horario; area de 3 x 3 quadros no chao.</summary>
+        public Sprite[] arrow, aim;
         /// <summary>Habilidades dos monstros, na ordem de Resources/Data/combat.json.</summary>
         public MobSkillArt[] mobs;
         public Material material;

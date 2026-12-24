@@ -5,7 +5,7 @@
     {"id": "forca", "name": "Força", "text": "Golpes mais fortes.", "attack": 1},
     {"id": "agilidade", "name": "Agilidade", "text": "Golpes mais rápidos e mais esquiva.", "evasion": 1, "haste": 0.015},
     {"id": "vigor", "name": "Vigor", "text": "Mais vida e defesa.", "maxHp": 5, "defense": 0.5},
-    {"id": "precisao", "name": "Precisão", "text": "Erra menos.", "accuracy": 2},
+    {"id": "precisao", "name": "Precisão", "text": "Erra menos. Com arco, tiros mais fortes.", "accuracy": 2, "shot": 1},
     {"id": "intelecto", "name": "Intelecto", "text": "Energia e magia, quando existirem.", "reserved": true},
     {"id": "sorte", "name": "Sorte", "text": "Mais acertos críticos.", "critical": 0.01}
   ],
@@ -29,14 +29,34 @@
       "pointsPerLevel": 3,
       "skillPointsPerLevel": 1,
       "maxClassLevel": 20, "firstClassExp": 45, "classCurve": 1.5,
-      "from": "aprendiz", "trainer": "Instrutor Ulric",
+      "from": "aprendiz", "trainer": "Instrutor Ulric", "where": "na praça de Solverde",
       "tooSoon": ["Quer empunhar a espada de verdade? Gosto disso.", "Chegue ao nível 10 de Aprendiz e volte aqui. A pressa derruba mais que os Espinhaços."],
       "unspent": ["Você já tem o nível, mas ainda guarda pontos de habilidade de Aprendiz.", "Abra as Habilidades (K), distribua todos, aplique e volte. Ninguém troca de caminho com lição pela metade."],
       "ready": ["Eu vi você voltar dos campos. Os pés estão firmes.", "Está na hora. O escudo da guarda tem lugar para mais um."],
       "done": ["Golpe bom começa nos pés, Guerreiro.", "Se faltar fôlego na estrada, a Iara, da horta do moinho, conhece um passo que não cansa."],
+      "other": ["Você escolheu o arco. A Lira tem bom olho para gente.", "Mesmo de longe, cuide dos pés. É neles que a luta começa."],
       "attributes": [{"id": "forca", "value": 7}, {"id": "agilidade", "value": 4}, {"id": "vigor", "value": 6}, {"id": "precisao", "value": 5}, {"id": "intelecto", "value": 1}, {"id": "sorte", "value": 3}],
       "gear": ["espada", "escudo", "leve", "pesada", "amuleto"],
       "skills": ["talho", "giro", "guarda", "brado", "afronta", "fibra", "pericia", "folego", "marcha"]
+    },
+    {
+      "id": "arqueiro", "name": "Arqueiro", "text": "Olho atento e passo leve. Decide a luta antes que ela chegue perto.",
+      "stats": { "maxHp": 108, "attack": 16, "defense": 2, "accuracy": 14, "evasion": 10, "critical": 0.1, "interval": 1, "range": 1.25, "regen": 0.03, "maxEnergy": 42, "energyRegen": 1.4 },
+      "growth": { "maxLevel": 20, "maxHp": 7, "attack": 2, "defense": 0, "accuracy": 1, "evasion": 1, "maxEnergy": 2, "firstLevelExp": 60, "curve": 1.5 },
+      "pointsPerLevel": 3,
+      "skillPointsPerLevel": 1,
+      "maxClassLevel": 20, "firstClassExp": 45, "classCurve": 1.5,
+      "from": "aprendiz", "trainer": "Caçadora Lira", "where": "junto à Porta do Sul",
+      "respec": true,
+      "gifts": [{"item": "arco_curto", "count": 1}, {"item": "flecha_comum", "count": 200}],
+      "tooSoon": ["Quer aprender o arco? Primeiro aprenda a esperar.", "Chegue ao nível 10 de Aprendiz e volte. Eu estarei aqui, de olho na estrada."],
+      "unspent": ["Você já tem o nível, mas ainda guarda pontos de habilidade de Aprendiz.", "Abra as Habilidades (K), distribua todos, aplique e volte. Mochila pesada atrapalha a mira."],
+      "ready": ["Eu segui seus rastros nos campos. Passos leves, olhos abertos.", "Este arco era do meu primeiro caminho. Agora pode ser do seu."],
+      "done": ["Respire, mire, solte. Nessa ordem, Arqueiro.", "O rio não segura flecha. Árvore e muro, sim."],
+      "other": ["Espada, é? Alguém precisa ficar na frente.", "Se ouvir um assobio passando por cima, não se levante."],
+      "attributes": [{"id": "forca", "value": 4}, {"id": "agilidade", "value": 6}, {"id": "vigor", "value": 4}, {"id": "precisao", "value": 7}, {"id": "intelecto", "value": 1}, {"id": "sorte", "value": 4}],
+      "gear": ["arco", "flecha", "leve", "amuleto"],
+      "skills": ["disparo_duplo", "saraivada", "foco", "olhos_aguia", "mira_firme", "entalhar"]
     }
   ]
 }

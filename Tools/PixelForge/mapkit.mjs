@@ -33,10 +33,11 @@ for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
 const objects = [], put = (id, x, y) => { if (!meta[id]) throw new Error('objeto desconhecido ' + id); objects.push({ id, x: Math.round(x * T), y: Math.round(y * T) }); };
 const P = (id, ...xy) => xy.forEach(([x, y]) => put(id, x, y));
 
-// ---------- colisao em celulas de 16 px ----------
-const cell = 16, cw = W * 2, ch = H * 2, blocked = new Uint8Array(cw * ch), block = (x, y) => { if (x >= 0 && y >= 0 && x < cw && y < ch) blocked[y * cw + x] = 1; };
+// ---------- colisao em celulas de 16 px: 0 livre, 1 parede, 2 so impede de andar (agua, cerca e o que e baixo): a flecha passa por cima ----------
+const SHORT = /^(fence|lowwall|bridge_rail|pond|crops|boat|pier|bench|planter|pots|sacks|log|stump|table|firewood|rock_small|rock_mid)$/;
+const cell = 16, cw = W * 2, ch = H * 2, blocked = new Uint8Array(cw * ch), fill = (x, y, v) => { if (x >= 0 && y >= 0 && x < cw && y < ch && blocked[y * cw + x] !== 1) blocked[y * cw + x] = v; }, block = (x, y) => fill(x, y, 1);
 const collide = o => {
-  const m = meta[o.id], p = m.poly;
+  const m = meta[o.id], p = m.poly, block = (x, y) => fill(x, y, SHORT.test(o.id) ? 2 : 1);
   if (p?.length) { // coluna a coluna: tudo entre a borda de tras (ou a ancora) e a borda da frente
     for (let cx = 0; cx < cw; cx++) { const px = cx * cell + 8 - o.x, ys = []; for (const e of [-5, 0, 5]) for (let k = 0; k < p.length; k += 2) { const n = (k + 2) % p.length, [x1, y1, x2, y2] = [p[k], p[k + 1], p[n], p[n + 1]], X = px + e; if ((x1 <= X) !== (x2 <= X)) ys.push([y1 + (y2 - y1) * (X - x1) / (x2 - x1), X]); }
       if (o.id === 'ruin_arch') continue; if (o.id === 'trellis') continue; if (!ys.length) continue; const a = Math.min(...ys.map(q => q[0]), m.flat ? 99 : 0), b = Math.max(...ys.map(q => q[0])); for (let cy = 0; cy < ch; cy++) { const py = cy * cell + 8 - o.y; if (py > a - 5 && py < b + 6) block(cx, cy); } }
@@ -48,7 +49,7 @@ const collide = o => {
 const placed = [], keep = list => list.forEach(p => { placed.push([p.x, p.y]); view.push([p.x, p.y]); }), view = []; // moradores: nada nasce em cima deles
 const smooth = t => t * t * (3 - 2 * t), depth = (X, Y) => { const x = Math.floor(X), y = Math.floor(Y), u = smooth(X - x), v = smooth(Y - y); return (wet(x, y) * (1 - u) + wet(x + 1, y) * u) * (1 - v) + (wet(x, y + 1) * (1 - u) + wet(x + 1, y + 1) * u) * v; };
 const solid = () => {
-  for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) if (depth((cx + .5) / 2, (cy + .5) / 2) > .42) block(cx, cy);
+  for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) if (depth((cx + .5) / 2, (cy + .5) / 2) > .42) fill(cx, cy, 2);
   for (const o of objects) { const d = DECKS[o.id]; if (d) for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) { const x = cx * cell + 8 - o.x, y = cy * cell + 8 - o.y; if (x > d[0] && x < d[2] && y > d[1] && y < d[3]) blocked[cy * cw + cx] = 0; } }
   objects.forEach(collide);
 };
@@ -79,7 +80,7 @@ const finish = ({ id, name, scene, spawn, edge, npcs = [], zones = [], exits = [
 for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) if (edge(x, y, cw, ch)) blocked[y * cw + x] = 1;
 for (const p of [...npcs, spawn]) if (isB(p.x, p.y)) console.warn('AVISO: posicao bloqueada', p.name || 'spawn');
 const seen = new Uint8Array(cw * ch), q = [(spawn.y / cell | 0) * cw + (spawn.x / cell | 0)]; seen[q[0]] = 1; while (q.length) { const c = q.pop(); for (const d of [1, -1, cw, -cw]) if (!blocked[c + d] && !seen[c + d]) { seen[c + d] = 1; q.push(c + d); } }
-for (let c = 0; c < cw * ch; c++) if (!seen[c]) blocked[c] = 1; // bolsoes fechados: o clique vai ao ponto livre mais proximo
+for (let c = 0; c < cw * ch; c++) if (!seen[c] && !blocked[c]) blocked[c] = 2; // bolsoes fechados: o clique vai ao ponto livre mais proximo
 const rows = []; for (let y = 0; y < ch; y++) rows.push(Array.from(blocked.subarray(y * cw, (y + 1) * cw)).join(''));
 for (const e of exits) { let free = 0; for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const X = x * cell + 8, Y = y * cell + 8; if (X > e.x && X < e.x + e.w && Y > e.y && Y < e.y + e.h && !blocked[y * cw + x]) free++; } if (!free) throw new Error('saida inalcancavel: ' + e.to); }
 const map = { id, name, scene, width: W, height: H, tile: T, mosaicX: 0, mosaicY: 0, spawnX: spawn.x, spawnY: spawn.y, ambient: [250, 232, 218], shadowAlpha: .42, glow: 1.5, ground, dirt, flag, curb, ...(river.some(v => v >= 0) ? { water: river } : {}), grass, sun, decals, objects, npcs, zones, exits, collisionCell: cell, collision: rows, ...extra };

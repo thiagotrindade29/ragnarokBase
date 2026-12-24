@@ -77,7 +77,7 @@ namespace Solverde
             Vector2 toFoe = foe.Position - Body.Position;
             MonsterState before = mind.State, now = mind.Decide(Time.deltaTime, new Senses { distance = toFoe.magnitude, range = Data.stats.range, fromHome = Vector2.Distance(Body.Position, home), alive = !foe.Dead, hidden = foe.Hidden, unreachable = lost });
             if (now == MonsterState.Chase || now == MonsterState.Attack) { threat.Notice(foe); prize = null; strolling = false; }
-            if (now == MonsterState.Return && before != now) { threat.Forget(); lost = false; repath = 0f; }
+            if (now == MonsterState.Return && before != now) { if (lost) Body.Fighter.Restore(); threat.Forget(); lost = false; repath = 0f; }
             if (before == MonsterState.Return && mind.Calm) { Body.Fighter.Restore(); Body.Fighter.Cleanse(); book.Reset(); }
             repath -= Time.deltaTime;
             if (now == MonsterState.Chase || now == MonsterState.Attack)
@@ -102,7 +102,7 @@ namespace Solverde
         /// <summary>Caminho inexistente, ou uma volta enorme por causa de rio e mata, conta como alvo inalcancavel.</summary>
         private void Pursue(Vector2 point)
         {
-            Walk(point, Data.speed);
+            Walk(point, Data.Pace(Vector2.Distance(point, Body.Position)));
             lost = !Body.Mover.IsMoving || Body.Mover.Remaining > Data.leash * Detour;
         }
 

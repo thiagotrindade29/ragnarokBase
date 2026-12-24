@@ -26,6 +26,11 @@ namespace Solverde
         private float holdTimer, repath, demoTime, defeatedFor;
         private SkillDef wanted; // habilidade pedida, esperando a vez ou o alcance
         private bool feigning;
+        private SkillDef aiming; // habilidade de area esperando o jogador escolher o lugar
+        private Vector2 spot;
+        private SpriteRenderer sight;
+        /// <summary>Escolhendo o lugar de uma habilidade de area.</summary>
+        public bool Aiming => aiming != null;
         public bool Seated => Body.Fighter.Seated;
 
         public void Setup(SpriteLoop marker, Hud overlay) { clickMarker = marker; hud = overlay; }
@@ -40,6 +45,9 @@ namespace Solverde
             gameObject.AddComponent<SkillEffects>();
             gameObject.AddComponent<MobEffects>();
             gameObject.AddComponent<Fx>();
+            gameObject.AddComponent<Arrows>();
+            Body.Quiver = Progress.Shoot;
+            Body.Crafted += Progress.Carve;
             Body.Attacked += (by, damage) => StandUp();
             SceneTravel.Arrive(transform, GetComponent<CharacterAnimator>());
         }
@@ -56,6 +64,7 @@ namespace Solverde
             hud.Windows.Hold(GameInput.Pointer, GameInput.ClickDown || GameInput.ClickHeld);
             if (SceneTravel.Busy) { mover.Stop(); return; }
             if (Body.Dead) { Defeated(); return; }
+            Aim(pointer, covered);
 
             if (hud.IsTalking)
             {
@@ -78,9 +87,10 @@ namespace Solverde
             if (feigning && !Body.Hidden) StandUp(); // o tempo de fingir acabou
             if (Demonstrating()) return;
 
-            if (GameInput.Cancel && hud.Windows.Open) hud.Windows.Close();
+            if (aiming != null && (GameInput.Cancel || GameInput.Back)) aiming = null;
+            else if (GameInput.Cancel && hud.Windows.Open) hud.Windows.Close();
             else if (GameInput.Cancel) { Foe = null; target = null; loot = null; wanted = null; mover.Stop(); }
-            if (GameInput.ClickDown && !hud.Windows.Click(GameInput.Pointer)) Click(pointer);
+            if (GameInput.ClickDown && !hud.Windows.Click(GameInput.Pointer)) { if (aiming != null) Confirm(pointer); else Click(pointer); }
             else if (holding && GameInput.ClickHeld && (holdTimer += Time.deltaTime) > HoldInterval) { holdTimer = 0f; queued = pointer; }
             if (!GameInput.ClickHeld) holding = false;
 
@@ -138,7 +148,10 @@ namespace Solverde
             if (skill == null || Body.Dead || SceneTravel.Busy) return;
             Refusal no = Progress.Hero.CanUse(skill);
             if (no == Refusal.None) no = Body.Fighter.CanCast(skill.id, Progress.Hero.Skills.Current(skill));
+            if (no == Refusal.NoArrows) { OutOfArrows(); return; }
             if (no != Refusal.None) { Progress.Notices.Enqueue(Progress.Explain(no)); return; }
+            if (skill.use == SkillUse.Rain) { StandUp(); aiming = aiming == skill ? null : skill; return; }
+            aiming = null;
             if (Aimed(skill))
             {
                 if ((Foe == null || Foe.Dead) && hud.HoveredMonster != null) Foe = hud.HoveredMonster.Body;
@@ -149,12 +162,58 @@ namespace Solverde
             wanted = skill;
         }
 
-        private static bool Aimed(SkillDef s) => s.use == SkillUse.Strike || s.use == SkillUse.Dare;
+        private static bool Aimed(SkillDef s) => s.use == SkillUse.Strike || s.use == SkillUse.Dare || s.use == SkillUse.Shot;
+
+        // ---------- mira no chao
+        /// <summary>A area se encaixa nos tiles do mapa.</summary>
+        private static Vector2 Snap(Vector2 p) => new Vector2(Mathf.Floor(p.x) + 0.5f, Mathf.Floor(p.y) + 0.5f);
+
+        private bool CanAim(Vector2 at)
+        {
+            Vector2 d = at - Body.Position;
+            return Ground.Tiles(d.x, d.y) <= Body.Fighter.Stats.range + 0.5f && WorldMap.Current.Sees(Body.Position, at);
+        }
+
+        /// <summary>Mostra os quadros que serao atingidos: verdes se da para atirar ali, vermelhos se nao.</summary>
+        private void Aim(Vector2 pointer, bool covered)
+        {
+            if (aiming != null && Progress.Hero.CanUse(aiming) != Refusal.None) aiming = null;
+            if (sight == null)
+            {
+                if (aiming == null) return;
+                sight = new GameObject("Mira").AddComponent<SpriteRenderer>();
+                sight.sprite = SkillArt.Current.aim[0];
+                sight.sharedMaterial = SkillArt.Current.material;
+                sight.sortingLayerName = Layers.LowPlants;
+                sight.sortingOrder = 7;
+            }
+            sight.enabled = aiming != null && !covered && !hud.Windows.Modal && !hud.IsTalking;
+            if (!sight.enabled) return;
+            sight.transform.position = Snap(pointer);
+            sight.color = CanAim(Snap(pointer)) ? Fx.Green : Fx.Red;
+        }
+
+        private void Confirm(Vector2 pointer)
+        {
+            if (!CanAim(Snap(pointer))) { Progress.Notices.Enqueue("Longe demais ou com algo no caminho."); return; }
+            spot = Snap(pointer);
+            wanted = aiming;
+            aiming = null;
+            queued = null;
+            mover.Stop();
+        }
+
+        private void OutOfArrows()
+        {
+            hud.Float(Body.Position + Vector2.up * (Body.Height + 0.3f), "Sem flechas!", Fx.Red, 14f);
+            Progress.Notices.Enqueue("Sem flechas! O Tarin vende e o Dorn fabrica.");
+        }
 
         /// <summary>Posturas, brados e giros saem onde o jogador esta. Golpes continuam em Fight, que cuida do alcance.</summary>
         private bool Casting()
         {
             if (Aimed(wanted)) { if (Foe == null || Foe.Dead) wanted = null; return false; }
+            if (wanted.use == SkillUse.Rain) { if (!Body.TryCast(wanted, Progress.Hero.Skills.Current(wanted), spot)) return false; wanted = null; return true; }
             if (!Body.TryCast(wanted, Progress.Hero.Skills.Current(wanted), Foe != null && !Foe.Dead ? Foe : null)) return false;
             if (wanted.use == SkillUse.Feign) { Foe = null; queued = null; feigning = true; mover.Animator.Lie(); }
             wanted = null;
@@ -165,19 +224,22 @@ namespace Solverde
         {
             if (Foe.Dead) { Foe = null; return; }
             Vector2 delta = Foe.Position - Body.Position;
-            float range = wanted != null && wanted.use == SkillUse.Dare ? wanted.radius : Body.Fighter.Stats.range;
-            if (delta.magnitude <= range)
+            bool dare = wanted != null && wanted.use == SkillUse.Dare, far = Body.Fighter.Stats.Ranged && !dare;
+            float range = dare ? wanted.radius : Body.Fighter.Stats.range;
+            if (Progress.Hero.Archery && !dare && Progress.Hero.Arrow == null) { Foe = null; wanted = null; mover.Stop(); OutOfArrows(); return; }
+            if (dare ? delta.magnitude <= range : Body.Reaches(Foe))
             {
                 if (mover.IsMoving) mover.Stop();
                 if (wanted == null) Body.TryStrike(Foe);
                 else if (Body.TryCast(wanted, Progress.Hero.Skills.Current(wanted), Foe)) wanted = null;
             }
-            else if ((repath -= Time.deltaTime) <= 0f) { repath = RepathTime; mover.MoveTo(Foe.Position - delta.normalized * (range * 0.75f)); }
+            else if ((repath -= Time.deltaTime) <= 0f) { repath = RepathTime; mover.MoveTo(far ? Foe.Position : Foe.Position - delta.normalized * (range * 0.75f)); } // de longe, anda ate ter alcance e linha de tiro
         }
 
         private void Defeated()
         {
-            Foe = null; wanted = null; target = null; loot = null; queued = null; Body.Fighter.Seated = feigning = false;
+            Foe = null; wanted = null; aiming = null; target = null; loot = null; queued = null; Body.Fighter.Seated = feigning = false;
+            if (sight != null) sight.enabled = false;
             hud.Windows.Close();
             defeatedFor += Time.deltaTime;
             hud.ShowDefeat = defeatedFor > DefeatPause;

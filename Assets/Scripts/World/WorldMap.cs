@@ -13,7 +13,7 @@ namespace Solverde
         public MapData Data { get; private set; }
         public bool HasMonsters => Data.zones.Length > 0;
 
-        private bool[] blocked;
+        private bool[] blocked, solid; // nao se anda; nem se anda nem se ve atraves
         private float[] cost; private int[] parent, visit; // memoria da busca, reaproveitada: o campo e grande e os monstros recalculam sempre
         private int search;
         private int columns, rows;
@@ -31,16 +31,35 @@ namespace Solverde
             columns = Data.collision[0].Length;
             cell = (float)Data.collisionCell / Data.tile;
             blocked = new bool[rows * columns];
+            solid = new bool[blocked.Length];
             cost = new float[blocked.Length]; parent = new int[blocked.Length]; visit = new int[blocked.Length];
             for (int y = 0; y < rows; y++)
                 for (int x = 0; x < columns; x++)
-                    blocked[y * columns + x] = Data.collision[y][x] == '1';
+                {
+                    blocked[y * columns + x] = Data.collision[y][x] != '0';
+                    solid[y * columns + x] = Data.collision[y][x] == '1'; // 2 = agua, cerca: a flecha passa por cima
+                }
         }
 
         private Vector2Int ToCell(Vector2 p) => new Vector2Int(Mathf.FloorToInt(p.x / cell), Mathf.FloorToInt(-p.y / cell));
         private Vector2 ToPoint(int index) => new Vector2((index % columns + 0.5f) * cell, -(index / columns + 0.5f) * cell);
         private bool IsBlocked(int x, int y) => x < 0 || y < 0 || x >= columns || y >= rows || blocked[y * columns + x];
         public bool IsBlocked(Vector2 p) { Vector2Int c = ToCell(p); return IsBlocked(c.x, c.y); }
+
+        /// <summary>Linha de tiro livre entre dois pontos do chao: Bresenham pelas celulas, parando em muro, tronco e pedra alta.</summary>
+        public bool Sees(Vector2 from, Vector2 to)
+        {
+            Vector2Int a = ToCell(from), b = ToCell(to);
+            int dx = Mathf.Abs(b.x - a.x), dy = -Mathf.Abs(b.y - a.y), sx = a.x < b.x ? 1 : -1, sy = a.y < b.y ? 1 : -1, error = dx + dy;
+            while (true)
+            {
+                if (a.x < 0 || a.y < 0 || a.x >= columns || a.y >= rows || solid[a.y * columns + a.x]) return false;
+                if (a == b) return true;
+                int twice = error * 2;
+                if (twice >= dy) { error += dy; a.x += sx; }
+                if (twice <= dx) { error += dx; a.y += sy; }
+            }
+        }
 
         /// <summary>Preenche <paramref name="path"/> com os pontos ate o destino. Destino bloqueado usa a celula livre mais proxima.</summary>
         public bool FindPath(Vector2 from, Vector2 to, List<Vector2> path)

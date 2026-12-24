@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Solverde
 {
     /// <summary>
-    /// Aparencia do jogador: a da classe, com o escudo visivel quando ha um equipado.
+    /// Aparencia do jogador: a da classe (o Arqueiro usa o desenho do Aprendiz ate o dele ser aprovado), com o escudo visivel quando ha um equipado.
     /// O protagonista anterior fica como recuperacao: abrir o jogo com -protagonista-anterior o traz de volta, sem mexer no progresso.
     /// </summary>
     [RequireComponent(typeof(CharacterAnimator))]
@@ -34,7 +34,7 @@ namespace Solverde
 
         private void Apply()
         {
-            bool shield = Progress.Hero.Worn(ItemKind.Shield) != null, first = string.IsNullOrEmpty(Progress.Hero.Class.from);
+            bool shield = Progress.Hero.Worn(ItemKind.Shield) != null, first = string.IsNullOrEmpty(Progress.Hero.Class.from) || Progress.Hero.Class.id == "arqueiro";
             body.Swap(UsePrevious ? previous : first ? (shield ? noviceShielded : novice) : shield ? shielded : plain);
         }
     }

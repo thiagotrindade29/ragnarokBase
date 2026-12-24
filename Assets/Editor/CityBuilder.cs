@@ -225,7 +225,7 @@ namespace Solverde.EditorTools
             ArtImporter.Slice("Skills/spin.png", 136, 112, center);
             ArtImporter.Slice("Skills/ward.png", 80, 90, center);
             ArtImporter.Slice("Skills/shout.png", 288, 232, center);
-            foreach ((string file, int w, int h) in new[] { ("arc", 56, 56), ("ring", 96, 78), ("rise", 72, 88), ("stars", 48, 22), ("mark", 24, 24) }) ArtImporter.Slice($"Skills/{file}.png", w, h, center);
+            foreach ((string file, int w, int h) in new[] { ("arc", 56, 56), ("ring", 96, 78), ("rise", 72, 88), ("stars", 48, 22), ("mark", 24, 24), ("arrow", 32, 32), ("aim", 96, 96) }) ArtImporter.Slice($"Skills/{file}.png", w, h, center);
             var mobs = CombatData.Load().monsters.Where(m => m.skills != null).SelectMany(m => m.skills).ToArray();
             ArtImporter.Slice("Skills/mob_icons.png", 24, 24, center);
             foreach (var s in mobs) ArtImporter.SliceGrid($"Skills/mob_{s.id}.png", 8, 3, center);
@@ -242,6 +242,8 @@ namespace Solverde.EditorTools
             art.rise = ArtImporter.Load("Skills/rise.png");
             art.stars = ArtImporter.Load("Skills/stars.png");
             art.mark = ArtImporter.Load("Skills/mark.png");
+            art.arrow = ArtImporter.Load("Skills/arrow.png");
+            art.aim = ArtImporter.Load("Skills/aim.png");
             art.silhouette = ProjectSetup.Material("Silhueta", "Ardelume/Silhueta");
             Sprite[] faces = ArtImporter.Load("Skills/mob_icons.png");
             art.mobs = mobs.Select((s, i) => { Sprite[] all = ArtImporter.Load($"Skills/mob_{s.id}.png"); return new MobSkillArt { id = s.id, icon = faces[i], warning = all.Take(8).ToArray(), back = all.Skip(8).Take(8).ToArray(), front = all.Skip(16).ToArray() }; }).ToArray();
@@ -412,7 +414,7 @@ namespace Solverde.EditorTools
             layer.AddComponent<CompositeCollider2D>().geometryType = CompositeCollider2D.GeometryType.Polygons;
             for (int y = 0; y < map.collision.Length; y++)
                 for (int x = 0; x < map.collision[y].Length; x++)
-                    if (map.collision[y][x] == '1') tilemap.SetTile(new Vector3Int(x, -1 - y, 0), tile);
+                    if (map.collision[y][x] != '0') tilemap.SetTile(new Vector3Int(x, -1 - y, 0), tile);
         }
 
         private static void Camera(Transform player)

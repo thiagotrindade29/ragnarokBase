@@ -12,6 +12,8 @@ namespace Solverde.Rules
         public string id, name, text;
         /// <summary>Depende de um sistema que ainda nao existe: nao aparece na tela nem recebe pontos.</summary>
         public bool reserved;
+        /// <summary>Ataque por ponto com um arco na mao, no lugar de attack.</summary>
+        public float shot;
         public float attack, maxHp, defense, accuracy, evasion, critical;
         /// <summary>Parte a mais de velocidade de ataque: 0.1 = 10% mais golpes.</summary>
         public float haste;
@@ -53,6 +55,13 @@ namespace Solverde.Rules
         public string from, trainer;
         /// <summary>O que o instrutor diz: antes da hora, com pontos de habilidade sobrando, na hora e depois.</summary>
         public string[] tooSoon, unspent, ready, done;
+        /// <summary>O que o instrutor diz a quem ja seguiu outro caminho, e onde ele fica.</summary>
+        public string[] other;
+        public string where;
+        /// <summary>O que se recebe ao entrar na classe. A arma ja vai para a mao.</summary>
+        public Stack[] gifts;
+        /// <summary>A classe luta com outros atributos: os pontos ja postos voltam para distribuir de novo.</summary>
+        public bool respec;
 
         public int PointsAt(int level) => pointsPerLevel * (level - 1);
         /// <summary>Pontos de habilidade recebidos ate um nivel de classe.</summary>
@@ -64,9 +73,9 @@ namespace Solverde.Rules
     public class AttributeScore
     {
         public AttributeDef Def;
-        public int Base, Spent, Gear, Mastery;
-        public int Total => Base + Spent + Gear + Mastery;
+        public int Base, Spent, Gear, Mastery, Skill;
+        public int Total => Base + Spent + Gear + Mastery + Skill;
         /// <summary>Pontos que geram bonus: o valor inicial ja esta nos numeros da classe.</summary>
-        public int Extra => Spent + Gear + Mastery;
+        public int Extra => Spent + Gear + Mastery + Skill;
     }
 }

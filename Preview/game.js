@@ -11,7 +11,7 @@
   const actor = (sprite, x, y, dir) => { const c = CH[sprite], im = {}; c.anims.forEach(a => im[a.name] = { ...a, img: img(a.file) }); return { c, im, x, y, dir, anim: 'idle', t: Math.random() * 3, path: [], speed: 125 }; };
   const hero = actor('hero', C.spawnX, C.spawnY, 0); hero.name = 'Aventureiro'; const npcs = C.npcs.map(n => Object.assign(actor(n.sprite, n.x, n.y, n.dir), n, { hx: n.x, hy: n.y, home: n.dir, rest: 1 + Math.random() * 4, speed: 48 })), all = [hero, ...npcs];
   // ---- A* na grade de colisao (8 direcoes, sem cortar quinas) ----
-  const cell = C.collisionCell, cw = C.collision[0].length, ch = C.collision.length, bl = (x, y) => x < 0 || y < 0 || x >= cw || y >= ch || C.collision[y][x] === '1';
+  const cell = C.collisionCell, cw = C.collision[0].length, ch = C.collision.length, bl = (x, y) => x < 0 || y < 0 || x >= cw || y >= ch || C.collision[y][x] !== '0';
   function path(ax, ay, bx, by) {
     const sx = ax / cell | 0, sy = ay / cell | 0; let ex = bx / cell | 0, ey = by / cell | 0, moved = false;
     if (bl(ex, ey)) { let best = null, bd = 1e9; for (let r = 1; r < 16 && !best; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (!bl(ex + i, ey + j)) { const d = i * i + j * j; if (d < bd) { bd = d; best = [ex + i, ey + j]; } } if (!best) return []; [ex, ey] = best; moved = true; }

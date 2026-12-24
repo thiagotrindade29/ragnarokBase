@@ -50,6 +50,13 @@ namespace Solverde
         /// <summary>Inimigos vivos a uma distancia. Quem controla o personagem define.</summary>
         public Func<float, IEnumerable<Combatant>> Rivals { get; set; }
 
+        /// <summary>Paga as flechas de um tiro; falso = nao havia. Nulo = nao gasta nada. Quem controla o personagem define.</summary>
+        public Func<int, bool> Quiver { get; set; }
+        /// <summary>Terminou um trabalho manual, como entalhar flechas.</summary>
+        public event Action<SkillDef> Crafted;
+        /// <summary>Lugar do chao escolhido para a ultima habilidade de area.</summary>
+        public Vector2 Spot { get; private set; }
+
         /// <summary>Habilidade em preparo e quanto dela ja passou, de 0 a 1.</summary>
         public MobSkill Channeling { get; private set; }
         public float ChannelPart => Channeling == null ? 0f : Mathf.Clamp01(1f - (impactAt - Time.time) / Channeling.cast);
@@ -66,14 +73,33 @@ namespace Solverde
         public bool TryStrike(Combatant target)
         {
             if (IsActing || Sheltered || target.Dead || target.Sheltered || !Fighter.TryBegin()) return false;
-            Act(CharacterAction.Attack, target.Position - Position, StrikeTime, () => Hit(target, null, null), true);
+            if (Fighter.Stats.Ranged) Act(CharacterAction.Attack, target.Position - Position, StrikeTime, () => Shoot(target, null, null));
+            else Act(CharacterAction.Attack, target.Position - Position, StrikeTime, () => Hit(target, null, null), true);
+            return true;
+        }
+
+        /// <summary>O alvo esta ao alcance e, para quem luta de longe, nada tapa a linha de tiro.</summary>
+        public bool Reaches(Combatant target, float slack = 1f)
+        {
+            Vector2 d = target.Position - Position;
+            float range = Fighter.Stats.range;
+            return Fighter.Stats.Ranged ? Ground.Tiles(d.x, d.y) <= range + (slack - 1f) && WorldMap.Current.Sees(Position, target.Position) : d.magnitude <= range * slack;
+        }
+
+        /// <summary>Usa uma habilidade em um lugar do chao.</summary>
+        public bool TryCast(SkillDef skill, SkillRank rank, Vector2 spot)
+        {
+            if (IsActing || !Fighter.TryCast(skill, rank)) return false;
+            Spot = spot;
+            Act(CharacterAction.Skill, spot - Position, CastTime, () => Land(skill, rank, null));
+            if (skill.cast > 0f) { impactAt = Time.time + skill.cast; actingUntil = Mathf.Max(actingUntil, impactAt + 0.1f); }
             return true;
         }
 
         /// <summary>Usa uma habilidade. target so vale para golpes; os demais alcancam quem estiver em volta no impacto.</summary>
         public bool TryCast(SkillDef skill, SkillRank rank, Combatant target)
         {
-            if (IsActing || skill.use == SkillUse.Strike && (target == null || target.Dead || target.Sheltered) || !Fighter.TryCast(skill, rank)) return false;
+            if (IsActing || (skill.use == SkillUse.Strike || skill.use == SkillUse.Shot) && (target == null || target.Dead || target.Sheltered) || !Fighter.TryCast(skill, rank)) return false;
             if (skill.use == SkillUse.Feign) { Mover.Stop(); Land(skill, rank, target); return true; } // cai na hora
             Act(skill.Offensive ? CharacterAction.Attack : CharacterAction.Skill, target != null ? target.Position - Position : Vector2.zero, CastTime, () => Land(skill, rank, target), skill.use == SkillUse.Strike);
             if (skill.use == SkillUse.Spin) spinFrom = Time.time;
@@ -123,7 +149,9 @@ namespace Solverde
 
         private void Land(SkillDef skill, SkillRank rank, Combatant target)
         {
-            if ((skill.use == SkillUse.Strike || skill.use == SkillUse.Dare) && (target == null || target.Dead)) return; // caiu antes do impacto
+            if ((skill.use == SkillUse.Strike || skill.use == SkillUse.Dare || skill.use == SkillUse.Shot) && (target == null || target.Dead)) return; // caiu antes do impacto
+            if (skill.use == SkillUse.Shot) { Shoot(target, skill, rank); return; }
+            if (skill.use == SkillUse.Rain && Quiver != null && !Quiver(rank.arrows)) return;
             AnyCast?.Invoke(this, skill, target);
             switch (skill.use)
             {
@@ -132,9 +160,67 @@ namespace Solverde
                 case SkillUse.Stance: Fighter.Apply(new Effect(skill.id, rank)); break;
                 case SkillUse.Shout: foreach (Combatant c in Rivals(skill.radius).ToArray()) { c.Fighter.Apply(new Effect(skill.id, rank)); c.Taunted?.Invoke(this); } break;
                 case SkillUse.Dare: if (!target.Fighter.Boss) target.Fighter.Apply(new Effect(skill.id, rank)); target.Taunted?.Invoke(this); break; // o chefe so vem para cima
+                case SkillUse.Rain: Rain(skill, rank); break;
+                case SkillUse.Craft: Crafted?.Invoke(skill); break;
                 case SkillUse.Mend: AnyPulsed?.Invoke(this, Fighter.Mend(rank.heal)); break;
                 case SkillUse.Feign: Fighter.Apply(new Effect(skill.id, rank.seconds, true)); break;
             }
+        }
+
+        private const float ArrowGap = 0.08f, Recoil = 0.15f, RainTime = 0.24f, RainFall = 0.22f;
+        private const int RainArrows = 7;
+
+        /// <summary>Solta a flecha. O resultado e decidido agora; o alvo so sente quando ela chega.</summary>
+        private void Shoot(Combatant target, SkillDef skill, SkillRank rank)
+        {
+            if (target == null || target.Dead || target.Hidden && !Seer || !Reaches(target, Reach)) return; // o alvo escapou: a flecha volta para a aljava
+            if (Quiver != null && !Quiver(rank?.arrows ?? 1)) return;
+            if (skill != null) { AnyCast?.Invoke(this, skill, target); Jolt.Lunge(Position - target.Position, BodyJolt.LungeTime * 0.4f, Recoil); }
+            Vector2 from = Position + Vector2.up * (Height * 0.5f);
+            for (int i = 0; i < (rank?.shots ?? 1); i++)
+            {
+                HitResult hit = Fighter.Aim(target.Fighter, Dice, rank?.power ?? 1f, rank?.aim ?? 0f);
+                Arrows.Current.Fly(from, () => target == null ? from : target.Position + Vector2.up * (target.Height * 0.5f), () =>
+                {
+                    if (target != null && !target.Dead) target.Receive(this, target.Fighter.Take(hit));
+                }, i * ArrowGap, skill == null ? (Color?)null : Fx.Gold);
+            }
+        }
+
+        /// <summary>Chuva de flechas: atinge quem estiver no quadrado quando elas caem e empurra para fora.</summary>
+        private void Rain(SkillDef skill, SkillRank rank)
+        {
+            Vector2 spot = Spot;
+            for (int i = 0; i < RainArrows; i++)
+            {
+                Vector2 at = i == 0 ? spot : spot + new Vector2(Mathf.Cos(i * 2.4f), Mathf.Sin(i * 2.4f)) * (skill.radius * (0.35f + 0.1f * i));
+                Arrows.Current.Drop(at, RainTime * i / RainArrows, i > 0 ? (Action)null : () =>
+                {
+                    WorldView.Current.Shake(2f, 0.16f);
+                    Fx.Current.Ring(spot, Fx.Gold);
+                    foreach (Combatant c in Rivals(float.MaxValue).ToArray())
+                    {
+                        Vector2 d = c.Position - spot;
+                        if (Ground.Tiles(d.x, d.y) > skill.radius) continue;
+                        c.Receive(this, Fighter.Strike(c.Fighter, Dice, skill, rank));
+                        if (!c.Dead && !c.Fighter.Boss) c.Shove(d.sqrMagnitude > 0.01f ? d : c.Position - Position, rank.push);
+                    }
+                });
+            }
+        }
+
+        private Vector2 shove; // empurrao que falta deslizar
+        private const float ShoveSpeed = 9f;
+
+        /// <summary>Desliza alguns tiles e para no primeiro obstaculo.</summary>
+        public void Shove(Vector2 direction, float tiles) { if (tiles > 0f) { Mover.Stop(); shove = direction.normalized * tiles; } }
+
+        private void Slide()
+        {
+            Vector2 step = Vector2.ClampMagnitude(shove, ShoveSpeed * Time.deltaTime);
+            if (WorldMap.Current.IsBlocked(Position + step)) { shove = Vector2.zero; return; }
+            transform.position = Position + step;
+            shove -= step;
         }
 
         private void Hit(Combatant target, SkillDef skill, SkillRank rank)
@@ -148,6 +234,7 @@ namespace Solverde
         {
             Fighter.Walking = Mover.IsMoving;
             Fighter.Tick(Time.deltaTime);
+            if (shove != Vector2.zero) Slide();
             if (Fighter.Stunned) { impact = null; if (Mover.IsMoving) Mover.Stop(); }
             if (spinFrom >= 0f) Whirl();
             if (Channeling != null && !swung && Time.time >= impactAt - Windup) { swung = true; Mover.Animator.Play(CharacterAction.Attack); }
@@ -169,7 +256,7 @@ namespace Solverde
         {
             if (Sheltered) return;
             LastAttacker = attacker;
-            if (hit.Landed) { Jolt.Struck(hit.Critical); attacker?.Jolt.Pause(hit.Critical); }
+            if (hit.Landed) { Jolt.Struck(hit.Critical); if (attacker != null && !attacker.Fighter.Stats.Ranged) attacker.Jolt.Pause(hit.Critical); }
             AnyStruck?.Invoke(this, hit);
             Attacked?.Invoke(attacker, hit.Damage);
             if (hit.Killed)

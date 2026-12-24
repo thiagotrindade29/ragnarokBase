@@ -11,7 +11,9 @@ namespace Solverde.Rules
         public const string Strike = "golpe", Spin = "volta", Stance = "postura", Shout = "brado", Passive = "passiva";
         /// <summary>Provocacao a distancia em um inimigo, curativo no proprio corpo e fingir que caiu.</summary>
         public const string Dare = "afronta", Mend = "cura", Feign = "fingir";
-        public static readonly string[] All = { Strike, Spin, Stance, Shout, Passive, Dare, Mend, Feign };
+        /// <summary>Tiro em um inimigo, chuva de flechas em um lugar do chao e trabalho manual que rende itens.</summary>
+        public const string Shot = "tiro", Rain = "chuva", Craft = "entalhe";
+        public static readonly string[] All = { Strike, Spin, Stance, Shout, Passive, Dare, Mend, Feign, Shot, Rain, Craft };
     }
 
     /// <summary>Numeros de um grau da habilidade. Zero = nao se aplica.</summary>
@@ -45,6 +47,15 @@ namespace Solverde.Rules
         /// <summary>Postura: parte do dano de magia que deixa de receber; acaba depois de levar tantos golpes. Nada o faz tropecar.</summary>
         public float ward;
         public int hits;
+        /// <summary>Postura: golpes mais rapidos (0.1 = 10%). Nela, aim vale para todo golpe.</summary>
+        public float haste;
+        /// <summary>Passiva: alcance do arco em tiles, chance de acertar e atributos a mais.</summary>
+        public float range;
+        public int accuracy;
+        public AttributeValue[] attributes;
+        /// <summary>Tiro: flechas que acertam o alvo. Tiro e chuva: flechas gastas. Chuva: quantos tiles empurra.</summary>
+        public int shots, arrows;
+        public float push;
     }
 
     /// <summary>Favor que ensina uma habilidade: quem pede, o que precisa receber e as falas.</summary>
@@ -68,17 +79,21 @@ namespace Solverde.Rules
         public int needsRank;
         /// <summary>Lugar do corpo que precisa ter uma peca (ItemKind), como o escudo.</summary>
         public string wears;
-        /// <summary>Alcance em volta do personagem, em quadros.</summary>
+        /// <summary>Alcance em volta do personagem, em quadros. Na chuva, metade do lado do quadrado atingido.</summary>
         public float radius;
-        /// <summary>Tipo de arma que a passiva exige (Item.type).</summary>
+        /// <summary>Tipo de arma que a habilidade exige na mao (Item.type).</summary>
         public string weapon;
+        /// <summary>Segundos de preparo; 0 = o de um golpe.</summary>
+        public float cast;
+        /// <summary>Trabalho manual: o que gasta e o que rende.</summary>
+        public Recipe makes;
         /// <summary>Preenchido: nao custa ponto, vem em troca de um favor.</summary>
         public Favor favor;
         public SkillRank[] ranks;
 
         public bool Gift => !string.IsNullOrEmpty(favor?.npc); // o leitor de JSON da Unity cria o objeto mesmo sem o campo
         public bool Active => use != SkillUse.Passive;
-        public bool Offensive => use == SkillUse.Strike || use == SkillUse.Spin;
+        public bool Offensive => use == SkillUse.Strike || use == SkillUse.Spin || use == SkillUse.Shot || use == SkillUse.Rain;
     }
 
     /// <summary>Efeito passageiro sobre um combatente.</summary>
@@ -88,6 +103,8 @@ namespace Solverde.Rules
         public readonly float Total, Guard, Weaken;
         /// <summary>Veneno (parte da vida a cada Every segundos) e pressa nos golpes.</summary>
         public readonly float Drain, Every, Haste;
+        /// <summary>Chance a mais de acertar.</summary>
+        public readonly float Aim;
         /// <summary>Defesa perdida, ataque ganho e parte da magia que nao entra.</summary>
         public readonly float Sunder, Rage, Ward;
         /// <summary>Nao age; nao tropeca ao ser golpeado; passa por caido.</summary>
@@ -96,7 +113,7 @@ namespace Solverde.Rules
         public int Hits { get; internal set; }
         public float Left { get; internal set; }
         internal float Next;
-        public Effect(string id, SkillRank r) { Id = id; Total = Left = r.seconds; Guard = r.guard; Weaken = r.weaken; Sunder = r.sunder; Rage = r.rage; Ward = r.ward; Hits = r.hits; Steady = r.ward > 0f; }
+        public Effect(string id, SkillRank r) { Id = id; Total = Left = r.seconds; Guard = r.guard; Weaken = r.weaken; Sunder = r.sunder; Rage = r.rage; Ward = r.ward; Hits = r.hits; Haste = r.haste; Aim = r.aim; Steady = r.ward > 0f; }
         /// <summary>Atordoado, ou fingindo de caido (hide), por um tempo.</summary>
         public Effect(string id, float seconds, bool hide) { Id = id; Total = Left = seconds; Hide = hide; Stun = !hide; }
         public Effect(MobSkill s) { Id = s.id; Total = Left = s.seconds; Drain = s.poison; Every = Next = s.every; Haste = s.haste; }

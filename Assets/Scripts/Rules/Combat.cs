@@ -15,6 +15,8 @@ namespace Solverde.Rules
         /// <summary>Segundos entre golpes.</summary>
         public float interval;
         public float range;
+        /// <summary>Luta de longe: o golpe vira uma flecha que voa ate o alvo.</summary>
+        public bool Ranged => range > 2f;
         /// <summary>Parte da vida maxima recuperada por segundo fora de combate.</summary>
         public float regen;
         /// <summary>Energia para habilidades e quanto dela volta por segundo, tambem em combate.</summary>
@@ -205,15 +207,25 @@ namespace Solverde.Rules
         }
 
         /// <summary>Um golpe comum (power 1) ou de habilidade.</summary>
-        public HitResult Strike(Fighter target, IDice dice, float power = 1f, float aim = 0f)
+        public HitResult Strike(Fighter target, IDice dice, float power = 1f, float aim = 0f) => Dead || target.Dead ? default : target.Take(Aim(target, dice, power, aim));
+
+        /// <summary>Resolve um golpe sem tirar a vida ainda. O tiro e decidido quando a flecha sai; <see cref="Take"/> vale quando ela chega.</summary>
+        public HitResult Aim(Fighter target, IDice dice, float power = 1f, float aim = 0f)
         {
             if (Dead || target.Dead) return default;
             target.calm = 0f;
             bool critical = dice.Roll() < Stats.critical;
-            if (!critical && dice.Roll() >= CombatRules.HitChance(Stats, target.Stats, aim)) return default;
-            int damage = CombatRules.Damage(Stats, target.Stats, critical, dice.Roll(), power * Fury, Through(target), target.Armor);
-            target.Suffer(damage);
-            return new HitResult(true, critical, damage, target.Dead);
+            if (!critical && dice.Roll() >= CombatRules.HitChance(Stats, target.Stats, aim + effects.Sum(e => e.Aim))) return default;
+            return new HitResult(true, critical, CombatRules.Damage(Stats, target.Stats, critical, dice.Roll(), power * Fury, Through(target), target.Armor), false);
+        }
+
+        /// <summary>Recebe um golpe ja resolvido.</summary>
+        public HitResult Take(HitResult hit)
+        {
+            if (Dead || !hit.Landed) return default;
+            calm = 0f;
+            Suffer(hit.Damage);
+            return new HitResult(true, hit.Critical, hit.Damage, Dead);
         }
 
         /// <summary>Novos atributos (nivel ou equipamento) sem mudar a vida atual, salvo se passar do maximo.</summary>

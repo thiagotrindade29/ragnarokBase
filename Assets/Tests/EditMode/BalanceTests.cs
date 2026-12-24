@@ -45,7 +45,7 @@ public partial class BalanceTests
         for (int i = 0; i < Duels; i++)
         {
             var a = new Fighter(hero);
-            var b = Enumerable.Range(0, foes).Select(_ => new Fighter(m.stats)).ToList();
+            var b = Enumerable.Range(0, foes).Select(_ => Coming(hero, m)).ToList();
             float t = 0f;
             while (!a.Dead && b.Count > 0) t += Exchange(a, b, dice, who);
             sum.seconds += t; sum.taken += hero.maxHp - a.Hp; if (b.Count == 0) sum.wins++;
@@ -56,7 +56,7 @@ public partial class BalanceTests
     /// <summary>Um instante da luta: o heroi bate no primeiro, todos batem no heroi, e os mortos saem da lista.</summary>
     private static float Exchange(Fighter a, List<Fighter> foes, IDice dice, ICharacterView who = null)
     {
-        if (!(who != null && a.Ready && Cast(a, foes, dice, who)) && a.TryBegin()) a.Strike(foes[0], dice);
+        if (!(who != null && a.Ready && Cast(a, foes, dice, who)) && a.TryBegin()) { a.Strike(foes[0], dice); if (a.Stats.Ranged) arrows++; }
         foreach (Fighter b in foes) { if (b.TryBegin()) b.Strike(a, dice); b.Tick(Step); }
         a.Tick(Step);
         foes.RemoveAll(b => b.Dead);
@@ -79,13 +79,13 @@ public partial class BalanceTests
         public List<string> bought = new List<string>(); public int gearDrops, totalKills;
         public Stats[] stats = new Stats[11];
         public int[] tries = new int[11], fails = new int[11], paid = new int[11], shards = new int[11]; public string[] grades = new string[11];
-        public int[] studied = new int[11]; public float promoted; public int promotedAt; // hora e nivel da troca de classe
+        public int[] studied = new int[11]; public float promoted; public int promotedAt, arrows; public CharacterSave[] saves = new CharacterSave[11]; // hora e nivel da troca de classe
     }
 
     /// <summary>So ha companhia onde a area tem mais de um monstro agressivo; cada Basatu guarda um territorio sozinho.</summary>
     private bool Crowds(MonsterData m) => m.Has(MonsterTraits.Aggressive) && zones.Any(z => z.monster == m.id && z.max > 1);
 
-    private Career Play(string[] build, int seed, string[] learn = null, string[] refine = null, int routine = 0, string start = "aprendiz")
+    private Career Play(string[] build, int seed, string[] learn = null, string[] refine = null, int routine = 0, string start = "aprendiz", string path = "guerreiro")
     {
         var dice = new Dice(seed);
         var a = new LocalAuthority(tables, new CharacterSave { classId = start, weapon = "espada_treino", items = new List<Stack> { new Stack { item = "fruta", count = 3 } } }, () => dice);
@@ -101,7 +101,7 @@ public partial class BalanceTests
         {
             Study(a, Novice.ToList());
             Study(a, lessons);
-            ClassDef next = tables.Classes.Values.FirstOrDefault(q => q.from == a.State.Class.id);
+            ClassDef next = tables.Classes.Values.FirstOrDefault(q => q.from == a.State.Class.id && q.id == path);
             if (next != null && a.Promote(next.trainer, next.id) == Refusal.None) { time += Trip; c.promoted = time; c.promotedAt = a.State.Level; ranking = null; }
             if (level != a.State.Level || ranking == null)
             {
@@ -110,7 +110,7 @@ public partial class BalanceTests
                 Study(a, lessons);
                 body.Retune(a.State.Stats);
                 c.reached[level] = time; c.studied[level] = a.State.ClassLevel;
-                c.stats[level] = a.State.Stats;
+                c.stats[level] = a.State.Stats; c.saves[level] = a.Snapshot(0);
                 c.grades[level] = Grades(a);
                 // presas por rendimento, entre as que nao custam mais de 65% da vida
                 ranking = monsters.Select(m => (m, d: Fight(a.State.Stats, m, 7, 1, who), crowd: Fight(a.State.Stats, m, 7, Crowds(m) ? 2 : 1, who))).Where(x => x.crowd.wins > 0.97f && x.crowd.taken < a.State.Stats.maxHp * 0.65f)
@@ -124,13 +124,15 @@ public partial class BalanceTests
             for (float w = 0f; w < Walk || body.Hp < body.Stats.maxHp * 0.7f; w += Step) { body.Seated = w >= Walk; body.Tick(Step); time += Step; } // descansa sentado
             body.Seated = false;
             int foes = Crowds(prey) && dice.Roll() < (prey.Has(MonsterTraits.Assist) ? Pack : Company) ? 2 : 1;
-            List<Fighter> enemies = Enumerable.Range(0, foes).Select(_ => new Fighter(prey.stats)).ToList();
+            List<Fighter> enemies = Enumerable.Range(0, foes).Select(_ => Coming(body.Stats, prey)).ToList();
+            arrows = 0;
             while (!body.Dead && enemies.Count > 0)
             {
                 time += Exchange(body, enemies, dice, who);
                 if (body.Hp < body.Stats.maxHp * 0.3f && body.CanHeal && !body.Dead)
                     foreach (string potion in new[] { "pocao", "fruta" }) if (a.Consume(potion, out int heal) == Refusal.None) { body.Heal(heal); c.potions[level]++; break; }
             }
+            if (arrows > 0) { c.arrows += arrows; a.Shoot(Math.Min(arrows, a.State.Count(a.State.Arrow?.id ?? "flecha_comum"))); }
             if (body.Dead) { c.deaths[level]++; time += Trip / 2f; body = new Fighter(a.State.Stats); continue; }
             for (; foes > 0; foes--)
             {
@@ -146,7 +148,7 @@ public partial class BalanceTests
             // volta a cidade quando ja da para melhorar algo, ou para esvaziar a mochila
             int purse = a.State.Gold + a.State.Items.Where(s => Sellable(s.item) && !Kept(s.item, refine)).Sum(s => s.count * Best(s.item).Offer(tables.Items[s.item]));
             // routine > 0: volta sempre depois de tantas vitorias, para comparar estilos com as mesmas viagens
-            if (routine > 0 ? sinceTown < routine : sinceTown < 12 || !(Upgrade(a, purse) != null || sinceTown >= 60)) continue;
+            if (routine > 0 ? sinceTown < routine : sinceTown < 12 && !Dry(a) || !(Dry(a) || Upgrade(a, purse) != null || sinceTown >= 60)) continue;
             sinceTown = 0; time += Trip;
             int before = a.State.Gold;
             foreach (Stack s in a.State.Items.Where(s => Sellable(s.item) && !Kept(s.item, refine)).ToArray()) a.Sell(Best(s.item).npc, s.item, s.count);
@@ -162,16 +164,17 @@ public partial class BalanceTests
                 c.bought.Add($"{up.name} (nv {a.State.Level})");
             }
             Forge(a, refine, c, level);
+            if (a.State.Archery) Refill(a);
             while (a.State.Count("pocao") < 3 && a.Buy("Sábia Nerith", "pocao", 1) == Refusal.None) { }
             body.Retune(a.State.Stats); body.Restore();
         }
         c.reached[10] = time; c.studied[10] = a.State.ClassLevel;
-        c.stats[10] = a.State.Stats;
+        c.stats[10] = a.State.Stats; c.saves[10] = a.Snapshot(0);
         return c;
     }
 
     private bool Worth(LocalAuthority a, Item i) => a.State.CanWear(i) == Refusal.None && Value(a.State.Preview(i)) > Value(a.State.Stats) * 1.01f;
-    private bool Sellable(string id) => tables.Items[id].kind != ItemKind.Potion;
+    private bool Sellable(string id) => tables.Items[id].kind != ItemKind.Potion && tables.Items[id].kind != ItemKind.Ammo;
     private Shop Best(string id) => tables.Shops.Values.Where(s => s.Wants(tables.Items[id])).OrderByDescending(s => s.Offer(tables.Items[id])).First();
     private Item Upgrade(LocalAuthority a, int gold) => tables.Items.Values.Where(i => i.Wearable && i.price <= gold && a.State.Count(i.id) == 0 && tables.Shops.Values.Any(s => s.sells.Contains(i.id)) && Worth(a, i)).OrderByDescending(i => (Value(a.State.Preview(i)) - Value(a.State.Stats)) / i.price).FirstOrDefault();
 

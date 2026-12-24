@@ -35,6 +35,8 @@ namespace Solverde.Rules
     public static class Ground
     {
         public const float Flat = 0.8f;
+        /// <summary>Distancia de tiro em tiles, como no tabuleiro: a diagonal vale 1.</summary>
+        public static float Tiles(float dx, float dy) => Math.Max(Math.Abs(dx), Math.Abs(dy));
         public static bool Inside(float dx, float dy, float radius) => dx * dx + dy * dy / (Flat * Flat) <= radius * radius;
     }
 

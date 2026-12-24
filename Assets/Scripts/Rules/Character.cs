@@ -34,6 +34,8 @@ namespace Solverde.Rules
         /// <summary>Pontos livres no momento da gravacao, para consulta: ao carregar sao recalculados pelo nivel.</summary>
         public int points;
         public string weapon = "", shield = "", head = "", armor = "", boots = "", charm = "";
+        /// <summary>Flecha escolhida. Arquivos de antes do arco nao tem este campo.</summary>
+        public string ammo = "";
         public List<Stack> items = new List<Stack>();
         /// <summary>Numeros de combate no momento da gravacao, para consulta. Ao carregar valem os recalculados pelas tabelas atuais.</summary>
         public Stats attributes;
@@ -49,7 +51,7 @@ namespace Solverde.Rules
         public int Level { get; private set; } = 1;
         public int Exp { get; private set; }
         public int Gold { get; private set; }
-        public Bag Bag { get; } = new Bag();
+        public Bag Bag { get; }
         public IReadOnlyList<Stack> Items => Bag.Stacks;
         public int Count(string item) => Bag.Count(item);
         /// <summary>Muda sempre que nivel, atributo ou equipamento muda.</summary>
@@ -76,6 +78,7 @@ namespace Solverde.Rules
         public Character(GameTables tables, CharacterSave save)
         {
             this.tables = tables;
+            Bag = new Bag(id => tables.Items[id].Stack);
             Class = tables.Classes.TryGetValue(save.classId ?? "", out ClassDef known) ? known : tables.Classes[tables.DefaultClass];
             Level = Math.Max(1, Math.Min(Class.growth.maxLevel, save.level));
             Exp = AtMaxLevel ? 0 : Math.Max(0, Math.Min(ExpToNext - 1, save.exp));
@@ -90,7 +93,7 @@ namespace Solverde.Rules
             foreach (Stack s in save.items ?? new List<Stack>())
             {
                 string id = s?.item == null ? "" : Known(s.item, s.grade);
-                if (tables.Items.ContainsKey(id)) Bag.Add(id, Math.Min(s.count, Bag.MaxStack - Bag.Count(id)));
+                if (tables.Items.ContainsKey(id)) Bag.Add(id, Math.Min(s.count, tables.Items[id].Stack - Bag.Count(id)));
             }
             foreach ((string kind, string plain) in new[] { (ItemKind.Weapon, save.weapon), (ItemKind.Shield, save.shield), (ItemKind.Head, save.head), (ItemKind.Armor, save.armor), (ItemKind.Boots, save.boots), (ItemKind.Charm, save.charm) })
             {
@@ -101,14 +104,16 @@ namespace Solverde.Rules
                 if (clash && Bag.Add(id, 1)) continue;
                 if (!worn.ContainsKey(i.kind)) worn[i.kind] = id;
             }
+            quiver = save.ammo ?? "";
             Refresh();
+            Bag.Changed += Restring;
         }
 
         public CharacterSave Save(int hp, float energy = -1f) => new CharacterSave
         {
             classId = Class.id, classLevel = ClassLevel, classExp = ClassExp, level = Level, exp = Exp, gold = Gold, hp = hp, energy = energy, attributes = Stats, points = Points, skills = Skills.Saved.ToList(), bar = bar.ToList(),
             spent = spent.Select(s => new AttributeValue { id = s.Key, value = s.Value }).ToList(),
-            weapon = Id(ItemKind.Weapon), shield = Id(ItemKind.Shield), head = Id(ItemKind.Head), armor = Id(ItemKind.Armor), boots = Id(ItemKind.Boots), charm = Id(ItemKind.Charm),
+            weapon = Id(ItemKind.Weapon), shield = Id(ItemKind.Shield), head = Id(ItemKind.Head), armor = Id(ItemKind.Armor), boots = Id(ItemKind.Boots), charm = Id(ItemKind.Charm), ammo = quiver,
             grades = worn.Where(w => Refining.Grade(w.Value) > 0).Select(w => new AttributeValue { id = w.Key, value = Refining.Grade(w.Value) }).ToList(),
             items = Bag.Stacks.Select(s => new Stack { item = Refining.Origin(s.item), count = s.count, grade = Refining.Grade(s.item) }).ToList()
         };
@@ -124,7 +129,29 @@ namespace Solverde.Rules
 
         internal void Pay(long amount) => Gold = (int)Math.Max(0, Math.Min(int.MaxValue, Gold + amount));
 
-        public Item Worn(string kind) => worn.TryGetValue(kind, out string id) ? tables.Items[id] : null;
+        // ---------- arco e flechas
+        private string quiver = "", strung; // escolhida pelo jogador; a que entrou na ultima conta
+        public bool Archery => Worn(ItemKind.Weapon)?.Bow == true;
+        public Item Arrow => Archery ? Nocked : null;
+        private Item Nocked => Bag.Count(quiver) > 0 ? tables.Items[quiver] : Bag.Stacks.Select(s => tables.Items[s.item]).Where(i => i.kind == ItemKind.Ammo && i.level <= Level).OrderBy(i => i.attack).FirstOrDefault();
+        /// <summary>A flecha em uso acabou, ou chegaram as primeiras: os numeros mudam.</summary>
+        private void Restring() { if (Arrow?.id != strung) Refresh(); }
+
+        internal Refusal Shoot(int arrows) => !Archery ? Refusal.NeedsBow : arrows < 1 || Arrow == null || !Bag.Remove(Arrow.id, arrows) ? Refusal.NoArrows : Refusal.None;
+
+        public Refusal CanCraft(Recipe r) => r.needs.Any(n => Count(n.item) < n.count) ? Refusal.NoMaterial : Gold < r.gold ? Refusal.NotEnoughGold : Bag.Fits(r.item, r.count) ? Refusal.None : Refusal.BagFull;
+
+        internal Refusal Craft(Recipe r)
+        {
+            Refusal no = CanCraft(r);
+            if (no != Refusal.None) return no;
+            Pay(-r.gold);
+            foreach (Stack n in r.needs) Bag.Remove(n.item, n.count);
+            Bag.Add(r.item, r.count);
+            return Refusal.None;
+        }
+
+        public Item Worn(string kind) => kind == ItemKind.Ammo ? Arrow : worn.TryGetValue(kind, out string id) ? tables.Items[id] : null;
 
         /// <summary>Soma experiencia e devolve quantos niveis subiu.</summary>
         public int GainExp(int amount)
@@ -151,14 +178,43 @@ namespace Solverde.Rules
         }
 
         /// <summary>So no ultimo nivel de classe e sem pontos de habilidade guardados.</summary>
-        public Refusal CanPromote(ClassDef to) => to.from != Class.id ? Refusal.WrongClass : !AtMaxClassLevel ? Refusal.ClassLevelTooLow : SkillPoints > 0 ? Refusal.PointsLeft : Refusal.None;
+        public Refusal CanPromote(ClassDef to) => to.from != Class.id ? Refusal.WrongClass : !AtMaxClassLevel ? Refusal.ClassLevelTooLow : SkillPoints > 0 ? Refusal.PointsLeft : Move(to, false) ? Refusal.None : Refusal.BagFull;
 
-        /// <summary>Comeca a classe nova no nivel 1. Nivel, atributos, equipamento e o que ja sabia continuam.</summary>
+        /// <summary>
+        /// Presentes da classe e pecas que ela nao usa: a arma nova vai para a mao e o que sai do corpo, para a mochila.
+        /// Sem act so experimenta. Falso = nao cabe.
+        /// </summary>
+        private bool Move(ClassDef to, bool act)
+        {
+            var body = new Dictionary<string, string>(worn);
+            var coming = new List<Stack>();
+            void Off(string kind) { coming.Add(new Stack { item = body[kind], count = 1 }); body.Remove(kind); }
+            foreach (string kind in body.Keys.Where(k => !to.gear.Contains(tables.Items[body[k]].type)).ToArray()) Off(kind);
+            foreach (Stack g in to.gifts ?? Array.Empty<Stack>())
+            {
+                Item i = tables.Items[g.item];
+                if (i.kind != ItemKind.Weapon) { coming.Add(g); continue; }
+                foreach (string kind in Displaced(body, i)) Off(kind);
+                body[i.kind] = i.id;
+            }
+            var trial = new Bag(id => tables.Items[id].Stack);
+            foreach (Stack s in Bag.Stacks) trial.Add(s.item, s.count);
+            if (!coming.All(s => trial.Add(s.item, s.count))) return false;
+            if (!act) return true;
+            worn.Clear();
+            foreach (KeyValuePair<string, string> w in body) worn[w.Key] = w.Value;
+            foreach (Stack s in coming) Bag.Add(s.item, s.count);
+            return true;
+        }
+
+        /// <summary>Comeca a classe nova no nivel 1. Nivel, equipamento e o que ja sabia continuam; os pontos de atributo tambem, a nao ser que a classe os devolva (respec).</summary>
         internal Refusal Promote(ClassDef to)
         {
             Refusal no = CanPromote(to);
             if (no != Refusal.None) return no;
             List<AttributeValue> known = Skills.Saved.ToList();
+            Move(to, true);
+            if (to.respec) spent.Clear();
             Class = to;
             ClassLevel = 1;
             ClassExp = 0;
@@ -260,10 +316,11 @@ namespace Solverde.Rules
         }
 
         /// <summary>None = pode usar com o que aprendeu e veste. Energia e recarga sao do combate.</summary>
-        public Refusal CanUse(SkillDef skill) => !skill.Active ? Refusal.NotUsable : Skills.RankOf(skill.id) == 0 ? Refusal.SkillNotLearned : !string.IsNullOrEmpty(skill.wears) && Worn(skill.wears) == null ? Refusal.NeedsShield : Refusal.None;
+        public Refusal CanUse(SkillDef skill) => !skill.Active ? Refusal.NotUsable : Skills.RankOf(skill.id) == 0 ? Refusal.SkillNotLearned : !string.IsNullOrEmpty(skill.wears) && Worn(skill.wears) == null ? Refusal.NeedsShield :
+            !string.IsNullOrEmpty(skill.weapon) && Worn(ItemKind.Weapon)?.type != skill.weapon ? Refusal.NeedsBow : Skills.Current(skill).arrows > (Arrow == null ? 0 : Count(Arrow.id)) ? Refusal.NoArrows : skill.makes != null && skill.makes.Any ? CanCraft(skill.makes) : Refusal.None;
 
         // ---------- equipamento
-        public Refusal CanWear(Item item) => !item.Wearable ? Refusal.NotUsable : !Class.gear.Contains(item.type) ? Refusal.WrongClass : Level < item.level ? Refusal.LevelTooLow : Refusal.None;
+        public Refusal CanWear(Item item) => !item.Wearable && item.kind != ItemKind.Ammo ? Refusal.NotUsable : !Class.gear.Contains(item.type) ? Refusal.WrongClass : Level < item.level ? Refusal.LevelTooLow : Refusal.None;
 
         /// <summary>Pecas que precisam sair para esta entrar: a do mesmo lugar e, com armas de duas maos, o escudo.</summary>
         private List<string> Displaced(Dictionary<string, string> body, Item item) => body.Where(w =>
@@ -275,6 +332,7 @@ namespace Solverde.Rules
         {
             Refusal no = CanWear(item);
             if (no != Refusal.None) return no;
+            if (item.kind == ItemKind.Ammo) { if (Count(item.id) == 0) return Refusal.NotOwned; quiver = item.id; Refresh(); return Refusal.None; } // continua na mochila
             if (!Bag.Remove(item.id, 1)) return Refusal.NotOwned;
             List<string> leaving = Displaced(worn, item);
             for (int i = 0; i < leaving.Count; i++)
@@ -374,12 +432,13 @@ namespace Solverde.Rules
             return Compute(scores, worn);
         }
 
-        private void Refresh() { List<AttributeScore> scores = Scores(worn); Attributes = scores; Stats = Compute(scores, worn); }
+        private void Refresh() { List<AttributeScore> scores = Scores(worn); Attributes = scores; Stats = Compute(scores, worn); strung = Arrow?.id; }
 
         private List<AttributeScore> Scores(Dictionary<string, string> body) => tables.Attributes.Where(a => !a.reserved).Select(a => new AttributeScore
         {
             Def = a, Spent = Spent(a.id), Gear = body.Values.Sum(id => tables.Items[id].Bonus(a.id)),
             Base = Class.attributes.Where(v => v.id == a.id).Sum(v => v.value),
+            Skill = Skills.All.Where(s => !s.Active).Select(Skills.Current).Where(r => r?.attributes != null).Sum(r => r.attributes.Where(v => v.id == a.id).Sum(v => v.value)),
             Mastery = (Class.mastery ?? Array.Empty<AttributeValue>()).Count(m => m.id == a.id && m.value <= ClassLevel)
         }).ToList();
 
@@ -389,23 +448,23 @@ namespace Solverde.Rules
             int up = Level - 1;
             Stats b = Class.stats;
             Growth g = Class.growth;
-            SkillRank[] passive = Skills.All.Where(s => !s.Active).Select(Skills.Current).Where(r => r != null).ToArray();
-            string weapon = body.TryGetValue(ItemKind.Weapon, out string held) ? tables.Items[held].type : "";
-            int drill = Skills.All.Where(s => !s.Active && !string.IsNullOrEmpty(s.weapon) && s.weapon == weapon).Sum(s => Skills.Current(s)?.attack ?? 0);
-            Item[] gear = body.Values.Select(id => tables.Items[id]).ToArray();
+            Item held = body.TryGetValue(ItemKind.Weapon, out string id) ? tables.Items[id] : null;
+            SkillRank[] passive = Skills.All.Where(s => !s.Active && (string.IsNullOrEmpty(s.weapon) || s.weapon == held?.type)).Select(Skills.Current).Where(r => r != null).ToArray();
+            bool bow = held?.Bow == true;
+            Item[] gear = body.Values.Select(i => tables.Items[i]).Append(bow ? Nocked : null).Where(i => i != null).ToArray();
             float Points(Func<AttributeDef, float> of) => scores.Sum(s => of(s.Def) * s.Extra);
             int Whole(Func<AttributeDef, float> of) => (int)Math.Floor(Points(of) + 0.001f);
             int life = b.maxHp + g.maxHp * up + Whole(a => a.maxHp) + gear.Sum(i => i.maxHp);
             return new Stats
             {
                 maxHp = life,
-                attack = b.attack + g.attack * up + Whole(a => a.attack) + gear.Sum(i => i.attack) + drill,
+                attack = b.attack + g.attack * up + Whole(a => bow ? a.shot : a.attack) + gear.Sum(i => i.attack) + passive.Sum(r => r.attack),
                 defense = b.defense + g.defense * up + Whole(a => a.defense) + gear.Sum(i => i.defense),
-                accuracy = b.accuracy + g.accuracy * up + Whole(a => a.accuracy),
+                accuracy = b.accuracy + g.accuracy * up + Whole(a => a.accuracy) + passive.Sum(r => r.accuracy),
                 evasion = b.evasion + g.evasion * up + Whole(a => a.evasion) + gear.Sum(i => i.evasion),
                 critical = b.critical + Points(a => a.critical) + gear.Sum(i => i.critical),
                 interval = Math.Max(CombatRules.FastestStrike, b.interval / (1f + Points(a => a.haste))),
-                range = b.range, regen = b.regen + passive.Sum(r => r.regen),
+                range = bow ? held.range + passive.Sum(r => r.range) : b.range, regen = b.regen + passive.Sum(r => r.regen),
                 maxEnergy = b.maxEnergy + g.maxEnergy * up, energyRegen = b.energyRegen + passive.Sum(r => r.energyRegen),
                 pulse = passive.Sum(r => r.pulse) + (int)Math.Round(life * passive.Sum(r => r.pulsePart)), stride = passive.Sum(r => r.stride), rest = passive.Sum(r => r.rest)
             };

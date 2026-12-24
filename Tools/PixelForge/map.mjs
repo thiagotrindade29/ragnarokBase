@@ -99,6 +99,8 @@ const npcs = [
   n('npc_guard', 'Guarda Ivo', 92.6, 47.2, 2, 0, '', 'A estrada do leste está interditada. Volte outro dia.'), n('npc_farmer', 'Dora, a cavalariça', 37.6, 76.8, 1, 0, '', 'As baias estão limpas. Só faltam os cavalos!'), n('npc_elder', 'Vovô Tião', 72.6, 69.4, 0, 0, '', 'Na Vila Baixa todo mundo se conhece. Agora conheço você também.'),
   n('npc_kid', 'Lulu', 68.2, 73.4, 6, 70, '', 'Pega-pega! Está com você!'), n('npc_noble', 'Dalva', 86.6, 69.4, 0, 0, '', 'A Taverna da Lanterna só fecha quando o último hóspede dorme.'),
 ];
+// chegou depois: nao entra em keep para nao mudar o plantio de toda a cidade
+const lira = n('npc_hunter', 'Caçadora Lira', 47.4, 75.2, 1, 0, 'Mestra do arco', 'Quem olha primeiro atira primeiro.');
 
 solid(); keep(npcs); keep(objects.filter(o => /^(house|shop|inn|guild|chapel|library|windmill|warehouse|stable|fish|stall|market|crops|ruin_tower|well)/.test(o.id)));
 keep([at(6, 46.6), at(12.6, 46.6), at(47.6, 9), at(15, 73), at(43.4, 80.4)]);
@@ -111,7 +113,7 @@ sow(['plant_flowers_pink', 'plant_flowers_red', 'plant_flowers_violet', 'plant_f
 
 const spawn = at(47.4, 48.3);
 const exits = [{ ...rect(40.9, 82.5, 5, 1.3), to: 'Campos_do_Sul', label: 'Campos do Sul', toX: 50 * T, toY: 4.6 * T, toDir: 0 }];
-const city = finish({ id: 'solverde', name: 'Solverde', scene: 'Solverde_City', spawn, npcs, exits, edge: (x, y, w, h) => x < 1 || y < 13 || x >= w - 1 || y >= h - 1 });
+const city = finish({ id: 'solverde', name: 'Solverde', scene: 'Solverde_City', spawn, npcs: [...npcs, lira], exits, edge: (x, y, w, h) => x < 1 || y < 13 || x >= w - 1 || y >= h - 1 });
 // dados embutidos: o preview abre com duplo clique, sem servidor
 const j = q => fs.readFileSync(path.join(ART, q), 'utf8');
 fs.writeFileSync(path.join(ROOT, 'Preview', 'data.js'), `window.CITY=${JSON.stringify(city)};\nwindow.OBJECTS=${JSON.stringify(JSON.parse(j('objects.json')).objects)};\nwindow.CHARS=${JSON.stringify(JSON.parse(j('characters.json')).characters)};\n`);

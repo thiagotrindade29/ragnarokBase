@@ -9,6 +9,8 @@ namespace Solverde
         bool ClickDown { get; }
         bool ClickHeld { get; }
         bool Cancel { get; }
+        /// <summary>Botao direito: desiste da mira.</summary>
+        bool Back { get; }
         /// <summary>+1 aproxima, -1 afasta, 0 parado.</summary>
         int Zoom { get; }
         CharacterAction? Action { get; }
@@ -38,6 +40,7 @@ namespace Solverde
         public static bool ClickDown => source.ClickDown;
         public static bool ClickHeld => source.ClickHeld;
         public static bool Cancel => source.Cancel;
+        public static bool Back => source.Back;
         public static int Zoom => source.Zoom;
         public static bool Bag => source.Bag;
         public static bool Character => source.Character;
@@ -57,6 +60,7 @@ namespace Solverde
             public Vector2 Pointer => Input.mousePosition;
             public bool ClickDown => Inside && Input.GetMouseButtonDown(0);
             public bool ClickHeld => Inside && Input.GetMouseButton(0);
+            public bool Back => Inside && Input.GetMouseButtonDown(1);
             public bool Cancel => Input.GetKeyDown(KeyCode.Escape);
             public bool Bag => Input.GetKeyDown(KeyCode.I);
             public bool Character => Input.GetKeyDown(KeyCode.C);

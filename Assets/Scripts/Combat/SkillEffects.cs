@@ -19,7 +19,7 @@ namespace Solverde
         private void Slash(Combatant victim, HitResult hit)
         {
             Combatant hero = PlayerController.Body;
-            if (!hit.Landed || victim.LastAttacker != hero || Time.frameCount == castFrame) return;
+            if (!hit.Landed || victim.LastAttacker != hero || Time.frameCount == castFrame || hero.Fighter.Stats.Ranged) return;
             Fx.Current.Arc(hero.Position, victim.Position + Vector2.up * (victim.Height * 0.5f), hit.Critical ? Fx.Gold : Fx.Steel);
         }
 
@@ -59,7 +59,9 @@ namespace Solverde
                 case SkillUse.Dare:
                     for (int i = 0; i < 4; i++) Fx.Current.Ring(Vector2.Lerp(who.Position, target.Position, i / 3f), Fx.Red, i * 0.07f);
                     break;
+                case SkillUse.Craft: Fx.Current.Rise(who.transform, Fx.Steel); break;
                 case SkillUse.Mend: Fx.Current.Rise(who.transform, Fx.Green); break;
+                case SkillUse.Stance when Progress.Hero.Skills.Current(skill)?.haste > 0f: Fx.Current.Rise(who.transform, Fx.Green); Fx.Current.Ring(who.Position, Fx.Green); break;
                 case SkillUse.Stance when Progress.Hero.Skills.Current(skill)?.guard <= 0f: Fx.Current.Rise(who.transform, Fx.Gold); Fx.Current.Ring(who.Position, Fx.Gold); break;
                 case SkillUse.Stance: loop = Loop(skill.use, art.ward, 8f, true, Layers.Effects); break;
             }
@@ -85,7 +87,7 @@ namespace Solverde
             ward.transform.position = hero.Position + Vector2.up * (hero.Height * 0.5f);
         }
 
-        // ---------- Fibra de Aco: contorno dourado que pulsa e rastro dos passos
+        // ---------- Fibra de Aco e Foco do Cacador: contorno que pulsa (dourado ou verde) e rastro dos passos
         private const float GhostEvery = 0.07f, GhostTime = 0.32f;
         private static readonly Vector2[] Sides = { Vector2.up, Vector2.down, Vector2.left, Vector2.right };
         private readonly SpriteRenderer[] edges = new SpriteRenderer[4], ghosts = new SpriteRenderer[6];
@@ -95,7 +97,8 @@ namespace Solverde
 
         private void Outline(Combatant hero)
         {
-            bool on = !hero.Dead && hero.Fighter.Effects.Any(e => e.Ward > 0f);
+            bool on = !hero.Dead && hero.Fighter.Effects.Any(e => e.Ward > 0f || e.Haste > 0f);
+            Color tint = hero.Fighter.Effects.Any(e => e.Ward > 0f) ? Fx.Gold : Fx.Green;
             if (edges[0] == null)
             {
                 if (!on) return;
@@ -108,7 +111,7 @@ namespace Solverde
             {
                 edges[i].enabled = on;
                 if (!on) continue;
-                Silhouette.Copy(body, edges[i], new Color(Fx.Gold.r, Fx.Gold.g, Fx.Gold.b, glow), -1);
+                Silhouette.Copy(body, edges[i], new Color(tint.r, tint.g, tint.b, glow), -1);
                 edges[i].transform.localPosition = Sides[i] * (2f / WorldView.PixelsPerUnit) + hero.Jolt.Offset;
             }
             if (on && hero.Mover.IsMoving && Time.time >= nextGhost)
@@ -123,7 +126,7 @@ namespace Solverde
             {
                 float t = (Time.time - born[i]) / GhostTime;
                 ghosts[i].enabled = t < 1f;
-                if (t < 1f) ghosts[i].color = new Color(Fx.Gold.r, Fx.Gold.g, Fx.Gold.b, 0.5f * (1f - t));
+                if (t < 1f) ghosts[i].color = new Color(tint.r, tint.g, tint.b, 0.5f * (1f - t));
             }
         }
 

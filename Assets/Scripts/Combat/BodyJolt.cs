@@ -15,7 +15,7 @@ namespace Solverde
         private SpriteRenderer body, twin, flash;
         private CharacterAnimator animator;
         private Vector2 toward;
-        private float lungeAt = -1f, flashUntil;
+        private float lungeAt = -1f, flashUntil, length;
 
         /// <summary>Deslocamento desenhado agora, em tiles.</summary>
         public Vector2 Offset { get; private set; }
@@ -23,10 +23,11 @@ namespace Solverde
         private void Awake() { body = GetComponent<SpriteRenderer>(); animator = GetComponent<CharacterAnimator>(); enabled = false; }
 
         /// <summary>Avanca para que a ponta do movimento caia no impacto, daqui a impactIn segundos.</summary>
-        public void Lunge(Vector2 direction, float impactIn)
+        public void Lunge(Vector2 direction, float impactIn, float distance = Distance)
         {
             if (direction.sqrMagnitude < 1e-4f) return;
             toward = direction.normalized;
+            length = distance;
             lungeAt = Time.time + impactIn - LungeTime * Out;
             enabled = true;
         }
@@ -44,7 +45,7 @@ namespace Solverde
         {
             float t = (Time.time - lungeAt) / LungeTime;
             bool lunging = lungeAt >= 0f && t < 1f, flashing = Time.time < flashUntil;
-            Vector2 at = !lunging || t <= 0f ? Vector2.zero : toward * (Distance * (t < Out ? t / Out : 1f - (t - Out) / (1f - Out)));
+            Vector2 at = !lunging || t <= 0f ? Vector2.zero : toward * (length * (t < Out ? t / Out : 1f - (t - Out) / (1f - Out)));
             Offset = new Vector2(Mathf.Round(at.x * WorldView.PixelsPerUnit), Mathf.Round(at.y * WorldView.PixelsPerUnit)) / WorldView.PixelsPerUnit;
             bool moved = Offset != Vector2.zero;
             if (moved) { twin ??= Silhouette.Child(transform, "Avanco"); Silhouette.Copy(body, twin, body.color, 0); twin.sharedMaterial = body.sharedMaterial; twin.transform.localPosition = Offset; }

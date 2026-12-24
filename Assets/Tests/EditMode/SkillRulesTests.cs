@@ -24,7 +24,7 @@ public class SkillRulesTests
     {
         CollectionAssert.AreEquivalent(all.Select(s => s.id), tables.Classes.Values.SelectMany(c => c.skills), "cada habilidade e de uma classe so");
         CollectionAssert.AreEqual(new[] { "talho", "giro", "guarda", "brado" }, tables.Classes["guerreiro"].skills.Take(4), "as teclas 1 a 4 de quem ja jogava");
-        Assert.LessOrEqual(all.Count(s => s.Active), 9, "uma por tecla");
+        foreach (ClassDef c in tables.Classes.Values) Assert.LessOrEqual(c.skills.Concat(tables.Classes.TryGetValue(c.from ?? "", out ClassDef first) ? first.skills : new string[0]).Count(id => tables.Skills[id].Active), 8, c.id + ": cabem todas na barra");
         int points = tables.Classes["guerreiro"].SkillPointsAt(tables.Classes["guerreiro"].growth.maxLevel);
         Assert.Greater(tables.Classes["guerreiro"].skills.Select(id => tables.Skills[id]).Where(s => !s.Gift).Sum(s => s.ranks.Length), points, "nao da para ter tudo: ha escolha");
         foreach (SkillDef s in all)
@@ -37,7 +37,7 @@ public class SkillRulesTests
             {
                 SkillRank r = s.ranks[i];
                 if (s.Active) { Assert.Greater(r.energy, 0, s.id); Assert.Greater(r.cooldown, 0f, s.id); }
-                if (s.use == SkillUse.Stance) Assert.Less(r.seconds, r.cooldown, "nunca permanente");
+                if (s.use == SkillUse.Stance && r.haste <= 0f) Assert.Less(r.seconds, r.cooldown, "defesa nunca e permanente"); // o Foco dura mais que a recarga: quem o mantem paga em energia
                 if (i == 0) continue;
                 SkillRank p = s.ranks[i - 1];
                 Assert.Greater(Worth(r), Worth(p), s.id + " melhora a cada grau");
@@ -48,7 +48,7 @@ public class SkillRulesTests
         Assert.IsTrue(new[] { art.icons, art.slash, art.spin, art.ward, art.shout }.All(a => a.Length > 0 && a.All(s => s != null)));
     }
 
-    private static float Worth(SkillRank r) => r.power + r.guard + r.weaken + r.regen + r.attack + r.pulse + r.rest + r.heal + r.sunder + r.ward + r.aim;
+    private static float Worth(SkillRank r) => r.power + r.guard + r.weaken + r.regen + r.attack + r.pulse + r.rest + r.heal + r.sunder + r.ward + r.aim + r.haste + r.range + r.accuracy + (r.attributes?.Sum(a => a.value) ?? 0);
 
     [Test]
     public void AprenderExigeNivelPontoEHabilidadeAnterior()

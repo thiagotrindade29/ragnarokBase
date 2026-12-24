@@ -9,6 +9,9 @@ const flask = (r, z) => [part(ell([0, 0, r * .92], [r, r, r * .95]), (a, b, c) =
 const sword = (blade, guard, w, base) => { const a = [-6.4, 0, 1.6], d = [.7, 0, .71], at = t => add(a, [d[0] * t, 0, d[2] * t]); return [part(cone(at(6), at(20), w, w * .55), (x, y, z) => [P[blade], (x - a[0]) - (z - a[2]) > 0 ? base - 1 : base + 1, 1.6], 1), part(cone(add(at(5.4), [-3.2, .6, 3.2]), add(at(5.4), [3.2, .6, -3.2]), 1.25, 1.25), guard, 2), part(cone(at(0), at(4.6), 1.15, 1.15), 'woodDark', 3), part(ell(at(-.6), [1.8, 1.8, 1.8]), guard, 4)]; };
 const vest = (body, trim) => [part(cone([0, 0, 4], [0, 0, 11], 5.6, 6.2), body, 1), part(cone([-6, 0, 13], [-2.6, 0, 14.6], 2.7, 2.6), trim, 2), part(cone([6, 0, 13], [2.6, 0, 14.6], 2.7, 2.6), trim, 3), part(ell([0, 0, 2.6], [6.6, 6, 1.7]), trim, 4), part(ell([0, 5.4, 16], [2.7, 3.5, 2.7]), mat('black', 1, 1), 5)];
 const chain = [...Array(11)].map((_, i) => { const a = PI * (i / 10); return part(ell([cos(a) * 6.6, 0, 9.5 + sin(a) * 7.4], [1.05, 1.05, 1.05]), 'gold', 1 + i % 2); });
+const bow = (wood, grip, r, wide) => { const at = t => [-3.4 + 12 * sin(t * PI) * wide, 0, 9 + (t - .5) * -16.4], n = 9, turn = ([x, y, z]) => { const X = x, Z = z - 9; return [X * .78 + Z * .62 - .6, y, 7.4 - X * .62 + Z * .78]; };
+  return [...Array(n)].map((_, i) => part(cone(turn(at(i / n)), turn(at((i + 1) / n)), r * (.62 + .5 * sin(i / n * PI)), r * (.62 + .5 * sin((i + 1) / n * PI))), i === 4 ? grip : wood, 1 + i % 2)).concat(part(cone(turn(at(0)), turn(at(1)), .45, .45), mat('white', 5, 1), 14)); };
+const arrow = (head, vane, tip) => { const a = [-7, 0, 1.4], at = t => add(a, [.7 * t, 0, .71 * t]), side = (t, s) => add(at(t), [-.71 * s, 0, .7 * s]); return [part(cone(at(1), at(16), .95, .95), 'wood', 1), part(cone(at(14.6), at(20.4), tip, .3), head, 2), ...[-1, 1].map(s => part(cone(side(.2, 2.4 * s), side(5, 1.3 * s), 1.3, 1), vane, 3 + (s > 0)))]; };
 const crest = (a, b, k) => abs(a) * 1.5 + abs(b) * .8 < k;
 const heater = (w, h, body, rim, mark) => [part((x, y, z) => { const a = x, b = z - 9; return max(max(abs(a) - w + max(0, -b) ** 2 * .085, b - h * .75, -b - h), abs(y) - 1.4 + (a * a + b * b) * .01) * .8; }, (x, y, z) => { const a = x, b = z - 9; return max(abs(a) - w + max(0, -b) ** 2 * .085, b - h * .75, -b - h) > -1.5 ? [P[rim], 4, 2.4] : crest(a, b, mark) ? [P.gold, 5.2, 1.4] : [P[body], 3.1, 3]; }, 1)];
 const ICONS = {
@@ -34,6 +37,10 @@ const ICONS = {
   colete: vest('wood', 'woodDark'), malha: vest((a, b, c) => [P.stone, ((a + 40 | 0) + (c | 0)) % 2 ? 4.4 : 2.6, 2.4], 'white'),
   amuleto_folha: [...chain, part(cone([0, 2, 1], [0, 2, 5], 1, 3.5), 'leaf', 14), part(cone([0, 2, 5], [0, 2, 10], 3.5, .7), mat('lime', 3.6), 14)],
   amuleto_presa: [...chain, part(cone([0, 2, 9], [1, 2, 4.6], 2.5, 1.7), mat('white', 4.6), 14), part(cone([1, 2, 4.6], [3, 2, 0], 1.7, .4), mat('white', 5), 14), part(ell([0, 2, 9.6], [2.6, 2.4, 1.6]), 'gold', 15)],
+  arco_curto: bow('wood', 'woodDark', 1.5, .52), arco_caca: bow(mat('orange', 3), 'woodDark', 1.7, .62), arco_teixo: bow(mat('red', 2.6), 'gold', 1.9, .68),
+  capuz_batedor: [part((x, y, z) => { const e = hypot(x / 7.2, y / 6.8, (z - 7.4) / 8.6); return max((e - 1) * 6.8, 1.6 - z, -max(1.6 - y, hypot(x / 4.4, (z - 6.4) / 5) * 4 - 4)); }, (x, y, z) => hypot(x / 4.4, (z - 6.4) / 5) < 1.02 && y < 4 && y > -2 && abs(x) < 4.4 ? [P.black, 1.4, 1] : [P.green, 2.9, 3], 1), part(cone([0, 0, 14.4], [3.6, -2, 17.4], 2.6, .6), mat('green', 3.2), 1), part(ell([0, 5.6, 1.8], [2, 1.5, 1.7]), 'gold', 3)],
+  gibao_batedor: vest((a, b, c) => abs(a) < .6 && b > 0 ? [P.woodDark, 2, 1.4] : [P.green, 3 - (abs(abs(a) - 3.4) < .5 ? .8 : 0), 3], 'wood'),
+  flecha_comum: arrow(mat('stone', 3.6), mat('white', 4.4, 2), 1.7), flecha_ferro: arrow(mat('silver', 4.4), mat('red', 3.4, 2), 2.5), flecha_espinho: arrow(mat('green', 3.8), mat('gold', 4, 2), 2.3),
 };
 const { items } = JSON.parse(fs.readFileSync(path.join(ROOT, 'Assets/Resources/Data/items.json'), 'utf8')), sheet = new Img(24 * items.length, 24);
 items.forEach((it, i) => sheet.blit(frame({ parts: ICONS[it.id], eyeC: 'black', size: 1 }, 'idle', 0, 0, 24, 24, 12, 20), i * 24, 0, 0, 0, 24, 24));

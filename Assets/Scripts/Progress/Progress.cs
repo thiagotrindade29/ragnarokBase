@@ -24,8 +24,8 @@ namespace Solverde
         public static event Action LeveledUp;
         /// <summary>Subiu so o nivel de classe; ou trocou de classe.</summary>
         public static event Action ClassLeveledUp, Promoted;
-        /// <summary>A classe que vem depois da atual, ou nulo.</summary>
-        public static ClassDef NextClass => Data.Tables.Classes.Values.FirstOrDefault(c => c.from == Hero.Class.id);
+        /// <summary>As classes que se abrem depois da atual.</summary>
+        public static ClassDef[] NextClasses => Data.Tables.Classes.Values.Where(c => c.from == Hero.Class.id).ToArray();
         /// <summary>Avisos para o jogador, lidos pela interface.</summary>
         public static Queue<string> Notices { get; } = new Queue<string>();
 
@@ -83,6 +83,7 @@ namespace Solverde
             Hp = save.hp;
             Energy = save.energy;
             local = new LocalAuthority(Data.Tables, save, () => Combatant.Dice);
+            tuned = local.State.Stats;
         }
 
         /// <summary>Chamado a cada quadro pelo jogador: grava logo depois de mudancas e de tempos em tempos.</summary>
@@ -131,8 +132,9 @@ namespace Solverde
             {
                 Retune();
                 Notices.Enqueue($"{Hero.Class.name} nível {Hero.ClassLevel}! Pontos de habilidade livres: {Hero.SkillPoints}.");
-                ClassDef next = NextClass;
-                if (Hero.AtMaxClassLevel && next != null) Notices.Enqueue($"Último nível de {Hero.Class.name}! Use seus pontos de habilidade (K) e procure o {next.trainer} na praça de Solverde.");
+                ClassDef[] next = NextClasses;
+                if (Hero.AtMaxClassLevel && next.Length > 0) Notices.Enqueue($"Último nível de {Hero.Class.name}! Use seus pontos de habilidade (K) e escolha um caminho em Solverde:");
+                if (Hero.AtMaxClassLevel) foreach (ClassDef c in next) Notices.Enqueue($"{c.name}: fale com {c.trainer}, {c.where}.");
             }
             if (reward.levels > 0) LeveledUp?.Invoke();
             else if (reward.classLevels > 0) ClassLeveledUp?.Invoke();
@@ -142,11 +144,12 @@ namespace Solverde
         public static bool PickUp(int dropId, Item item)
         {
             if (!Accepted(Authority.PickUp(dropId))) return false;
+            Sync();
             Notices.Enqueue("Você pegou " + item.name + ".");
             return true;
         }
 
-        public static void Buy(Shop shop, Item item, int count) { if (Accepted(Authority.Buy(shop.npc, item.id, count))) Notices.Enqueue($"Comprou {count} x {item.name} por {item.price * count}."); }
+        public static void Buy(Shop shop, Item item, int count) { if (!Accepted(Authority.Buy(shop.npc, item.id, count))) return; Sync(); Notices.Enqueue($"Comprou {count} x {item.name} por {item.price * count}."); }
         public static void Sell(Shop shop, Item item, int count) { if (Accepted(Authority.Sell(shop.npc, item.id, count))) Notices.Enqueue($"Vendeu {count} x {item.name} por {shop.Offer(item) * count}."); }
 
         /// <summary>Tenta refinar com quem faz o servico. Grava logo, para o resultado valer mesmo se o jogo fechar.</summary>
@@ -169,7 +172,23 @@ namespace Solverde
             return true;
         }
 
-        public static void Discard(Item item, int count) { if (Accepted(Authority.Discard(item.id, count))) Notices.Enqueue($"Descartou {count} x {item.name}."); }
+        public static void Discard(Item item, int count) { if (!Accepted(Authority.Discard(item.id, count))) return; Sync(); Notices.Enqueue($"Descartou {count} x {item.name}."); }
+
+        // ---------- arco e fabricacao
+        /// <summary>Solta flechas. Falso = nao havia o bastante.</summary>
+        public static bool Shoot(int arrows)
+        {
+            Item used = Hero.Arrow;
+            if (Authority.Shoot(arrows) != Refusal.None) return false;
+            dirty = true;
+            Sync();
+            if (Hero.Arrow != used) Notices.Enqueue(Hero.Arrow == null ? "Suas flechas acabaram." : $"{used.name} acabou. Agora você usa {Hero.Arrow.name}.");
+            return true;
+        }
+
+        public static void Craft(Recipe r) { if (Accepted(Authority.Craft(Data.Tables.Crafting.npc, r.id))) Made(r); }
+        public static void Carve(SkillDef s) { if (Accepted(Authority.Carve(s.id))) Made(s.makes); }
+        private static void Made(Recipe r) { Sync(); Notices.Enqueue($"Você recebeu {r.count} x {Data.Tables.Items[r.item].name}."); }
         public static void SortBag() { Authority.SortBag(); dirty = true; }
 
         public static void Wear(Item item) { if (Accepted(Authority.Wear(item.id))) { Retune(); Notices.Enqueue("Você equipou " + item.name + "."); } }
@@ -200,6 +219,8 @@ namespace Solverde
             Retune();
             PlayerController.Body.Fighter.Restore();
             Notices.Enqueue($"Você agora é {to.name}! O nível de classe recomeça em 1; tudo o que você sabe continua.");
+            foreach (Stack g in to.gifts ?? Array.Empty<Stack>()) Notices.Enqueue($"Você recebeu {(g.count > 1 ? g.count + " x " : "")}{Data.Tables.Items[g.item].name}.");
+            if (to.respec && Hero.Points > 0) Notices.Enqueue($"Seus pontos de atributo voltaram: {Hero.Points} para distribuir (C).");
             Promoted?.Invoke();
         }
 
@@ -260,6 +281,8 @@ namespace Solverde
                 case Refusal.NeedsSkill: return "Falta aprender outra habilidade antes.";
                 case Refusal.SkillAtMax: return "Essa habilidade já está no grau máximo.";
                 case Refusal.NeedsShield: return "Equipe um escudo para usar essa habilidade.";
+                case Refusal.NeedsBow: return "Equipe a arma certa para usar essa habilidade.";
+                case Refusal.NoArrows: return "Sem flechas!";
                 case Refusal.SkillResting: return "Essa habilidade ainda está recarregando.";
                 case Refusal.NoEnergy: return "Energia insuficiente.";
                 case Refusal.NotEnoughGold: return "Moedas insuficientes.";
@@ -276,11 +299,15 @@ namespace Solverde
             }
         }
 
+        private static Stats tuned; // os numeros que o corpo ja conhece
+        /// <summary>So quando a mochila mexeu nos numeros, como a troca de flecha.</summary>
+        private static void Sync() { if (tuned != Hero.Stats) Retune(); }
+
         /// <summary>Leva ao corpo o que mudou no personagem. Uma postura que perdeu a peca exigida acaba.</summary>
         private static void Retune()
         {
             Fighter body = PlayerController.Body.Fighter;
-            body.Retune(Hero.Stats);
+            body.Retune(tuned = Hero.Stats);
             foreach (SkillDef s in Hero.Skills.All) if (s.use == SkillUse.Stance && Hero.CanUse(s) != Refusal.None) body.End(s.id);
         }
     }

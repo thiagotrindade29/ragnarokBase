@@ -75,7 +75,7 @@ public class ProgressionRulesTests
         Assert.AreEqual("aprendiz", tables.DefaultClass);
         Assert.IsNotEmpty(Warrior.name);
         CollectionAssert.AreEquivalent(tables.Attributes.Select(a => a.id), Warrior.attributes.Select(a => a.id));
-        foreach (Item i in tables.Items.Values.Where(i => i.Wearable)) CollectionAssert.Contains(Warrior.gear, i.type, i.id);
+        foreach (Item i in tables.Items.Values.Where(i => i.Wearable)) Assert.IsTrue(tables.Classes.Values.Any(c => c.gear.Contains(i.type)), i.id);
         foreach (Item i in tables.Items.Values.Where(i => i.attributes != null)) foreach (AttributeValue a in i.attributes) Assert.IsTrue(tables.Attributes.Any(d => d.id == a.id && !d.reserved), i.id);
     }
 
@@ -326,7 +326,7 @@ public class ProgressionRulesTests
     public void OperacoesAleatoriasNaoCriamNemPerdemPecas()
     {
         AddItems(new Item { id = "montante_teste", kind = ItemKind.Weapon, type = "espada", hands = 2 });
-        string[] all = tables.Items.Values.Where(i => i.Wearable).Select(i => i.id).ToArray();
+        string[] all = tables.Items.Values.Where(i => i.Wearable && Warrior.gear.Contains(i.type)).Select(i => i.id).ToArray();
         LocalAuthority a = New(level: 6, items: all);
         var random = new System.Random(3);
         int Total(string id) => a.State.Count(id) + ItemKind.Worn.Count(k => a.State.Worn(k)?.id == id);
@@ -343,14 +343,14 @@ public class ProgressionRulesTests
     [Test]
     public void TodaPecaTemRequisitoPrecoIconeEOrigem()
     {
-        var sold = new HashSet<string>(tables.Shops.Values.SelectMany(s => s.sells).Concat(tables.Bounties.Values.SelectMany(b => b.loot.Select(l => l.item))));
+        var sold = new HashSet<string>(tables.Shops.Values.SelectMany(s => s.sells).Concat(tables.Bounties.Values.SelectMany(b => b.loot.Select(l => l.item))).Concat(tables.Crafting.recipes.Select(r => r.item)));
         foreach (Item i in tables.Items.Values)
         {
             Assert.IsTrue(sold.Contains(i.Origin), "sem origem: " + i.Origin);
             Assert.Greater(i.price, 0, i.id);
             Assert.IsNotEmpty(i.text, i.id);
             Assert.IsNotNull(ItemArt.Current.Icon(i.id), i.id);
-            if (i.Wearable && i.id != "espada_treino") Assert.Greater(i.level, 1, i.id);
+            if (i.Wearable && i.id != "espada_treino" && i.Origin != "arco_curto") Assert.Greater(i.level, 1, i.id);
         }
     }
 

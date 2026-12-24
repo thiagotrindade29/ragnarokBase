@@ -16,6 +16,10 @@ namespace Solverde
         /// <summary>Ate onde vai o chamado de bando, em tiles.</summary>
         public float help;
         public float sight, leash, speed, height, respawn;
+        /// <summary>Velocidade da investida contra quem esta longe, para ninguem o vencer so correndo em volta. 0 = nao investe.</summary>
+        public float rush;
+        public const float RushFrom = 2f;
+        public float Pace(float distance) => rush > 0f && distance > RushFrom ? rush : speed;
         public Stats stats;
         public int exp;
         public Loot[] loot;

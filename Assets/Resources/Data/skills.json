@@ -113,6 +113,77 @@
       "id": "corpo_mole", "name": "Corpo Mole", "use": "fingir", "level": 5, "needs": "nocoes", "needsRank": 2,
       "text": "Cai de mentira. Os monstros perdem o interesse e vão embora.",
       "ranks": [{"seconds": 12, "energy": 6, "cooldown": 20}]
+    },
+    {
+      "id": "disparo_duplo", "name": "Disparo Duplo", "use": "tiro", "level": 2, "weapon": "arco",
+      "text": "Dois tiros quase juntos no mesmo alvo, pelo preço de uma flecha.",
+      "ranks": [
+        {"power": 1.05, "shots": 2, "arrows": 1, "energy": 10, "cooldown": 1.2},
+        {"power": 1.1, "shots": 2, "arrows": 1, "energy": 10, "cooldown": 1.2},
+        {"power": 1.15, "shots": 2, "arrows": 1, "energy": 11, "cooldown": 1.2},
+        {"power": 1.2, "shots": 2, "arrows": 1, "energy": 11, "cooldown": 1.2},
+        {"power": 1.25, "shots": 2, "arrows": 1, "energy": 12, "cooldown": 1.2},
+        {"power": 1.3, "shots": 2, "arrows": 1, "energy": 12, "cooldown": 1.2},
+        {"power": 1.35, "shots": 2, "arrows": 1, "energy": 13, "cooldown": 1.2},
+        {"power": 1.4, "shots": 2, "arrows": 1, "energy": 13, "cooldown": 1.2},
+        {"power": 1.45, "shots": 2, "arrows": 1, "energy": 14, "cooldown": 1.2},
+        {"power": 1.5, "shots": 2, "arrows": 1, "energy": 14, "cooldown": 1.2}
+      ]
+    },
+    {
+      "id": "saraivada", "name": "Saraivada", "use": "chuva", "level": 6, "needs": "disparo_duplo", "needsRank": 3, "weapon": "arco", "radius": 1.5, "cast": 0.4,
+      "text": "Escolha um lugar do chão: chovem flechas e quem estiver ali é empurrado.",
+      "ranks": [
+        {"power": 1.2, "push": 1, "arrows": 3, "energy": 14, "cooldown": 3.5},
+        {"power": 1.35, "push": 1, "arrows": 3, "energy": 15, "cooldown": 3.5},
+        {"power": 1.5, "push": 1, "arrows": 3, "energy": 16, "cooldown": 3.5},
+        {"power": 1.65, "push": 1, "arrows": 3, "energy": 17, "cooldown": 3.5},
+        {"power": 1.8, "push": 1, "arrows": 3, "energy": 18, "cooldown": 3.5}
+      ]
+    },
+    {
+      "id": "foco", "name": "Foco do Caçador", "use": "postura", "level": 5, "needs": "mira_firme", "needsRank": 2,
+      "text": "O mundo fica quieto. Tiros mais rápidos e mais certeiros por um tempo.",
+      "ranks": [
+        {"haste": 0.08, "aim": 0.04, "seconds": 20, "energy": 15, "cooldown": 20},
+        {"haste": 0.11, "aim": 0.06, "seconds": 25, "energy": 15, "cooldown": 20},
+        {"haste": 0.14, "aim": 0.08, "seconds": 30, "energy": 15, "cooldown": 20},
+        {"haste": 0.17, "aim": 0.1, "seconds": 35, "energy": 15, "cooldown": 20},
+        {"haste": 0.2, "aim": 0.12, "seconds": 40, "energy": 15, "cooldown": 20}
+      ]
+    },
+    {
+      "id": "olhos_aguia", "name": "Olhos de Águia", "use": "passiva", "level": 2, "weapon": "arco",
+      "text": "Sempre ativa. Com arco, atira de mais longe e erra menos.",
+      "ranks": [
+        {"range": 1, "accuracy": 3},
+        {"range": 1, "accuracy": 6},
+        {"range": 2, "accuracy": 9},
+        {"range": 2, "accuracy": 12},
+        {"range": 3, "accuracy": 15}
+      ]
+    },
+    {
+      "id": "mira_firme", "name": "Postura Firme", "use": "passiva", "level": 2,
+      "text": "Sempre ativa. Corpo assentado: mais Precisão e mais Agilidade.",
+      "ranks": [
+        {"attributes": [{"id": "precisao", "value": 1}, {"id": "agilidade", "value": 1}]},
+        {"attributes": [{"id": "precisao", "value": 2}, {"id": "agilidade", "value": 2}]},
+        {"attributes": [{"id": "precisao", "value": 3}, {"id": "agilidade", "value": 3}]},
+        {"attributes": [{"id": "precisao", "value": 4}, {"id": "agilidade", "value": 4}]},
+        {"attributes": [{"id": "precisao", "value": 5}, {"id": "agilidade", "value": 5}]}
+      ]
+    },
+    {
+      "id": "entalhar", "name": "Entalhar Flechas", "use": "entalhe", "level": 1,
+      "text": "Transforma uma lasca de casco em flechas, em qualquer lugar.",
+      "makes": {"id": "entalhar", "item": "flecha_comum", "count": 30, "needs": [{"item": "musgo", "count": 1}]},
+      "favor": {
+        "npc": "Caçadora Lira", "needs": [{"item": "folha", "count": 5}, {"item": "musgo", "count": 3}],
+        "ask": ["Flecha acaba na pior hora. Quer aprender a fazer as suas?", "Traga a prova de uma boa caçada: folhas de Brotolho e lascas de casco."],
+        "thanks": ["Veja: lasca vira ponta, folha vira pena.", "Agora você só fica sem flechas se quiser."]
+      },
+      "ranks": [{"energy": 4, "cooldown": 2}]
     }
   ]
 }

@@ -7,7 +7,8 @@ namespace Solverde.Rules
     /// <summary>Por que um pedido foi recusado. None = aceito.</summary>
     public enum Refusal { None, UnknownItem, NotOwned, BagFull, LevelTooLow, NotUsable, NotNeeded, NotEnoughGold, ShopRefuses, UnknownDrop, WrongClass, NoPoints, UnknownAttribute,
         UnknownSkill, SkillAtMax, NeedsSkill, NoSkillPoints, SkillNotLearned, NeedsShield, SkillResting, NoEnergy,
-        NotRefinable, RefineAtMax, NoMaterial, NeedsFavor, ClassLevelTooLow, PointsLeft }
+        NotRefinable, RefineAtMax, NoMaterial, NeedsFavor, ClassLevelTooLow, PointsLeft,
+        NeedsBow, NoArrows, UnknownRecipe }
 
     [Serializable]
     public class Drop { public int id; public string item; }
@@ -46,6 +47,11 @@ namespace Solverde.Rules
         void SortBag();
         Refusal Buy(string npc, string item, int count);
         Refusal Sell(string npc, string item, int count);
+        /// <summary>Solta flechas da aljava. So com um arco na mao.</summary>
+        Refusal Shoot(int arrows);
+        /// <summary>Fabrica um lote com quem sabe fazer, ou com uma habilidade manual.</summary>
+        Refusal Craft(string npc, string recipe);
+        Refusal Carve(string skill);
         /// <summary>Tenta subir um grau de uma peca vestida ou da mochila.</summary>
         RefineResult Refine(string npc, string item, bool wearing);
         /// <summary>Passa o grau de uma peca para outra do mesmo lugar do corpo.</summary>
@@ -93,6 +99,12 @@ namespace Solverde.Rules
         /// <summary>None = tem tudo o que o favor pede.</summary>
         Refusal CanDoFavor(SkillDef skill);
         Refusal CanUse(SkillDef skill);
+        /// <summary>Flecha que o arco vai usar: a escolhida ou, se ela acabou, a mais simples que houver. Nulo sem arco ou sem flechas.</summary>
+        Item Arrow { get; }
+        /// <summary>Tem um arco na mao.</summary>
+        bool Archery { get; }
+        /// <summary>None = tem os materiais, as moedas e o espaco.</summary>
+        Refusal CanCraft(Recipe recipe);
         /// <summary>None = tem a peca, o material e as moedas para tentar agora.</summary>
         Refusal CanRefine(Item piece, bool wearing);
         Refusal CanInherit(Item from, bool fromWorn, Item to, bool toWorn);
@@ -109,6 +121,7 @@ namespace Solverde.Rules
         /// <summary>Inclui uma versao por grau de refino.</summary>
         public IReadOnlyDictionary<string, Item> Items;
         public Refining Refining;
+        public Crafting Crafting;
         public IReadOnlyDictionary<string, Shop> Shops;
         public IReadOnlyDictionary<string, Bounty> Bounties;
     }
@@ -166,13 +179,16 @@ namespace Solverde.Rules
         public Refusal Learn(params string[] skills) => who.Learn(skills);
         public Refusal Arrange(int slot, string skill) => who.Arrange(slot, skill);
         public Refusal Promote(string npc, string id) => !tables.Classes.TryGetValue(id ?? "", out ClassDef to) ? Refusal.WrongClass : npc != to.trainer ? Refusal.ShopRefuses : who.Promote(to);
+        public Refusal Shoot(int arrows) => who.Shoot(arrows);
+        public Refusal Craft(string npc, string id) => npc != tables.Crafting.npc ? Refusal.ShopRefuses : tables.Crafting.recipes.FirstOrDefault(r => r.id == id) is Recipe recipe ? who.Craft(recipe) : Refusal.UnknownRecipe;
+        public Refusal Carve(string id) => !tables.Skills.TryGetValue(id ?? "", out SkillDef s) || !s.makes.Any ? Refusal.UnknownSkill : who.CanUse(s) is Refusal no && no != Refusal.None ? no : who.Craft(s.makes);
         public Refusal DoFavor(string npc, string id) => !tables.Skills.TryGetValue(id ?? "", out SkillDef s) || !s.Gift ? Refusal.UnknownSkill : npc != s.favor.npc ? Refusal.ShopRefuses : who.DoFavor(s);
 
         public Refusal Discard(string id, int count) => !tables.Items.ContainsKey(id) ? Refusal.UnknownItem : who.Bag.Remove(id, count) ? Refusal.None : Refusal.NotOwned;
 
         public void SortBag()
         {
-            string[] kinds = new[] { ItemKind.Potion }.Concat(ItemKind.Worn).Append(ItemKind.Material).ToArray();
+            string[] kinds = new[] { ItemKind.Potion }.Concat(ItemKind.Worn).Append(ItemKind.Ammo).Append(ItemKind.Material).ToArray();
             List<string> ids = tables.Items.Keys.ToList();
             who.Bag.Sort(id => Array.IndexOf(kinds, tables.Items[id].kind) * 1000 + ids.IndexOf(id));
         }

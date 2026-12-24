@@ -7,6 +7,8 @@ const wrap = a => ((a % TAU) + TAU) % TAU;
 const seg = (x, y, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return [hypot(x - ax - dx * t, y - ay - dy * t), t]; };
 /** Contorno escuro de 1 pixel, como nos icones dos itens. */
 const outline = im => { const o = new Img(im.w, im.h); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) if (!im.alpha(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => im.alpha(x + a, y + b) > 200 && floor((x + a) / 24) === floor(x / 24))) o.set(x, y, P.black[0]); o.blit(im, 0, 0); return o; };
+/** Flecha na diagonal, de baixo a esquerda para cima a direita. */
+const dart = (u, v, vane) => { const [d, t] = seg(u, v, -8, 8, 5, -5), a = (u - v) * .7071, b = (u + v) * .7071; if (a > 6.4 && a < 11 && abs(b) < (11 - a) * .62) return [tone(P.silver, b < 0 ? 6 : 4)]; if (a > -11.6 && a < -6.4 && abs(b) < 2.8 && abs(b) > .7) return [tone(vane, b < 0 ? 5.6 : 4)]; return d < .95 && t < 1 ? [tone(P.wood, 4)] : null; };
 const shield = (u, v, k = 1) => max(abs(u) - 7.2 * k + max(0, v) ** 2 * .085 / k, -v - 7.6 * k, v - 9 * k);
 
 const ICONS = {
@@ -60,7 +62,25 @@ const ICONS = {
   corpo_mole: (u, v) => { // rosto zonzo, com a lingua de fora
     if (hypot(u, v) > 9.4) return null; const eye = [-3.8, 3.8].some(x => { const a = abs(u - x), b = abs(v + 1.6); return a < 2.4 && b < 2.4 && abs(a - b) < .9; });
     if (eye) return [P.black[1]]; if (u > 0 && u < 4 && v > 3.6 && v < 7.4) return [P.pink[3]]; if (abs(v - 3.2) < .7 && abs(u) < 4.6) return [P.black[1]];
-    return [tone(P.skin, 4.6 - (u + v) * .14)]; }
+    return [tone(P.skin, 4.6 - (u + v) * .14)]; },
+  disparo_duplo: (u, v) => dart(u - 2.6, v - 2.6, P.glow) ?? dart(u + 2.6, v + 2.6, P.gold), // duas flechas lado a lado
+  saraivada: (u, v) => { // flechas caindo num pedaco do chao
+    for (const [x, y] of [[-6, 1.4], [0, 4.6], [6, .4], [-3, -4.6], [3.4, -5.6]]) { const a = u - x, b = v - y; if (abs(a) < .8 && b > -5 && b < 1.6) return [b < -3 ? P.white[5] : tone(P.wood, 4)]; if (b >= 1.6 && b < 4.2 && abs(a) < (4.2 - b) * .8) return [tone(P.silver, 5)]; }
+    const r = hypot(u / 9.8, (v - 7.4) / 3.2); return r < 1 && r > .62 ? [tone(P.gold, 4.4)] : null; },
+  foco: (u, v) => { // mira: circulo e quatro tracos com um olho verde
+    const r = hypot(u, v); if (r < 2.2) return [tone(P.lime, 6 - r)]; if (abs(r - 6.6) < 1.1) return [tone(P.green, u + v < 0 ? 5 : 3.4)];
+    return r > 5 && r < 10.4 && min(abs(u), abs(v)) < .9 ? [P.gold[5]] : null; },
+  olhos_aguia: (u, v) => { // olho de ave sob a sobrancelha
+    if (v < -2.4 + u * .12 && v > -6.4 + abs(u + 1) * .3 && abs(u) < 10) return [tone(P.orange, 3.6 - (v + 4) * .4)];
+    const lid = 5.6 - u * u * .062; if (abs(v - .6) > lid || abs(u) > 9.6) return null; const r = hypot(u - .6, v - .4);
+    return [r < 1.8 ? P.black[0] : r < 4.4 ? tone(P.gold, 6 - r * .5) : abs(v - .6) > lid - 1.2 ? P.orange[2] : P.white[5]]; },
+  mira_firme: (u, v) => { // arco armado, de pe
+    const x = u + 3.4, r = hypot(x + 3.6, v * .82); if (abs(r - 9.4) < 1.2 && x > 0) return [tone(P.wood, 4.6 - v * .12)];
+    if (abs(u - (-3.2 - (1 - abs(v) / 9.6) * 4)) < .6 && abs(v) < 9.6) return [P.white[5]];
+    if (abs(v) < .9 && u > -7.4 && u < 7) return [tone(P.gold, 4)]; return u >= 7 && u < 10.6 && abs(v) < (10.6 - u) * .75 ? [tone(P.silver, 5)] : null; },
+  entalhar: (u, v) => { // faca cruzando uma flecha
+    const [d, t] = seg(u, v, 7.4, 8, -7, -7); if (d < 2 - max(0, t - .86) * 9 && t > .42) return [tone(P.silver, u - v > 0 ? 6 : 4)]; if (d < 1.7 && t <= .42) return [tone(P.red, 3.2)];
+    return dart(u, v, P.white); }
 };
 const { skills } = JSON.parse(fs.readFileSync(path.join(ROOT, 'Assets/Resources/Data/skills.json'), 'utf8'));
 let icons = new Img(24 * skills.length, 24); skills.forEach((s, i) => paint(icons, i * 24, 24, 24, ICONS[s.id])); icons = outline(icons);
@@ -129,6 +149,16 @@ const stars = new Img(48 * 4, 22);
 for (let k = 0; k < 4; k++) { const row = new Img(48, 22); paint(row, 0, 48, 22, (u, v) => { for (let i = 0; i < 3; i++) { const a = (i + k / 4) / 3 * TAU, sx = cos(a) * 17, sy = sin(a) * 5.4, z = sin(a) > 0 ? 5.2 : 3.8, dx = abs(u - sx), dy = abs(v - sy); if (dx + dy < z && min(dx, dy) < 1.5) return [min(dx, dy) < .7 && dx + dy < z - 1.4 ? P.gold[6] : P.gold[4]]; } return null; });
   const edge = new Img(48, 22); for (let y = 0; y < 22; y++) for (let x = 0; x < 48; x++) if (!row.alpha(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => row.alpha(x + a, y + b) > 200)) edge.set(x, y, P.black[0]); edge.blit(row, 0, 0); stars.blit(edge, k * 48, 0); }
 out(stars, 'stars.png');
+// arrow: a flecha em voo, em 16 direcoes, a partir da direita e no sentido anti-horario (32 x 32); o ultimo quadro do voo e a ponta
+const flying = new Img(32 * 16, 32);
+for (let k = 0; k < 16; k++) { const one = new Img(32, 32), c = cos(k / 16 * TAU), s = -sin(k / 16 * TAU);
+  paint(one, 0, 32, 32, (u, v) => { const a = u * c + v * s, b = -u * s + v * c; if (a > 6 && a < 11.4 && abs(b) < (11.4 - a) * .5) return [tone(P.silver, b < 0 ? 6 : 4.4)]; if (a > -11 && a < -6 && abs(b) < 2.3 && abs(b) > .6) return [P.white[b < 0 ? 6 : 4]]; return abs(b) < .85 && a > -11 && a <= 6 ? [tone(P.wood, 4.2)] : null; });
+  const edge = new Img(32, 32); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (!one.alpha(x, y) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => one.alpha(x + a, y + b) > 200)) edge.set(x, y, P.black[0]); edge.blit(one, 0, 0); flying.blit(edge, k * 32, 0); }
+out(flying, 'arrow.png');
+// aim: os 3 x 3 quadros que a chuva de flechas vai atingir (96 x 96), clara: a cor vem do jogo
+const spot = new Img(96, 96);
+paint(spot, 0, 96, 96, (u, v, x, y) => { const e = min(x, y, 95 - x, 95 - y), corner = min(x, 95 - x) < 22 && min(y, 95 - y) < 22; if (e < 2) return [P.white[6], corner ? 255 : 150]; if (e < 4 && corner) return [P.white[6], 255]; if (x % 32 === 0 || y % 32 === 0) return [P.white[6], 90]; return [P.white[6], 58]; });
+out(spot, 'aim.png');
 // mark: escudo partido sobre quem aceitou a afronta (24 x 24, em ciclo: o proprio icone, balancando)
 const mark = new Img(24 * 4, 24), broken = icons.crop(24 * skills.findIndex(s => s.id === 'afronta'), 0, 24, 24); [0, 1, 2, 1].forEach((d, k) => mark.blit(broken, k * 24, -d));
 out(mark, 'mark.png');

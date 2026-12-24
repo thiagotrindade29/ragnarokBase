@@ -127,6 +127,7 @@ namespace Solverde
             foreach (MonsterController m in MonsterController.All) Boss(m);
             for (int i = 0; i < notices.Count; i++) Outlined(new Vector2(22f * k, Screen.height - (30f + 17f * (notices.Count - 1 - i)) * k), notices[i].text, 11.5f, new Color(1f, 0.93f, 0.72f, Mathf.Clamp01(NoticeSeconds - notices[i].age)), TextAnchor.UpperLeft);
 
+            if (PlayerController.Body != null && PlayerController.Body.GetComponent<PlayerController>().Aiming) Outlined(new Vector2(Screen.width / 2f, Screen.height * 0.16f), "Clique onde as flechas vão cair.  Botão direito ou Esc: desistir", 13f, Gold, TextAnchor.UpperCenter);
             Windows.Draw(GameInput.Pointer, speaker == null && !ShowDefeat);
             if (speaker != null) Dialogue();
             if (ShowDefeat) Defeat();
@@ -168,6 +169,9 @@ namespace Solverde
             Bar(new Rect(r.x + 14f * k, r.y + 25f * k, r.width - 28f * k, 9f * k), (float)f.Hp / f.Stats.maxHp, new Color32(207, 74, 66, 255));
         }
 
+        /// <summary>Abaixo disso o contador de flechas fica vermelho.</summary>
+        private const int FewArrows = 20;
+
         private void Status()
         {
             float k = K;
@@ -185,6 +189,17 @@ namespace Solverde
                 Panel(tag);
                 Icon(new Rect(tag.x + 9f * k, tag.y + 4f * k, 16f * k, 16f * k), SkillArt.Current.Icon(venom.Id));
                 Text(new Rect(tag.x + 30f * k, tag.y, tag.width, tag.height), "Envenenado  " + Mathf.CeilToInt(venom.Left) + " s", 10.5f, FontStyle.Bold, Ink, TextAnchor.MiddleLeft);
+            }
+            if (hero.Archery)
+            {
+                Item arrow = hero.Arrow;
+                int left = arrow == null ? 0 : hero.Count(arrow.id);
+                bool few = left < FewArrows;
+                string text = arrow == null ? "Sem flechas" : left.ToString();
+                var tag = new Rect(r.xMax + 6f * k, r.y, Measure(text, 12f, FontStyle.Bold).x + (arrow == null ? 22f : 46f) * k, 26f * k);
+                Panel(tag);
+                if (arrow != null) Icon(new Rect(tag.x + 9f * k, tag.y + 4f * k, 18f * k, 18f * k), ItemArt.Current.Icon(arrow.id));
+                Text(new Rect(tag.x, tag.y, tag.width - 11f * k, tag.height), text, 12f, FontStyle.Bold, few ? new Color32(207, 74, 66, 255) : Ink, TextAnchor.MiddleRight);
             }
             Meter(r, 24f, "Vida", part, venom != null ? new Color32(150, 92, 190, 255) : part > 0.3f ? new Color32(98, 171, 77, 255) : new Color32(207, 74, 66, 255), f.Hp + " / " + f.Stats.maxHp);
             Meter(r, 42f, "Energia", f.Stats.maxEnergy > 0 ? f.Energy / f.Stats.maxEnergy : 0f, new Color32(74, 128, 214, 255), (int)f.Energy + " / " + f.Stats.maxEnergy);
