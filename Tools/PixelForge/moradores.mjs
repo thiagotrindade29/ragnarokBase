@@ -10,7 +10,7 @@ export const MORADORES = {
   npc_merchant: { de: 'quitandeira', pes: 73, cintura: 44, passo: 3, sobe: 2, saia: true, perna: D([[26, 36, 68], [39, 49, 68]], [[24, 32, 68], [36, 47, 69]], [[32, 45, 69]], [[27, 38, 69], [39, 45, 69]], [[26, 35, 67], [40, 48, 67]], [[30, 37, 68], [38, 49, 68]], [[30, 43, 69]], [[29, 39, 69], [43, 51, 68]]) },
   npc_mage: { de: 'maga', pes: 84, cintura: 54, passo: 3, sobe: 2, saia: true, perna: D([[30, 41, 77], [51, 62, 77]], [[31, 44, 76], [46, 58, 78]], [[37, 51, 78]], [[31, 44, 78], [49, 58, 77]], [[28, 37, 77], [48, 58, 77]], [[30, 42, 77], [44, 57, 78]], [[37, 46, 78]], [[39, 44, 77], [46, 60, 76]]) },
   npc_noble: { de: 'nobre', pes: 84, cintura: 52, anda: true }, npc_hunter: { de: 'cacador', pes: 78, cintura: 47, anda: true }, npc_farmer: { de: 'fazendeira', pes: 72, cintura: 43, anda: true }, npc_traveler: { de: 'viajante', pes: 85, cintura: 51, anda: true },
-  npc_healer: { de: 'curandeira', pes: 73, cintura: 44, anda: true }, npc_elder: { de: 'anciao', pes: 69, cintura: 42, anda: true }, npc_kid: { de: 'crianca', pes: 56, cintura: 34, anda: true }
+  npc_healer: { de: 'curandeira', pes: 73, cintura: 44, anda: true }, npc_elder: { de: 'anciao', pes: 69, cintura: 42, anda: true }, npc_kid: { de: 'crianca', pes: 56, cintura: 34, anda: true }, npc_miner: { de: 'breno', pes: 70, cintura: 42, anda: true }
 };
 const cache = new Map();
 /** Desenho original com o contorno quase preto trocado pelo contorno do Guerreiro. */

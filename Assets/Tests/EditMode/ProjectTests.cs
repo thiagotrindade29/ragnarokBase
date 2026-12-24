@@ -84,13 +84,13 @@ public class ProjectTests
     public void TodosOsPersonagensUsamAMesmaEscalaSemCortes()
     {
         CharacterMeta[] cast = JsonUtility.FromJson<CharacterMetaList>(System.IO.File.ReadAllText("Assets/Sprites/characters.json")).characters;
-        Assert.AreEqual(22, cast.Length);
+        Assert.AreEqual(28, cast.Length);
         var texture = new Texture2D(2, 2);
         foreach (CharacterMeta c in cast)
         {
             bool monster = c.id.StartsWith("mob_"), npc = c.id.StartsWith("npc_");
-            // os moradores e o Ramalto tem celula propria, com folga para chapeu, elmo, cajado e galhada
-            Vector2 cell = npc || c.id == "mob_ramalto" ? new Vector2(112, 112) : (monster ? new Vector2(88, 80) : new Vector2(112, 96)) * CharacterAnimator.Scale;
+            // os moradores, o Ramalto e os monstros das Minas tem celula propria, com folga para chapeu, elmo, cajado e galhada; o Kargath, uma ainda maior
+            Vector2 cell = c.id == "mob_kargath" ? new Vector2(176, 168) : npc || "mob_ramalto mob_morcego mob_rastejador mob_golem mob_sentinela".Contains(c.id) ? new Vector2(112, 112) : (monster ? new Vector2(88, 80) : new Vector2(112, 96)) * CharacterAnimator.Scale;
             Assert.AreEqual(cell.x, c.fw, 1.01f, c.id);
             Assert.AreEqual(cell.y, c.fh, 1.01f, c.id);
             foreach (AnimMeta a in c.anims)

@@ -62,7 +62,7 @@ Para chegar aqui, mudei três números do seu texto: vida de 5.200 para 6.000, a
 
 ## Provisório e diferente do texto
 
-- **Desenhos:** os cinco monstros e o Breno usam desenhos antigos. Os novos estão em [prova_desenhos.png](minas/prova_desenhos.png) e só entram com aprovação.
+- **Desenhos:** aprovados em 23/12 e já no jogo, com animação de andar, atacar, levar golpe e cair nas 8 direções ([imagem](minas/elenco_no_jogo.jpg)). O gerador trocava a mão do martelo do Kargath em três direções; nelas o jogo usa o lado oposto espelhado.
 - **Raros só por missão:** as quatro peças que caem nas Minas fogem um pouco dessa regra. Podem virar prêmio do quadro de missões no módulo 3.
 - **Refino:** as chances não mudaram. O minério é fundido em basalto.
 - **Runas:** as runas dos monstros e a do Kargath ficaram para o módulo 3, junto com os encaixes.
@@ -84,5 +84,5 @@ Para chegar aqui, mudei três números do seu texto: vida de 5.200 para 6.000, a
 - Equilíbrio: as 16 simulações passaram.
 - Dentro do jogo passaram: Minas 5, Ramalto 5, Basatú 5, Campos 12, comportamento dos monstros 3, Arqueiro 8, progresso 18 e habilidades 6. Dois grupos falharam na primeira rodada por causa dos próprios testes (saída errada e mira longe demais) e passaram depois do ajuste.
 - O executável abriu com uma cópia de um progresso antigo, sem erros no registro, e fechou normalmente.
-- **Não rodei** os testes da cidade e da troca de classe. Eles entram na bateria completa, antes de juntar na `main`.
+- Depois de trocar os desenhos, repeti projeto e cenas (39) e Minas (5) e rodei cidade (15) e troca de classe (6): todos passaram.
 - Ninguém jogou as Minas do começo ao fim ainda.

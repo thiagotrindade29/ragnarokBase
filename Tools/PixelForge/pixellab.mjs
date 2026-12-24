@@ -70,18 +70,34 @@ for (const [id, m] of Object.entries(MORADORES)) { if (!want.test(id)) continue;
   made.push({ id, fw: NPC[0], fh: NPC[1], ax: NPC[2], ay: NPC[3], anims: [
     sheet(id, 'idle', NPC, 4, 3, true, (d, i) => ({ im: i < 2 ? pose(id, d) : low(pose(id, d)), feet: m.pes })),
     sheet(id, 'walk', NPC, 8, 12, true, (d, i) => m.anda ? andar(id, d, i) : { im: passo(id, d, i), feet: m.pes })] }); }
+/** Monstros das Minas: quadros por direcao, na ordem de DIRS. Ficam de fora os que o gerador encheu de faisca ou poeira; o efeito do golpe e do jogo. */
+const porDir = (...q) => { const m = Object.fromEntries(DIRS.map((d, i) => [d, [...q[i]].map(Number)])); return d => m[d]; }, pes = (...p) => Object.fromEntries(DIRS.map((d, i) => [d, p[i]]));
+const MINAS = {
+  mob_morcego: { de: 'morcego', cintura: 40, voa: 14, pes: pes(76, 77, 80, 76, 75, 76, 80, 77), golpe: porDir('123457', '012346', '012456', '012346', '033456', '012356', '122346', '012456'), queda: porDir('34568', '34568', '12358', '12358', '34568', '12358', '34568', '12358') },
+  mob_rastejador: { de: 'rastejador', cintura: 40, pes: pes(79, 77, 73, 72, 74, 72, 74, 77), golpe: porDir('234678', '123678', '124567', '123567', '123457', '123457', '123567', '234678'), queda: porDir('12344', '12344', '12344', '12344', '12333', '12344', '12344', '12344'), apaga: [1, 1, 1, .78, .6] },
+  mob_golem: { de: 'golem', cintura: 52, pes: pes(80, 82, 82, 81, 78, 81, 82, 82), golpe: porDir('234778', '123678', '123678', '012357', '123678', '123678', '123568', '123568'), queda: porDir('12348', '23468', '12678', '23458', '00458', '24568', '12678', '01248') },
+  mob_sentinela: { de: 'sentinela', cintura: 50, pes: pes(83, 84, 83, 82, 82, 82, 83, 84), golpe: porDir('233457', '123458', '123456', '022457', '123457', '123457', '123457', '123457'), queda: porDir('12348', '14568', '03458', '23458', '45678', '23458', '23458', '12678') },
+  // o martelo mudava de cor e de mao em tres lados: eles usam o lado oposto espelhado
+  mob_kargath: { de: 'kargath', cela: [176, 168, 88, 128], cintura: 70, espelho: { west: 'east', 'north-west': 'north-east', 'south-east': 'south-west' }, pes: pes(109, 113, 114, 112, 109, 112, 114, 113), golpe: porDir('123568', '122678', '123678', '123678', '123678', '123678', '123678', '122678'), queda: porDir('12348', '23478', '03458', '23478', '34568', '23478', '03458', '23478') } };
+const virar = im => { const o = new Img(im.w, im.h); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) if (im.alpha(x, y) > 127) o.set(im.w - 1 - x, y, im.get(x, y).slice(0, 3)); return o; };
+const apagar = (im, k) => { const o = new Img(im.w, im.h); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) if (im.alpha(x, y) > 127) o.set(x, y, im.get(x, y).slice(0, 3).map((v, i) => Math.round(v * k + (1 - k) * [30, 20, 36][i]))); return o; };
+/** Lascas, poeira e faiscas soltas do corpo saem; o corpo e o rastro da lamina ficam. */
+function semLascas(im) { const o = new Img(im.w, im.h), seen = new Uint8Array(im.w * im.h), parts = [], ok = (x, y) => x >= 0 && y >= 0 && x < im.w && y < im.h && im.alpha(x, y) > 127 && !seen[y * im.w + x];
+  for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { if (!ok(x, y)) continue; const p = [[x, y]]; seen[y * im.w + x] = 1; for (let i = 0; i < p.length; i++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = p[i][0] + dx, b = p[i][1] + dy; if (ok(a, b)) { seen[b * im.w + a] = 1; p.push([a, b]); } } parts.push(p); }
+  const most = Math.max(...parts.map(p => p.length)); for (const p of parts) if (p.length === most || p.length > 90) for (const [x, y] of p) o.set(x, y, im.get(x, y).slice(0, 3)); return o; }
+const chao = im => { for (let y = im.h - 1; y > 0; y--) for (let x = 0; x < im.w; x++) if (im.alpha(x, y) > 127) return y; return 0; };
 /** Monstros: quadros escolhidos em cada direcao. No ataque, o quarto e o do impacto (0,25 s). */
 const MOBS = { mob_ramalto: { de: 'ramalto', cintura: 63, pes: { south: 85, 'south-west': 86, west: 87, 'north-west': 87, north: 87, 'north-east': 87, east: 86, 'south-east': 86 },
-  golpe: d => d === 'north-west' ? [7, 6, 0, 1, 3, 5] : [0, 1, 2, 3, 5, 7], queda: d => d === 'south-west' ? [1, 3, 5, 6, 8] : [1, 2, 3, 5, 8] } };
-for (const [id, m] of Object.entries(MOBS)) { if (!want.test(id)) continue;
-  const still = d => arte(`${m.de}/rotacoes/${d}.png`), low = im => pull(im, (x, y) => [x, y > m.cintura ? y : y - 1]);
-  const at = (a, d, f) => { const im = arte(`${m.de}/${a}/${d}_${f}.png`); return { im, feet: m.pes[d] + ((im.h - still(d).h) >> 1) }; };
+  golpe: d => d === 'north-west' ? [7, 6, 0, 1, 3, 5] : [0, 1, 2, 3, 5, 7], queda: d => d === 'south-west' ? [1, 3, 5, 6, 8] : [1, 2, 3, 5, 8] }, ...MINAS };
+for (const [id, m] of Object.entries(MOBS)) { if (!want.test(id)) continue; const C = m.cela ?? NPC;
+  const lado = (a, d, f) => { const e = m.espelho?.[d], im = arte(`${m.de}/${a}/${e ?? d}${f}.png`); return e ? virar(im) : im; }, still = d => lado('rotacoes', d, ''), low = im => pull(im, (x, y) => [x, y > m.cintura ? y : y - 1]);
+  const at = (a, d, f) => { const q = lado(a, d, '_' + f), im = id in MINAS && a !== 'walk' ? semLascas(q) : q; return { im, feet: m.pes[d] + ((im.h - still(d).h) >> 1) }; };
   const back = (d, px) => { const sx = d.includes('west') ? 1 : d.includes('east') ? -1 : 0, sy = d === 'south' ? -1 : d === 'north' ? 1 : 0; return pull(still(d), (x, y) => { const k = Math.round(px * Math.max(0, m.pes[d] - y) / 60); return [x - sx * k, y - Math.round(sy * k * .5)]; }); };
-  made.push({ id, fw: NPC[0], fh: NPC[1], ax: NPC[2], ay: NPC[3], anims: [
-    sheet(id, 'idle', NPC, 4, 3, true, (d, i) => ({ im: i < 2 ? still(d) : low(still(d)), feet: m.pes[d] })),
-    sheet(id, 'walk', NPC, 8, 12, true, (d, i) => at('walk', d, i)),
-    sheet(id, 'attack', NPC, 6, 12, false, (d, i) => at('attack', d, m.golpe(d)[i])),
-    sheet(id, 'hit', NPC, 2, 8, false, (d, i) => ({ im: back(d, i ? 2 : 4), feet: m.pes[d] })),
-    sheet(id, 'death', NPC, 5, 8, false, (d, i) => at('death', d, m.queda(d)[i]))] }); }
+  made.push({ id, fw: C[0], fh: C[1], ax: C[2], ay: C[3], anims: [
+    sheet(id, 'idle', C, 4, m.voa ? 8 : 3, true, (d, i) => m.voa ? at('walk', d, i * 2) : { im: i < 2 ? still(d) : low(still(d)), feet: m.pes[d] }),
+    sheet(id, 'walk', C, 8, 12, true, (d, i) => at('walk', d, i)),
+    sheet(id, 'attack', C, 6, 12, false, (d, i) => at('attack', d, m.golpe(d)[i])),
+    sheet(id, 'hit', C, 2, 8, false, (d, i) => ({ im: back(d, i ? 2 : 4), feet: m.pes[d] })),
+    sheet(id, 'death', C, 5, 8, false, (d, i) => { const q = at('death', d, m.queda(d)[i]); if (m.apaga) q.im = apagar(q.im, m.apaga[i]); if (m.voa && i > 1) q.feet = Math.round(i > 2 ? chao(q.im) : (q.feet + chao(q.im)) / 2); return q; })] }); } // quem voa cai ate o chao
 const file = path.join(ART, 'characters.json'), list = JSON.parse(fs.readFileSync(file, 'utf8')).characters.filter(q => !made.some(m => m.id === q.id)).concat(made).sort((a, b) => a.id < b.id ? -1 : 1);
 if (OUT === ART) fs.writeFileSync(file, JSON.stringify({ characters: list }, null, 1)); console.log(made.length, 'personagens');

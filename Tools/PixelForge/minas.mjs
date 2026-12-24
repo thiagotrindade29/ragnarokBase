@@ -113,7 +113,7 @@ const zones = [zone('tunel_oeste', 'mob_morcego', 12, 6, 10, 6, 3), zone('poco_a
   zone('escavacao', 'mob_golem', 25, 71, 26, 14, 4), zone('escavacao_oeste', 'mob_golem', 9, 71, 12, 10, 2), zone('escavacao_leste', 'mob_golem', 56, 69, 20, 15, 4),
   zone('antecamara', 'mob_sentinela', 63, 36, 16, 10, 3), zone('selada', 'mob_sentinela', 81, 27, 18, 12, 3), zone('guarda', 'mob_sentinela', 85, 43, 13, 7, 2),
   zone('nucleo', 'mob_kargath', 92, 74, 8, 6, 1)];
-const npcs = [n('npc_traveler', 'Mercador Breno', 41.8, 11.6, 0, 0, '', 'Daqui para dentro ninguém varre o chão. Leve antídoto: o Rastejador morde e o veneno fica.', 'As Sentinelas ficam de tocaia na câmara do leste. Se algo pinga no escuro, não é água.', 'O Kargath ergue o braço antes de bater. Saia da frente do corredor, nunca para trás!', 'O baú aí do lado é seu. O que você guardar comigo, comigo fica.')];
+const npcs = [n('npc_miner', 'Mercador Breno', 41.8, 11.6, 0, 0, '', 'Daqui para dentro ninguém varre o chão. Leve antídoto: o Rastejador morde e o veneno fica.', 'As Sentinelas ficam de tocaia na câmara do leste. Se algo pinga no escuro, não é água.', 'O Kargath ergue o braço antes de bater. Saia da frente do corredor, nunca para trás!', 'O baú aí do lado é seu. O que você guardar comigo, comigo fica.')];
 keep(npcs);
 for (const q of objects) if (!floor_(q.x, q.y)) console.warn('AVISO: fora do chao', q.id, q.x / T, q.y / T);
 const field = { toX: 21.6 * T, toY: 56.8 * T };
