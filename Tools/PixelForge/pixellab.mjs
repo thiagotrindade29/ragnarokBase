@@ -1,4 +1,4 @@
-// Guerreiro, Aprendiz, moradores e Ramalto desenhados no PixelLab -> folhas no formato do jogo: node pixellab.mjs [filtro]
+// Guerreiro, Aprendiz, Arqueiro, moradores e Ramalto desenhados no PixelLab -> folhas no formato do jogo: node pixellab.mjs [filtro]
 // Os quadros originais ficam em pixellab/<nome>/{rotacoes,walk,attack,death,sit}; nada e redimensionado, so escolhido, corrigido e encaixado na celula.
 import fs from 'node:fs'; import path from 'node:path'; import { Img, ART } from './core.mjs'; import { load } from './png.mjs'; import { DIRS, LINE, T, crown, hsv } from './elenco.mjs'; import { MORADORES, andar, arte, passo, pose } from './moradores.mjs';
 const HERE = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/i, '$1')), SRC = process.env.FONTE || path.join(HERE, 'pixellab'), OUT = process.env.SAIDA || ART;
@@ -14,6 +14,12 @@ const APRENDIZ = {
   raise: { south: 4, 'south-west': 3, west: 2, 'north-west': 1, north: 2, 'north-east': 4, east: 5, 'south-east': 2 },
   fall: Object.fromEntries(DIRS.map(d => [d, d === 'south' || d === 'north-east' ? [1, 2, 3, 4, 7] : [2, 3, 4, 5, 7]])),
   sit: Object.fromEntries(DIRS.map(d => [d, d === 'east' || d === 'south-east' ? [1, 2, 3, 7] : [0, 1, 2, 7]])) };
+/** De costas (norte) o gerador trocava o arco de mao: o tiro usa so os quadros com o arco a esquerda. */
+const ARQUEIRO = {
+  attack: { south: [0, 1, 2, 5, 6, 7], 'south-west': [0, 1, 2, 5, 6, 7], west: [0, 1, 2, 4, 6, 7], 'north-west': [0, 1, 2, 4, 6, 7], north: [7, 0, 0, 6, 6, 7], 'north-east': [2, 3, 4, 5, 6, 8], east: [0, 1, 3, 5, 6, 7], 'south-east': [0, 1, 2, 5, 6, 7] },
+  raise: { south: 2, 'south-west': 1, west: 1, 'north-west': 1, north: 0, 'north-east': 3, east: 3, 'south-east': 3 },
+  fall: { south: [1, 2, 3, 4, 7], 'south-west': [1, 2, 3, 4, 7], west: [1, 3, 4, 5, 7], 'north-west': [0, 1, 2, 3, 7], north: [1, 2, 3, 4, 7], 'north-east': [2, 4, 5, 6, 8], east: [2, 3, 4, 5, 7], 'south-east': [1, 2, 3, 6, 7] },
+  sit: Object.fromEntries(DIRS.map(d => [d, [0, 1, 2, 7]])) };
 /** Escudo no braco esquerdo: deslocamento a partir da cabeca, meia largura e se fica atras do corpo. */
 const SHIELD = { south: [16, 51, 7], 'south-west': [11, 52, 7], west: [3, 52, 7], 'north-west': [-10, 51, 5], north: [-17, 50, 5, 1], 'north-east': [-13, 47, 4, 1], east: [9, 50, 5, 1], 'south-east': [14, 50, 6] };
 
@@ -22,6 +28,11 @@ const cache = new Map(), raw = f => { if (!cache.has(f)) cache.set(f, load(path.
 function clean(im) { const o = new Img(im.w, im.h); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { if (im.alpha(x, y) < 128) continue; let c = im.get(x, y).slice(0, 3); const [H, s, v] = hsv(c); if (H > 165 && H < 200 && s > .12 && v > 150) c = v > 235 && s < .3 ? [249, 253, 252] : [201, 211, 219]; else if (H > 62 && H < 165 && s > .25) c = v > 80 ? [70, 88, 122] : [57, 51, 83]; o.set(x, y, c); } return o; }
 /** O mesmo para o Aprendiz: brilho ciano vira o branco do arco, verde vivo volta ao musgo do colete. */
 function cleanNovice(im) { const o = new Img(im.w, im.h); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { if (im.alpha(x, y) < 128) continue; let c = im.get(x, y).slice(0, 3); const [H, s, v] = hsv(c); if (H > 150 && H < 192 && s > .1 && s < .38 && v > 150) c = v > 235 && s < .3 ? [249, 253, 252] : [201, 211, 219]; else if (H > 65 && H < 165 && s > .65) c = v > 90 ? [86, 100, 39] : [48, 61, 33]; o.set(x, y, c); } return o; }
+/** Arqueiro: a flecha que voa e do jogo, entao pedaco solto do corpo sai; empunhadura azul vira madeira; na queda, pingo vermelho vivo some. */
+function cleanArcher(im, name) { const o = new Img(im.w, im.h), top = crown(im), at = (x, y) => y * im.w + x, seen = new Int32Array(im.w * im.h), parts = [];
+  const solid = (x, y) => { if (x < 0 || y < 0 || x >= im.w || y >= im.h || im.alpha(x, y) < 128) return false; const [H, s, v] = hsv(im.get(x, y)); return !(name === 'death' && (H < 12 || H > 345) && s > .55 && v > 150); };
+  for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { if (seen[at(x, y)] || !solid(x, y)) continue; const p = [[x, y]]; seen[at(x, y)] = parts.length + 1; for (let i = 0; i < p.length; i++) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const a = p[i][0] + dx, b = p[i][1] + dy; if (solid(a, b) && !seen[at(a, b)]) { seen[at(a, b)] = parts.length + 1; p.push([a, b]); } } parts.push(p); }
+  const most = Math.max(...parts.map(p => p.length)); for (const p of parts) if (p.length === most || name !== 'attack' && p.length > 12) for (const [x, y] of p) { let c = im.get(x, y).slice(0, 3); const [H, s, v] = hsv(c); if (y > top + 28 && H > 180 && H < 250 && s > .4 && v > 110) c = [150, 92, 42]; o.set(x, y, c); } return o; }
 /** Olhos do mesmo azul do Guerreiro: e a mesma pessoa. O colete, tambem verde, comeca abaixo desta faixa. */
 function eyes(im) { const o = im.clone?.() ?? pull(im, (x, y) => [x, y]), a = crown(im); for (let y = a + 12; y < a + 24; y++) for (let x = 0; x < im.w; x++) if (im.alpha(x, y) > 127) { const [H, s] = hsv(im.get(x, y)); if (H > 62 && H < 165 && s > .3) o.set(x, y, [87, 112, 132]); } return o; }
 /** No passo de costas o gerador pos uma mecha solta ao lado da cabeca: usa a cabeca do primeiro quadro, na altura de cada um. */
@@ -44,16 +55,16 @@ function sheet(id, name, cell, frames, fps, loop, draw) { const [fw, fh, ax, ay]
   const file = `Characters/${id}/${id}_${name}.png`; fs.mkdirSync(path.join(OUT, 'Characters', id), { recursive: true }); s.save(path.join(OUT, file)); return { name, file, frames, fps, loop }; }
 
 const made = [], want = process.argv[2] ? new RegExp(process.argv[2]) : /./, HERO = [140, 120, 70, 83], NPC = [112, 112, 56, 93];
-for (const [id, de, withShield, q, wash] of [['guerreiro', 'guerreiro', false, GUERREIRO, clean], ['guerreiro_escudo', 'guerreiro', true, GUERREIRO, clean], ['aprendiz', 'aprendiz', false, APRENDIZ, cleanNovice], ['aprendiz_escudo', 'aprendiz', true, APRENDIZ, cleanNovice]]) { if (!want.test(id)) continue;
-  const end = (im, d, ground) => { const o = withShield ? armed(im, d, ground) : im; return { im: o, feet: FEET + pad(im) }; }, look = de === 'aprendiz' ? eyes : im => im, low = de === 'aprendiz' ? 0 : 1, still = d => look(raw(`${de}/rotacoes/${d}`)), hit = (d, i) => look(wash(raw(`${de}/attack/${d}_${i}`))), step = (d, i) => { const im = raw(`${de}/walk/${d}_${i}`); return de === 'aprendiz' && d === 'north' && i > 0 && i < 4 ? sameHead(im, raw(`${de}/walk/${d}_0`)) : look(im); };
+for (const [id, de, withShield, q, wash] of [['guerreiro', 'guerreiro', false, GUERREIRO, clean], ['guerreiro_escudo', 'guerreiro', true, GUERREIRO, clean], ['aprendiz', 'aprendiz', false, APRENDIZ, cleanNovice], ['aprendiz_escudo', 'aprendiz', true, APRENDIZ, cleanNovice], ['arqueiro', 'arqueiro', false, ARQUEIRO, cleanArcher]]) { if (!want.test(id)) continue;
+  const end = (im, d, ground) => { const o = withShield ? armed(im, d, ground) : im; return { im: o, feet: FEET + pad(im) }; }, look = de === 'aprendiz' ? eyes : im => im, low = de === 'aprendiz' ? 0 : 1, still = d => look(raw(`${de}/rotacoes/${d}`)), hit = (d, i) => look(wash(raw(`${de}/attack/${d}_${i}`), 'attack')), step = (d, i) => { const im = raw(`${de}/walk/${d}_${i}`); return de === 'aprendiz' && d === 'north' && i > 0 && i < 4 ? sameHead(im, raw(`${de}/walk/${d}_0`)) : look(im); };
   made.push({ id, fw: HERO[0], fh: HERO[1], ax: HERO[2], ay: HERO[3], anims: [
     sheet(id, 'idle', HERO, 4, 3, true, (d, i) => end(i < 2 ? still(d) : breathe(still(d)), d)),
     sheet(id, 'walk', HERO, 8, 12, true, (d, i) => end(step(d, i), d)),
     sheet(id, 'attack', HERO, 6, 12, false, (d, i) => end(hit(d, q.attack[d][i]), d)),
     sheet(id, 'hit', HERO, 2, 8, false, (d, i) => end(recoil(still(d), d, i ? 2 : 4), d)),
-    sheet(id, 'death', HERO, 5, 8, false, (d, i) => end(wash(raw(`${de}/death/${d}_${q.fall[d][i]}`)), d, i > low)),
+    sheet(id, 'death', HERO, 5, 8, false, (d, i) => end(wash(raw(`${de}/death/${d}_${q.fall[d][i]}`), 'death'), d, i > low)),
     sheet(id, 'skill', HERO, 6, 9, false, (d, i) => end(i === 0 || i === 5 ? still(d) : i % 2 ? hit(d, q.raise[d]) : breathe(hit(d, q.raise[d])), d)),
-    ...(q.sit ? [sheet(id, 'sit', HERO, 4, 10, false, (d, i) => end(look(wash(raw(`${de}/sit/${d}_${q.sit[d][i]}`))), d, i > 0))] : [])] }); }
+    ...(q.sit ? [sheet(id, 'sit', HERO, 4, 10, false, (d, i) => end(look(wash(raw(`${de}/sit/${d}_${q.sit[d][i]}`), 'sit')), d, i > 0))] : [])] }); }
 for (const [id, m] of Object.entries(MORADORES)) { if (!want.test(id)) continue;
   const low = im => { const o = new Img(im.w, im.h); for (let y = 0; y < im.h; y++) for (let x = 0; x < im.w; x++) { const from = y > m.cintura ? y : y - 1; if (from >= 0 && im.alpha(x, from) > 127) o.set(x, y, im.get(x, from).slice(0, 3)); } return o; };
   made.push({ id, fw: NPC[0], fh: NPC[1], ax: NPC[2], ay: NPC[3], anims: [

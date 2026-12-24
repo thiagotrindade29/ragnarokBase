@@ -15,6 +15,7 @@ public class ArcherPlayTests
     private FakeInput input;
     private static Combatant Hero => PlayerController.Body;
     private static PlayerController Me => Hero.GetComponent<PlayerController>();
+    private static string Look => Hero.GetComponent<SpriteRenderer>().sprite.name;
     private static Windows Panel => Hud.Current.Windows;
     private static Stack S(string item, int count) => new Stack { item = item, count = count };
     private static CharacterSave Archer(int level, params Stack[] items) => new CharacterSave { classId = "arqueiro", level = level, classLevel = level, weapon = "arco_caca", head = "capuz_batedor", armor = "gibao_batedor", gold = 300, items = items.ToList() };
@@ -92,8 +93,11 @@ public class ArcherPlayTests
         Assert.IsNotNull(Panel.Offer);
         yield return null;
         yield return Photo("lira_proposta");
+        StringAssert.StartsWith("aprendiz_", Look);
         yield return Press("do:accept");
         Assert.AreEqual("arqueiro", Progress.Hero.Class.id);
+        yield return null; yield return null;
+        StringAssert.StartsWith("arqueiro_idle", Look, "muda de roupa ao aceitar");
         Assert.AreEqual("arco_curto", Progress.Hero.Worn(ItemKind.Weapon).id);
         Assert.AreEqual(200, Progress.Hero.Count("flecha_comum"));
         input.Character = true; yield return null; input.Character = false;
@@ -133,6 +137,35 @@ public class ArcherPlayTests
         Assert.Less(Progress.Hero.Count("flecha_comum"), 24);
         yield return new WaitForSeconds(0.3f);
         yield return Photo("poucas_flechas");
+        LogAssert.NoUnexpectedReceived();
+    }
+
+    [UnityTest]
+    public IEnumerator DesenhoProprioAtiraEmOitoDirecoesESenta()
+    {
+        yield return Open(Field, Archer(5, S("flecha_comum", 60)), "nocoes");
+        MonsterController m = Lone("mob_basatu", 6f);
+        Vector2 at = Hero.Position;
+        yield return new WaitForSeconds(1f);
+        for (int i = 0; i < 8; i++)
+        {
+            m.Body.Fighter.Heal(999);
+            Vector2 way = CharacterAnimator.Directions[i];
+            m.transform.position = at + way.normalized * 3f;
+            yield return null;
+            int left = Progress.Hero.Count("flecha_comum");
+            yield return Click(m.Body.Position + Vector2.up * 0.4f);
+            yield return Until(() => Progress.Hero.Count("flecha_comum") < left, 4f, "tiro " + i);
+            StringAssert.StartsWith("arqueiro_attack", Look);
+            yield return Photo("tiro_dir_" + i);
+            input.Cancel = true; yield return null; input.Cancel = false;
+            yield return Until(() => Look.StartsWith("arqueiro_idle"), 3f, "voltar a parar");
+        }
+        m.gameObject.SetActive(false);
+        input.Sit = true; yield return null; input.Sit = false;
+        yield return new WaitForSeconds(0.8f);
+        StringAssert.StartsWith("arqueiro_sit", Look);
+        yield return Photo("arqueiro_sentado");
         LogAssert.NoUnexpectedReceived();
     }
 

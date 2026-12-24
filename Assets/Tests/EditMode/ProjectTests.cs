@@ -49,12 +49,12 @@ public class ProjectTests
         Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Renderer2DData>("Assets/Settings/Renderer2D.asset"));
     }
 
-    [TestCase("hero")] [TestCase("guerreiro")] [TestCase("guerreiro_escudo")] [TestCase("aprendiz")] [TestCase("aprendiz_escudo")]
+    [TestCase("hero")] [TestCase("guerreiro")] [TestCase("guerreiro_escudo")] [TestCase("aprendiz")] [TestCase("aprendiz_escudo")] [TestCase("arqueiro")]
     public void HeroiTemAsSeisAnimacoesEmOitoDirecoes(string id)
     {
         var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Animations/" + id + ".controller");
         ChildAnimatorState[] states = controller.layers[0].stateMachine.states;
-        CollectionAssert.AreEquivalent(new[] { "Idle", "Walk", "Attack", "Hit", "Death", "Skill" }.Concat(id.StartsWith("aprendiz") || id.StartsWith("guerreiro") ? new[] { "Sit" } : new string[0]), states.Select(s => s.state.name));
+        CollectionAssert.AreEquivalent(new[] { "Idle", "Walk", "Attack", "Hit", "Death", "Skill" }.Concat(id == "arqueiro" || id.StartsWith("aprendiz") || id.StartsWith("guerreiro") ? new[] { "Sit" } : new string[0]), states.Select(s => s.state.name));
         foreach (ChildAnimatorState s in states)
         {
             var tree = (BlendTree)s.state.motion;
@@ -68,7 +68,7 @@ public class ProjectTests
     }
 
     /// <summary>Mesma celula, mesmo pivo e mesma altura do protagonista anterior: a troca nao pode deslocar os pes.</summary>
-    [TestCase("guerreiro")] [TestCase("guerreiro_escudo")] [TestCase("aprendiz")] [TestCase("aprendiz_escudo")]
+    [TestCase("guerreiro")] [TestCase("guerreiro_escudo")] [TestCase("aprendiz")] [TestCase("aprendiz_escudo")] [TestCase("arqueiro")]
     public void GuerreiroTemEscalaEPivoDoProtagonista(string id)
     {
         foreach (string anim in new[] { "idle", "walk", "attack", "hit", "death", "skill" })
@@ -84,7 +84,7 @@ public class ProjectTests
     public void TodosOsPersonagensUsamAMesmaEscalaSemCortes()
     {
         CharacterMeta[] cast = JsonUtility.FromJson<CharacterMetaList>(System.IO.File.ReadAllText("Assets/Sprites/characters.json")).characters;
-        Assert.AreEqual(21, cast.Length);
+        Assert.AreEqual(22, cast.Length);
         var texture = new Texture2D(2, 2);
         foreach (CharacterMeta c in cast)
         {

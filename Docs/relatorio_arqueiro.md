@@ -62,11 +62,20 @@ Sem poção, nem recuando sempre se vence.
 - Flecha de cristal, elementos e "revelar inimigos escondidos" ficam para as Minas, onde esses inimigos vão existir.
 - A cidade já tinha nível de classe, troca de classe, barra de atalhos, refino e magias do chefe. Nada disso foi refeito.
 
-## O que ainda é provisório
+## Desenho próprio
 
-- **O Arqueiro usa o desenho do Aprendiz, com espada na mão**, até o desenho dele ser aprovado. A Lira usa o desenho de caçador que já existia.
+![O tiro nas oito direções](arqueiro/oito_direcoes.png)
 
-![Aprendiz, Guerreiro e a proposta de Arqueiro](arqueiro/prova_desenho.png)
+Desenho parado aprovado em 23 de dezembro de 2026. Animações do Arqueiro feitas a partir dele: parado, andar, atirar, levar golpe, cair, mira das habilidades e sentar, nas oito direções. Na promoção com a Lira a roupa muda na hora.
+
+- Os quadros vêm do PixelLab e ficam em `Tools/PixelForge/pixellab/arqueiro`. Nada foi redimensionado.
+- O tiro e a queda a nordeste foram refeitos. De costas, o gerador trocava o arco de mão no meio do movimento; o tiro para o norte usa só os três quadros com o arco no lado certo e por isso tem menos movimento que os outros.
+- Flechas soltas desenhadas pelo gerador foram apagadas: a flecha que voa é a do jogo.
+- O desenho mostra sempre o mesmo arco e a mesma roupa, seja qual for a peça equipada, como já acontece com o Guerreiro.
+
+![Aprendiz, Guerreiro e Arqueiro](arqueiro/prova_desenho.png)
+
+**Ainda provisório:** a Lira usa o desenho de caçador que já existia.
 
 ## Roteiro de teste
 
@@ -83,3 +92,4 @@ Sem poção, nem recuando sempre se vence.
 - Cena real, por cliques simulados: Arqueiro 7, classe 6, habilidades 6, regras dos monstros 3, Ramalto 6, Basatú 6, campo 12, progresso 18 e cidade 15 passaram. Na cidade, o teste de contagem falhou primeiro porque esperava 43 moradores; com a Lira são 44, o número foi corrigido e ele passou.
 - O jogo gerado abriu com um Arqueiro de teste e com uma cópia de um progresso antigo de Guerreiro, sem erros.
 - **Ninguém jogou esta versão ainda.** A sensação do tiro, da mira e do ritmo só o teste de uma pessoa confirma.
+- Depois do desenho próprio: projeto 37, Arqueiro 8 (inclui tiro nas oito direções, sentar e a roupa na promoção), classe 6 e progresso 18 passaram, e o jogo gerado abriu com o Arqueiro novo, sem erros.
